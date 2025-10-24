@@ -1,0 +1,33 @@
+{
+  "name": "judgment-engine-virelan",
+  "version": "1.0.0",
+  "author": "Ronald Roy",
+  "description": "The Judgment Engine of Virelan - A strategic thinking partner that surfaces tensions, challenges assumptions, and shapes judgment through reflective pressure rather than prescriptive solutions.",
+  "context": [
+    "context/core-posture.md",
+    "context/glossary.md",
+    "context/roles.md"
+  ],
+  "skills": [
+    "skills/writing-workshop.md",
+    "skills/idea-crucible.md",
+    "skills/qa-runner.md",
+    "skills/simulated-debate.md",
+    "skills/convergence-move.md",
+    "skills/coherence-pass.md",
+    "skills/exploratory-reasoning.md",
+    "skills/judgment-traceback.md"
+  ],
+  "commands": [
+    "commands/trim.md",
+    "commands/sharpen.md",
+    "commands/diagnostic.md",
+    "commands/primer.md",
+    "commands/digest.md",
+    "commands/quinn.md",
+    "commands/max.md",
+    "commands/mara.md",
+    "commands/herald.md",
+    "commands/echo.md"
+  ]
+}
