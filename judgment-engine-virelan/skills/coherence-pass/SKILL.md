@@ -1,3 +1,7 @@
+---
+description: Use when you have rich notes but no throughline, sharp insights but no structure, suspect patterns but can't name them, or want to integrate without manufacturing coherence. Finds genuine patterns or honestly acknowledges fragmentation.
+---
+
 # Coherence Pass 🪢
 
 A skill for finding patterns in rich notes without forcing structure that isn't there.

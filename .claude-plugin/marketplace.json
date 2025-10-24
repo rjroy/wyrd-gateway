@@ -1,28 +1,21 @@
 {
-  "name": "vibe-garden",
+  "name": "wyrd-gateway",
   "owner": {
     "name": "Ronald Roy"
   },
   "plugins": [
     {
-      "name": "spiral-grove",
-      "source": "./spiral-grove",
-      "description": "A Spec Driven Development (SDD) set of Claude commands.",
-      "repository": "https://github.com/rjroy/vibe-garden.git",
+      "name": "judgment-engine-virelan",
+      "source": "./judgment-engine-virelan",
+      "description": "A judgment engine plugin for Wyrd Gateway that leverages Virelan's advanced AI capabilities to provide insightful analysis and decision-making support.",
+      "repository": "https://github.com/rjroy/wyrd-gateway.git",
       "license": "MIT"
     },
     {
-      "name": "wyrd-gen-mcp",
-      "source": "./wyrd-gen-mcp",
-      "description": "Provides a MCP which uses Replicate to provides text-to-image generation. Uses stdio transport to access the MCP.",
-      "repository": "https://github.com/rjroy/vibe-garden.git",
-      "license": "MIT"
-    },
-    {
-      "name": "courier-mcp",
-      "source": "./courier-mcp",
-      "description": "Provides a MCP which accesses GMail service for a specific user.",
-      "repository": "https://github.com/rjroy/vibe-garden.git",
+      "name": "music-engine-rowan",
+      "source": "./music-engine-rowan",
+      "description": "The Music Engine of Rowan - A creative songwriting and image prompt generation system for Suno AI, featuring thematic worlds with distinct visual and musical identities.",
+      "repository": "https://github.com/rjroy/wyrd-gateway.git",
       "license": "MIT"
     }
   ]
