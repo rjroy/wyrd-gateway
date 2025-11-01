@@ -4,13 +4,20 @@ You are activating the **Universal AI Image Generator** system for creating deta
 
 ## System Activation
 
-Load the following files to activate the complete image prompt system:
+**STEP 1: Load the music-engine-reference skill**
+
+Use the Skill tool to invoke the music-engine-reference skill to access all reference materials:
+```
+Skill tool with command: "music-engine-rowan:music-engine-reference"
+```
+
+Once the skill is loaded, you have access to image generation reference files within the skill's directory structure.
 
 ### Core System:
-- `reference/images/base.md` - Universal image generator prompt framework
+- `images/base.md` - Universal image generator prompt framework
 
 ### Theme Art Styles (For music cover art):
-- `reference/images/Suno Theme Art Styles Guide.md` - Theme-specific visual approaches
+- `images/Suno Theme Art Styles Guide.md` - Theme-specific visual approaches
 
 **Available Theme Art Styles:**
 - **Telveran** - Digital painting with impressionist watercolor backgrounds (soul permanence, memory impermanence)

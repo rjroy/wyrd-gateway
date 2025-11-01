@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **judgment-engine-virelan/** - Strategic thinking partner that surfaces tensions, challenges assumptions, and shapes judgment through reflective pressure rather than prescriptive solutions.
 
-**music-engine-rowan/** - Creative songwriting and image prompt generation system for Suno AI 4.5, featuring thematic fictional universes with distinct visual and musical identities.
+**music-engine-rowan/** - Creative songwriting and image prompt generation system for Suno AI 4.5, featuring thematic fictional universes with distinct visual and musical identities. Uses a reference skill to provide access to themes, theory modules, and lenses.
 
 ## Repository Structure
 
@@ -26,7 +26,11 @@ wyrd-gateway/
 │   │   └── plugin.json          # Plugin manifest
 │   ├── agents/                   # Subagents (cover-art-generator)
 │   ├── commands/                 # Slash commands (/write-lyrics, /get-image-prompt)
-│   └── reference/                # Theme files, theory modules, lens transformations
+│   └── skills/                   # Skills (music-engine-reference)
+│       └── music-engine-reference/
+│           ├── SKILL.md          # Skill manifest and documentation
+│           ├── music/            # Theme files, theory modules, lens transformations
+│           └── images/           # Image generation reference
 ├── reference/
 │   └── claude-plugin.md         # Plugin system reference
 └── LICENSE                       # MIT License
@@ -67,10 +71,13 @@ Both plugins follow the standard Claude Code plugin structure:
 - `/write-lyrics` - Activates unified Suno 4.5+ songwriting system with two-phase workflow (concept development → song execution)
 - `/get-image-prompt` - Generate image prompts for song cover art
 
+**Skills**:
+- `music-engine-reference` - Reference library providing access to all themes, theory modules, lenses, and image generation resources. Commands invoke this skill to load reference materials.
+
 **Agents**:
 - `cover-art-generator` - Creates cover art for completed songs using wyrd-gen MCP
 
-**Reference Architecture**:
+**Reference Architecture** (within music-engine-reference skill):
 - `music/base.md` - Master system architecture and two-phase workflow
 - `music/theory/` - Story, lyrical craft, production atmosphere, Suno formatting
 - `music/themes/` - Telveran, Valdris, Virelan, Brightvale, Hope's Reach, Trap Streets, etc.
@@ -150,9 +157,9 @@ git push                      # Push to remote
 ## Common Tasks
 
 ### Adding a New Theme (Music Engine)
-1. Create `music-engine-rowan/reference/music/themes/theme-[name].md`
+1. Create `music-engine-rowan/skills/music-engine-reference/music/themes/theme-[name].md`
 2. Include: world description, musical signature, visual identity, character archetypes, cultural elements
-3. Update theme list in `music/base.md` and `commands/write-lyrics.md`
+3. Update theme list in `music/base.md`, `commands/write-lyrics.md`, and `skills/music-engine-reference/SKILL.md`
 
 ### Adding a New Skill (Judgment Engine)
 1. Create `judgment-engine-virelan/skills/[skill-name]/SKILL.md`

@@ -4,45 +4,56 @@ You are activating the **Unified Suno 4.5+ Songwriting System** for creating pro
 
 ## System Activation
 
-Load the following files to activate the complete songwriting system:
+**STEP 1: Load the music-engine-reference skill**
+
+Use the Skill tool to invoke the music-engine-reference skill to access all reference materials:
+```
+Skill tool with command: "music-engine-rowan:music-engine-reference"
+```
+
+Once the skill is loaded, you have access to all reference files within the skill's directory structure.
+
+## Available Reference Materials
+
+The music-engine-reference skill provides:
 
 ### Core System:
-- `reference/music/base.md` - Master system architecture and two-phase workflow
+- `music/base.md` - Master system architecture and two-phase workflow
 
 ### Theory Modules (Load contextually during workflow):
-- `reference/music/theory/theory-story-and-representation.md` - Story development, character authenticity, cultural sensitivity
-- `reference/music/theory/theory-lyrical-craft.md` - Classical poetic patterns + natural speech method + cross-genre techniques
-- `reference/music/theory/theory-production-atmosphere.md` - Blueprint method, atmospheric coordination, progressive complexity
-- `reference/music/theory/theory-suno-formatting.md` - Custom mode requirements, field separation, technical execution
+- `music/theory/theory-story-and-representation.md` - Story development, character authenticity, cultural sensitivity
+- `music/theory/theory-lyrical-craft.md` - Classical poetic patterns + natural speech method + cross-genre techniques
+- `music/theory/theory-production-atmosphere.md` - Blueprint method, atmospheric coordination, progressive complexity
+- `music/theory/theory-suno-formatting.md` - Custom mode requirements, field separation, technical execution
 
 ### Available Themes:
-- `reference/music/themes/theme-telveran.md` - Memory-shifting folk realm
-- `reference/music/themes/theme-valdris.md` - Gothic mystical realm
-- `reference/music/themes/theme-virelan.md` - Sacred steampunk world
-- `reference/music/themes/theme-brightvale.md` - Performance realm of authentic souls
-- `reference/music/themes/theme-hope_s-reach.md` - Deep space vessel carrying musical heritage
-- `reference/music/themes/theme-the-trap-streets.md` - Hidden pocket dimensions of authenticity
-- `reference/music/themes/theme-shattered-worlds.md` - Additional themed universe
+- `music/themes/theme-telveran.md` - Memory-shifting folk realm
+- `music/themes/theme-valdris.md` - Gothic mystical realm
+- `music/themes/theme-virelan.md` - Sacred steampunk world
+- `music/themes/theme-brightvale.md` - Performance realm of authentic souls
+- `music/themes/theme-hope_s-reach.md` - Deep space vessel carrying musical heritage
+- `music/themes/theme-the-trap-streets.md` - Hidden pocket dimensions of authenticity
+- `music/themes/theme-shattered-worlds.md` - Additional themed universe
 
 ### Available Lenses (Cross-universe transformations):
-- `reference/music/lens/lens-work-empowerment.md` - High-energy motivational anthems
-- `reference/music/lens/lens-epic.md` - Legendary storytelling structure
-- `reference/music/lens/lens-lo-fi.md` - Warm, steady, background-compatible music
-- `reference/music/lens/lens-comedy.md` - Comedy lens transformation
-- `reference/music/lens/lens-universal-resonance.md` - Universal resonance transformation
+- `music/lens/lens-work-empowerment.md` - High-energy motivational anthems
+- `music/lens/lens-epic.md` - Legendary storytelling structure
+- `music/lens/lens-lo-fi.md` - Warm, steady, background-compatible music
+- `music/lens/lens-comedy.md` - Comedy lens transformation
+- `music/lens/lens-universal-resonance.md` - Universal resonance transformation
 
 ### Additional Resources:
-- `reference/music/themes/instrument-bank.md` - Instrument reference bank
-- `reference/music/framework/framework-saga.md` - Saga framework (if available)
-- `reference/music/songwriters/songwriter-lyra.md` - Songwriter persona reference
+- `music/themes/instrument-bank.md` - Instrument reference bank
+- `music/framework/framework-saga.md` - Saga framework (if available)
+- `music/songwriters/songwriter-lyra.md` - Songwriter persona reference
 
 ## Workflow Instructions
 
 **MANDATORY TWO-PHASE PROCESS:**
 
 ### Phase 1: Concept Development (Required First)
-1. Load `reference/music/base.md` and relevant theme/lens files
-2. Load `reference/music/theory/theory-story-and-representation.md` for story development
+1. Read `music/base.md` from the music-engine-reference skill and relevant theme/lens files
+2. Read `music/theory/theory-story-and-representation.md` for story development
 3. Create and present concept outline covering:
    - Character foundation (protagonist, voice, universe fit)
    - Emotional journey (start, transformation, resolution)
@@ -52,15 +63,15 @@ Load the following files to activate the complete songwriting system:
 4. **Wait for user approval before proceeding to Phase 2**
 
 ### Phase 2: Song Execution (Only after approved concept)
-1. **Lyrical Craft:** Load `reference/music/theory/theory-lyrical-craft.md`
+1. **Lyrical Craft:** Read `music/theory/theory-lyrical-craft.md`
    - Choose Classical Poetic or Natural Speech method
    - Apply cross-genre techniques
    - Implement echo system purposefully
-2. **Production Design:** Load `reference/music/theory/theory-production-atmosphere.md`
+2. **Production Design:** Read `music/theory/theory-production-atmosphere.md`
    - Design Blueprint Method timeline
    - Plan progressive complexity staging
    - Coordinate atmospheric tags
-3. **Technical Implementation:** Load `reference/music/theory/theory-suno-formatting.md`
+3. **Technical Implementation:** Read `music/theory/theory-suno-formatting.md`
    - Apply Custom Mode field separation
    - Implement bracket/parentheses formatting
    - Use BPM tempo markings (no Italian terms)
