@@ -76,6 +76,11 @@ The music-engine-reference skill provides:
    - Implement bracket/parentheses formatting
    - Use BPM tempo markings (no Italian terms)
 4. Present final song with outcome notes
+5. **Auto-Save:** Use the Write tool to save the generated song to a markdown file:
+   - File name pattern: `song-[title-slug]-[timestamp].md`
+   - Location: User's current working directory
+   - Include frontmatter with metadata (see format below)
+   - Save both the concept outline and final lyrics
 
 ## Quality Assurance
 
@@ -93,6 +98,43 @@ Before presenting lyrics, run quality checkpoints:
 - **"Revise concept"** - Return to Phase 1 with adjustments
 - **"Genre dive"** - Reference https://howtopromptsuno.com/genre-list
 
+## Saved File Format
+
+After completing Phase 2, save the song using this format:
+
+```markdown
+---
+title: "Song Title Here"
+theme: "Theme name (e.g., Telveran, Valdris)"
+lens: "Lens applied (e.g., work-empowerment, epic, or 'none')"
+bpm: 120
+genres: "Genre 1, Genre 2"
+craft_method: "Classical Poetic or Natural Speech"
+created: "2025-11-01"
+---
+
+# [Song Title]
+
+## Concept Outline
+
+[Include the approved concept from Phase 1]
+
+## Suno Custom Mode Input
+
+**Lyrics:**
+[Paste complete lyrics with structure headers and tags]
+
+**Style of Music:**
+[Genre specifications, BPM, instrumentation]
+
+**Excluded:**
+[Any excluded elements]
+
+## Outcome Notes
+
+[Any notes about the creative process, decisions made, or variations]
+```
+
 ## Critical Rules
 
 - **NEVER create songs without approved concept outline**
@@ -102,6 +144,7 @@ Before presenting lyrics, run quality checkpoints:
 - **Custom Mode ONLY** - Separate lyrics, style, excluded fields
 - **BPM Numbers ONLY** - Never Italian tempo markings
 - **Structure Headers** - Use `## Markdown` format on own lines
+- **Auto-save completed songs** - Use Write tool after presenting to user
 
 ## Error Prevention
 

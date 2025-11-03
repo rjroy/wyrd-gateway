@@ -142,6 +142,53 @@ Enhance prompts with:
 text, words, letters, excessive signage, banners, posters with text, labels, written language, [other elements to avoid based on concept]
 ```
 
+## Auto-Save Instructions
+
+After generating and presenting the image prompt to the user, automatically save it to a markdown file:
+
+1. **Use the Write tool** to create a new file
+2. **File name pattern:** `image-prompt-[concept-slug]-[timestamp].md`
+   - Example: `image-prompt-clockwork-prophecy-20251101.md`
+   - Use lowercase with hyphens for the concept slug
+   - Use YYYYMMDD format for timestamp
+3. **Location:** User's current working directory
+4. **Format:** Use the saved file template below
+
+### Saved File Format
+
+```markdown
+---
+concept: "Brief concept description"
+theme: "Theme name (e.g., Telveran, Virelan) or 'general'"
+style: "Primary art style (e.g., steampunk anime, digital painting)"
+created: "2025-11-01"
+---
+
+# Image Prompt: [Concept Name]
+
+## Concept Analysis
+
+[Include the concept analysis from output]
+
+## Primary Prompt
+
+[Full primary prompt - copy exactly as presented to user]
+
+## Alternative Styles
+
+1. [Alternative 1]
+2. [Alternative 2]
+3. [Alternative 3 if present]
+
+## Negative Prompt
+
+[Full negative prompt]
+
+## Usage Notes
+
+[Optional: Any additional context about the prompt, theme application, or creative decisions]
+```
+
 ## Quality Assurance
 
 Before presenting any prompt, verify:
@@ -152,6 +199,7 @@ Before presenting any prompt, verify:
 - ✓ Technical specifications included
 - ✓ Theme style correctly applied (if applicable)
 - ✓ Negative prompt includes text-related exclusions
+- ✓ File saved using Write tool with correct naming and format
 
 ---
 
