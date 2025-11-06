@@ -36,7 +36,7 @@ This provides the complete three-phase workflow architecture and system principl
 Ask the user to select:
 
 1. **World** (required)
-   - Available: Telvaren
+   - Available: Telvaren, Valdris, Virelan, Brightvale, Hope's Reach, Trap Streets, Shattered Worlds, Insert Name
    - Ask: "Which story world would you like to use?"
 
 2. **Genre Lens** (optional)
@@ -373,8 +373,14 @@ The user now has:
 ### If user is uncertain about choices:
 
 **For world selection:**
-- Currently only Telvaren available
-- Describe: "Memory-shifting reality where collective remembering shapes truth"
+- **Telvaren** - Memory-shifting reality where collective remembering shapes truth
+- **Valdris** - Gothic realm with Valdris the Whisperer as bridge between life and death
+- **Virelan** - Sacred industrial steampunk where divine judgment operates through machinery
+- **Brightvale** - Performance vs authenticity, survival through emotional labor
+- **Hope's Reach** - Deep space vessel where music is survival technology for one unified people
+- **Trap Streets** - Hidden pocket dimensions for the unwelcome and displaced
+- **Shattered Worlds** - Walking apocalypses where The Walker triggers reality cessation at human scale
+- **Insert Name** - Digital realm where programs evolve beyond their original functions
 
 **For lens selection:**
 - Describe each briefly

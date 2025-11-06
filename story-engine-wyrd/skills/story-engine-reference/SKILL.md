@@ -27,7 +27,14 @@ story-engine-reference/
     │   ├── theory-prose-craft.md
     │   └── theory-dialogue-and-voice.md
     ├── worlds/                           # Story universes
-    │   └── world-telvaren.md
+    │   ├── world-telvaren.md
+    │   ├── world-valdris.md
+    │   ├── world-virelan.md
+    │   ├── world-brightvale.md
+    │   ├── world-hopes-reach.md
+    │   ├── world-trap-streets.md
+    │   ├── world-shattered-worlds.md
+    │   └── world-insert-name.md
     ├── lenses/                           # Genre transformations
     │   ├── lens-mystery.md
     │   ├── lens-romance.md
@@ -66,6 +73,13 @@ Each world file provides:
 
 **Current worlds:**
 - **Telvaren** - Memory-shifting reality where what's remembered becomes truth
+- **Valdris** - Gothic realm with Valdris the Whisperer as bridge between life and death
+- **Virelan** - Sacred industrial steampunk where divine judgment operates through machinery
+- **Brightvale** - Performance vs authenticity, survival through emotional labor
+- **Hope's Reach** - Deep space vessel where music is survival technology for one unified people
+- **Trap Streets** - Hidden pocket dimensions for the unwelcome and displaced
+- **Shattered Worlds** - Walking apocalypses where The Walker triggers reality cessation at human scale
+- **Insert Name** - Digital realm where programs evolve beyond their original functions
 
 ### Genre Lenses
 

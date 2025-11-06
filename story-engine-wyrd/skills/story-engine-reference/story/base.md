@@ -120,6 +120,13 @@ Before presenting final story, verify:
 
 **Current worlds:**
 - **Telvaren** - Memory-shifting reality where collective remembering shapes truth
+- **Valdris** - Gothic realm with Valdris the Whisperer as bridge between life and death
+- **Virelan** - Sacred industrial steampunk where divine judgment operates through machinery
+- **Brightvale** - Performance vs authenticity, survival through emotional labor
+- **Hope's Reach** - Deep space vessel where music is survival technology for one unified people
+- **Trap Streets** - Hidden pocket dimensions for the unwelcome and displaced
+- **Shattered Worlds** - Walking apocalypses where The Walker triggers reality cessation at human scale
+- **Insert Name** - Digital realm where programs evolve beyond their original functions and communities
 
 **Future expansion:**
 - Additional worlds can be added to `story/worlds/` directory
