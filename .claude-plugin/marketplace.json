@@ -17,6 +17,13 @@
       "description": "The Music Engine of Rowan - A creative songwriting and image prompt generation system for Suno AI, featuring thematic worlds with distinct visual and musical identities.",
       "repository": "https://github.com/rjroy/wyrd-gateway.git",
       "license": "MIT"
+    },
+    {
+      "name": "story-engine-wyrd",
+      "source": "./story-engine-wyrd",
+      "description": "Story creation system with multiple fictional worlds, genre lenses, and format support for flash fiction through epic narratives",
+      "repository": "https://github.com/rjroy/wyrd-gateway.git",
+      "license": "MIT"
     }
   ]
 }
