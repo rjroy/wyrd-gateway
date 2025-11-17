@@ -207,9 +207,61 @@ Before spawning the concept-developer agent, initialize the `.story-state/` dire
 
    Create `.story-state/[Sanitized-Title]/quality-rubrics.md` with default 6-category template from story-bible-init.md (World Consistency, Character Voice, Prose Clarity, Dialogue Authenticity, Plot Logic, Thematic Alignment).
 
-**Error Handling**:
-- If directory creation fails: Remove partial structure, report filesystem error, abort
-- If file writes fail: Remove entire `.story-state/[Sanitized-Title]/` directory, report error, abort
+**Error Handling (REQ-F-47)**:
+
+**Directory Creation Failure**:
+```bash
+# After mkdir command, verify success
+if [ ! -d .story-state/[Sanitized-Title]/characters ]; then
+    ERROR: "Directory creation failed: .story-state/[Sanitized-Title]/
+
+    Possible causes:
+    - Insufficient disk space
+    - Permission denied
+    - Filesystem error
+
+    Please check disk space and permissions before retrying."
+
+    # Cleanup partial structure
+    rm -rf .story-state/[Sanitized-Title]/
+    STOP execution
+end if
+```
+
+**File Write Failure (metadata.json and quality-rubrics.md)**:
+
+After each Write tool invocation:
+```bash
+# Verify file exists and has content
+test -f .story-state/[Sanitized-Title]/metadata.json && test -s .story-state/[Sanitized-Title]/metadata.json
+
+if write FAILED:
+    ERROR: "File write failed: .story-state/[Sanitized-Title]/metadata.json
+
+    Diagnostic Information:
+    - File path: .story-state/[Sanitized-Title]/metadata.json
+    - Expected size: ~400 bytes
+    - Error: [error message from Write tool or filesystem]
+
+    Possible causes:
+    - Disk full (check available space)
+    - Permission denied
+    - Filesystem I/O error
+
+    The in-memory content is preserved. Options:
+    [Retry Write] - Attempt to write file again
+    [Save to Alternate Location] - Write to different directory
+    [Cancel] - Stop initialization and cleanup"
+
+    Wait for user choice
+
+    If "Retry Write": Attempt Write tool again
+    If "Save to Alternate Location": Ask for new path, attempt write there
+    If "Cancel": Remove .story-state/[Sanitized-Title]/ directory, STOP execution
+end if
+```
+
+Apply same verification pattern to quality-rubrics.md write operation.
 
 **After successful initialization**: Proceed to Step 2 (spawn concept-developer agent)
 
@@ -275,7 +327,48 @@ Follow the concept-developer agent definition at story-engine-wyrd/agents/concep
 
 **Agent Output Location**: `.story-state/[Sanitized-Title]/PLAN.md`
 
-**After agent completes**: Proceed to Step 3 (present plan to user)
+**Agent Spawn Failure Handling (REQ-F-45)**:
+
+If Task tool invocation fails when spawning concept-developer:
+
+1. **Log error and retry once**:
+   ```
+   ERROR: concept-developer agent spawn failed.
+
+   Error: [error message from Task tool]
+
+   Retrying agent invocation (Attempt 2 of 2)...
+   ```
+
+   Retry Task tool invocation with identical parameters.
+
+2. **If second failure occurs**:
+   ```
+   ERROR: concept-developer agent spawn failed twice.
+
+   Diagnostic Information:
+   - Agent type: concept-developer
+   - Story directory: .story-state/[Sanitized-Title]/
+   - Task: Generate PLAN.md from user input
+   - Error: [error message from second attempt]
+   - User input provided: [show first 100 chars of user description]
+
+   This is a critical failure. The concept-developer agent is required to create the story plan.
+
+   Options:
+   [Retry Manually] - I'll attempt to invoke the agent with simplified parameters
+   [Create Plan Manually] - I'll guide you through creating PLAN.md manually (advanced)
+   [Cancel Generation] - Stop and clean up .story-state/ directory
+
+   What would you like to do?
+   ```
+
+   Handle user choice:
+   - **Retry Manually**: Attempt Task tool again (potentially with reduced context)
+   - **Create Plan Manually**: Guide user through PLAN.md schema (fallback option)
+   - **Cancel Generation**: Remove `.story-state/[Sanitized-Title]/` directory, STOP execution
+
+**After agent completes**: Verify PLAN.md was created, then proceed to Step 3 (present plan to user)
 
 ---
 
@@ -288,10 +381,76 @@ Read the generated PLAN.md and present it to the user for approval. This is the 
 Read: .story-state/[Sanitized-Title]/PLAN.md
 ```
 
+**Validate YAML Frontmatter (REQ-F-46, REQ-F-48)**:
+
+After reading PLAN.md, validate frontmatter structure:
+
+```
+1. PARSE frontmatter between --- delimiters
+
+IF frontmatter parsing fails:
+    ERROR: "Corrupted YAML frontmatter in PLAN.md
+
+    File: .story-state/[Sanitized-Title]/PLAN.md
+    Error: [YAML parsing error with line number if available]
+
+    The PLAN.md file has invalid YAML syntax in its frontmatter section.
+
+    This may have occurred due to:
+    - Manual editing with syntax errors
+    - File corruption
+    - Incomplete agent write operation
+
+    Options:
+    [View File] - Show me the raw file content to identify the issue
+    [Regenerate Plan] - Delete corrupted PLAN.md and restart concept-developer agent
+    [Edit Manually] - I'll fix the YAML syntax myself
+    [Cancel] - Stop generation
+
+    What would you like to do?"
+
+    Wait for user choice and handle accordingly
+    STOP if cannot recover valid PLAN.md
+end if
+
+2. VALIDATE required frontmatter fields:
+
+Required fields: title, world, lens, format, created, total_chapters, version
+
+For each required field:
+    IF field is missing:
+        WARNING: "PLAN.md missing required field '[field_name]'
+
+        Using default value: [default]"
+
+        Set default:
+        - title: "Untitled Story"
+        - world: "Original"
+        - lens: "None"
+        - format: "Serialized"
+        - total_chapters: 30
+        - created: [current date]
+        - version: "1.0.0"
+    end if
+
+    IF field type is incorrect (e.g., total_chapters is string not integer):
+        WARNING: "Field '[field_name]' has incorrect type
+
+        Expected: [type]
+        Found: [actual type]
+
+        Attempting conversion..."
+
+        Try to convert value to expected type
+        If conversion fails: Use default value
+    end if
+end for
+```
+
 **Extract key information**:
-- Title (from frontmatter)
-- World and lens (from frontmatter)
-- Total chapters (from frontmatter)
+- Title (from frontmatter, validated)
+- World and lens (from frontmatter, validated)
+- Total chapters (from frontmatter, validated as integer)
 - Story Concept section (full text)
 - Character Summary section (full list)
 - Chapter Summaries (all chapters - may be long, consider showing first 5 chapters + summary of remaining)
@@ -415,6 +574,35 @@ Key changes:
 - Set `current_status` to `"plan_approved"`
 - Add `plan_approved_at` timestamp
 
+**File Write Failure Handling (REQ-F-47)**:
+
+After Write tool invocation for metadata.json:
+```bash
+# Verify write succeeded
+test -f .story-state/[Sanitized-Title]/metadata.json && test -s .story-state/[Sanitized-Title]/metadata.json
+
+IF write FAILED:
+    ERROR: "metadata.json write failed
+
+    Diagnostic Information:
+    - File path: .story-state/[Sanitized-Title]/metadata.json
+    - Operation: Update with approved plan details
+    - Error: [error message from filesystem]
+
+    The approved plan data is preserved in memory.
+
+    Options:
+    [Retry Write] - Attempt to write metadata.json again
+    [Continue Without Update] - Keep old metadata.json (may cause inconsistencies)
+    [Cancel] - Stop generation
+
+    What would you like to do?"
+
+    Handle user choice
+    If retry fails again: Escalate to user with filesystem diagnostics
+end if
+```
+
 **2. Confirm plan approval to user**:
 
 ```
@@ -515,10 +703,104 @@ Follow the character-builder agent definition at story-engine-wyrd/agents/charac
 - `antagonist-maren-voss.md`
 - `supporting-theron.md`
 
-**Validation after each character**:
-- Verify character file exists using Bash tool: `test -f .story-state/[Sanitized-Title]/characters/[role]-[character-name].md`
-- If file doesn't exist, retry character-builder agent invocation once
-- If second failure, report error and ask user if they want to continue without this character file
+**Agent Spawn Failure and File Validation (REQ-F-45, REQ-F-47)**:
+
+After each character-builder Task tool invocation:
+
+1. **Check if Task tool invocation succeeded**:
+   ```
+   IF Task tool returns error (agent spawn failed):
+       ERROR: "character-builder agent spawn failed for [Character Name]
+
+       Error: [error message from Task tool]
+
+       Retrying agent invocation (Attempt 2 of 2)..."
+
+       Retry Task tool with identical parameters
+
+       IF second attempt also fails:
+           ERROR: "character-builder agent spawn failed twice for [Character Name]
+
+           Diagnostic Information:
+           - Agent type: character-builder
+           - Character: [Character Name] ([role])
+           - Story directory: .story-state/[Sanitized-Title]/
+           - Error: [error message from second attempt]
+
+           Options:
+           [Skip Character] - Continue without this character file (may affect prose quality)
+           [Retry Manually] - I'll attempt agent invocation with simplified parameters
+           [Cancel Generation] - Stop character building phase
+
+           What would you like to do?"
+
+           Handle user choice
+       end if
+   end if
+   ```
+
+2. **Verify character file was created** (even if agent claims success):
+   ```bash
+   test -f .story-state/[Sanitized-Title]/characters/[role]-[character-name].md
+   ```
+
+   ```
+   IF file does not exist:
+       WARNING: "character-builder agent completed but character file not found
+
+       File expected: .story-state/[Sanitized-Title]/characters/[role]-[character-name].md
+       File status: Not found
+
+       This may indicate:
+       - Agent write operation failed
+       - File path mismatch in agent output
+       - Filesystem error during write
+
+       Retrying character-builder invocation (Attempt 2 of 2)..."
+
+       Retry Task tool invocation once
+
+       IF file still doesn't exist after retry:
+           "Character file creation failed after retry.
+
+           Options:
+           [Skip Character] - Continue without [Character Name] profile
+           [Create Manually] - I'll help you create a minimal character file
+           [Cancel] - Stop character building phase
+
+           What would you like to do?"
+
+           Handle user choice:
+           - If "Skip Character": Continue to next character, note in generation_notes
+           - If "Create Manually": Guide user through minimal character profile creation
+           - If "Cancel": STOP execution
+       end if
+   end if
+   ```
+
+3. **Validate character file YAML frontmatter (REQ-F-46, REQ-F-48)**:
+   ```
+   Read character file and parse frontmatter
+
+   IF frontmatter parsing fails:
+       WARNING: "Character file has corrupted YAML frontmatter
+
+       File: .story-state/[Sanitized-Title]/characters/[role]-[character-name].md
+       Error: [YAML parse error with line number]
+
+       Options:
+       [Regenerate] - Delete file and retry character-builder agent
+       [Fix Manually] - I'll show you the file to edit
+       [Skip Character] - Continue with corrupted file (may cause issues)
+
+       What would you like to do?"
+
+       Handle user choice
+   end if
+
+   Required frontmatter fields: name, role, created, last_updated
+   If fields missing: Use defaults and log warning
+   ```
 
 **After all characters built**:
 ```
@@ -633,20 +915,97 @@ Follow the prose-writer agent definition at story-engine-wyrd/agents/prose-write
 
 **Expected output**: Chapter file created at `.story-state/[Sanitized-Title]/chapters/chapter-[NN].md`
 
+**Agent Spawn Failure Handling (REQ-F-45)**:
+
+If Task tool invocation fails when spawning prose-writer:
+
+1. **Log error and retry once**:
+   ```
+   ERROR: prose-writer agent spawn failed for Chapter [current_chapter]
+
+   Error: [error message from Task tool]
+
+   Retrying agent invocation (Attempt 2 of 2)...
+   ```
+
+   Retry Task tool invocation with identical parameters.
+
+2. **If second failure occurs**:
+   ```
+   ERROR: prose-writer agent spawn failed twice for Chapter [current_chapter]
+
+   Diagnostic Information:
+   - Agent type: prose-writer
+   - Chapter number: [current_chapter]
+   - Story directory: .story-state/[Sanitized-Title]/
+   - Task: Generate prose from Chapter [current_chapter] summary
+   - Error: [error message from second attempt]
+
+   Options:
+   [Retry Manually] - I'll attempt simplified agent invocation
+   [Skip Chapter] - Mark chapter [current_chapter] incomplete, continue to next chapter
+   [Save Progress and Exit] - Save current state, resume later
+   [Cancel Generation] - Stop chapter generation entirely
+
+   What would you like to do?
+   ```
+
+   Handle user choice:
+   - **Retry Manually**: Attempt Task tool with reduced context (fewer previous chapters)
+   - **Skip Chapter**: Add [current_chapter] to partial_chapters in metadata.json, continue loop
+   - **Save Progress and Exit**: Update metadata.json, display resume command, STOP execution
+   - **Cancel Generation**: Update metadata.json with final state, STOP execution
+
 **Validation after prose generation**:
 
-1. **Check chapter file exists**:
+1. **Check chapter file exists (REQ-F-53)**:
    ```bash
    test -f .story-state/[Sanitized-Title]/chapters/chapter-[NN].md
    ```
-   If file doesn't exist → Log error → Retry prose generation once → If still fails, escalate to user (see Error Handling 7.5)
 
-2. **Read chapter file to check for empty content**:
+   ```
+   IF file doesn't exist:
+       ERROR: "prose-writer agent completed but chapter file not found
+
+       File expected: .story-state/[Sanitized-Title]/chapters/chapter-[NN].md
+       File status: Not found
+
+       This may indicate:
+       - Agent write operation failed (REQ-F-47)
+       - File path mismatch
+       - Filesystem error during write
+
+       Retrying prose-writer invocation (Attempt 2 of 2)..."
+
+       Retry Task tool invocation once
+
+       IF file still doesn't exist after retry:
+           "Chapter file write failed after retry.
+
+           Marking Chapter [current_chapter] as incomplete in metadata.json (REQ-F-53)"
+
+           Update metadata.json:
+           - Add current_chapter to partial_chapters array
+           - Add to generation_notes: "Chapter [current_chapter] write failed - marked for retry on resume"
+
+           "Options:
+           [Continue to Next Chapter] - Mark incomplete, retry on resume
+           [Save and Exit] - Stop generation, resume in new session
+           [Cancel Generation] - Stop entirely
+
+           What would you like to do?"
+
+           Handle user choice
+       end if
+   end if
+   ```
+
+2. **Read chapter file to check for empty content (REQ-F-50)**:
    ```
    Read: .story-state/[Sanitized-Title]/chapters/chapter-[NN].md
    Extract: word_count from frontmatter
    ```
-   If word_count < 100 → Handle empty chapter generation (see Error Handling 7.5)
+   If word_count < 100 → Handle empty chapter generation (see Step 7.6 Error Handling)
 
 3. **Check for 10k word flag**:
    If word_count > 10,000 → Display warning to user per REQ-F-54:
@@ -744,6 +1103,49 @@ Follow the quality-checker agent definition at story-engine-wyrd/agents/quality-
 **Wait for quality-checker agent completion**.
 
 **Expected output**: Validation report with PASS or FAIL decision.
+
+**Agent Spawn Failure Handling (REQ-F-45)**:
+
+If Task tool invocation fails when spawning quality-checker:
+
+1. **Log error and retry once**:
+   ```
+   ERROR: quality-checker agent spawn failed for Chapter [current_chapter]
+
+   Error: [error message from Task tool]
+
+   Retrying agent invocation (Attempt 2 of 2)...
+   ```
+
+   Retry Task tool invocation with identical parameters.
+
+2. **If second failure occurs**:
+   ```
+   ERROR: quality-checker agent spawn failed twice for Chapter [current_chapter]
+
+   Diagnostic Information:
+   - Agent type: quality-checker
+   - Chapter number: [current_chapter]
+   - Chapter file: .story-state/[Sanitized-Title]/chapters/chapter-[NN].md
+   - Task: Validate chapter quality against rubrics
+   - Error: [error message from second attempt]
+
+   Quality validation is required to proceed. Without quality checks, prose quality cannot be guaranteed.
+
+   Options:
+   [Skip Quality Check] - Accept chapter without validation (not recommended)
+   [Retry Manually] - I'll attempt simplified quality check
+   [Save and Exit] - Stop generation, resume later
+   [Cancel Generation] - Stop chapter generation
+
+   What would you like to do?
+   ```
+
+   Handle user choice:
+   - **Skip Quality Check**: Mark chapter as complete without quality validation, log warning in generation_notes, continue
+   - **Retry Manually**: Attempt Task tool with reduced validation scope
+   - **Save and Exit**: Update metadata.json, display resume command, STOP execution
+   - **Cancel Generation**: Update metadata.json with final state, STOP execution
 
 **Read validation result**:
 
@@ -1006,6 +1408,50 @@ Default: 3 (if field not present)
    ```
 
    **Wait for continuity-validator agent completion**.
+
+   **Agent Spawn Failure Handling (REQ-F-45)**:
+
+   If Task tool invocation fails when spawning continuity-validator:
+
+   a. **Log error and retry once**:
+      ```
+      ERROR: continuity-validator agent spawn failed for checkpoint {end_chapter}
+
+      Error: [error message from Task tool]
+
+      Retrying agent invocation (Attempt 2 of 2)...
+      ```
+
+      Retry Task tool invocation with identical parameters.
+
+   b. **If second failure occurs**:
+      ```
+      ERROR: continuity-validator agent spawn failed twice for checkpoint {end_chapter}
+
+      Diagnostic Information:
+      - Agent type: continuity-validator
+      - Checkpoint: Chapter {end_chapter}
+      - Chapter range: {chapter_range}
+      - Story directory: .story-state/[Sanitized-Title]/
+      - Task: Cross-chapter contradiction detection
+      - Error: [error message from second attempt]
+
+      Continuity validation is optional but recommended for long-form stories.
+
+      Options:
+      [Skip Continuity Check] - Continue without validation (continuity issues may accumulate)
+      [Retry Manually] - I'll attempt simplified continuity check
+      [Save and Exit] - Stop generation, resume later
+      [Cancel Generation] - Stop chapter generation
+
+      What would you like to do?
+      ```
+
+      Handle user choice:
+      - **Skip Continuity Check**: Log warning in generation_notes, continue to next chapter
+      - **Retry Manually**: Attempt Task tool with reduced scope (fewer chapters)
+      - **Save and Exit**: Update metadata.json, display resume command, STOP execution
+      - **Cancel Generation**: Update metadata.json with final state, STOP execution
 
 3. **Read validation result**:
 
@@ -1716,13 +2162,85 @@ Handle user choice:
 
 ```
 Read: [story_directory]/metadata.json
+```
 
-Extract critical fields:
-- story_title (string)
-- format (string: "Epic" or "Serialized")
-- total_chapters (integer)
-- completed_chapters (array of integers: [1, 2, 3, ..., 15])
-- partial_chapters (array of integers: [16] or [])
+**Validate JSON Structure (REQ-F-46)**:
+
+After reading metadata.json, validate JSON structure:
+
+```
+1. PARSE JSON content
+
+IF JSON parsing fails:
+    ERROR: "Corrupted metadata.json file
+
+    File: [story_directory]/metadata.json
+    Error: [JSON parsing error]
+
+    The metadata.json file has invalid JSON syntax.
+
+    This may have occurred due to:
+    - Manual editing with syntax errors
+    - File corruption
+    - Incomplete write operation
+
+    Options:
+    [View File] - Show me the raw file content
+    [Recreate from PLAN.md] - Rebuild metadata.json from PLAN.md and existing chapters
+    [Edit Manually] - I'll fix the JSON syntax myself
+    [Cancel] - Stop resume operation
+
+    What would you like to do?"
+
+    Handle user choice:
+    - **View File**: Display metadata.json content for user inspection
+    - **Recreate from PLAN.md**: Scan PLAN.md and chapters/ directory to rebuild metadata.json
+    - **Edit Manually**: Show file path, wait for user confirmation when done, re-read
+    - **Cancel**: STOP execution
+
+    IF cannot recover valid metadata.json: STOP execution
+end if
+
+2. VALIDATE required fields exist:
+
+Required fields: story_title, format, total_chapters, completed_chapters, current_status
+
+For each required field:
+    IF field is missing:
+        WARNING: "metadata.json missing required field '[field_name]'
+
+        Using default value: [default]"
+
+        Set defaults:
+        - story_title: [extract from PLAN.md or directory name]
+        - format: "Serialized"
+        - total_chapters: [extract from PLAN.md frontmatter]
+        - completed_chapters: [scan chapters/ directory]
+        - current_status: "in_progress"
+        - partial_chapters: []
+        - continuity_checkpoints: []
+        - generation_notes: []
+    end if
+
+    IF field type is incorrect:
+        WARNING: "Field '[field_name]' has incorrect type
+
+        Expected: [type]
+        Found: [actual type]
+
+        Attempting conversion or using default..."
+
+        Try to convert or use default value
+    end if
+end for
+```
+
+**Extract critical fields**:
+- story_title (string, validated)
+- format (string: "Epic" or "Serialized", validated)
+- total_chapters (integer, validated)
+- completed_chapters (array of integers: [1, 2, 3, ..., 15], validated)
+- partial_chapters (array of integers: [16] or [], validated)
 - last_chapter_completed (string: "chapter-15" or null)
 - current_status (string: "in_progress" / "complete" / "continuity_error" / "incomplete")
 - continuity_checkpoints (array of integers: [3, 6, 9, 12, 15])
@@ -1733,29 +2251,100 @@ Extract critical fields:
 - last_session (ISO date string)
 - plan_approved_at (ISO date string)
 - generation_notes (array of strings)
-```
 
 **Read PLAN.md to understand narrative structure per REQ-F-37**:
 
 ```
 Read: [story_directory]/PLAN.md
+```
 
-Extract from frontmatter:
-- title (string)
-- world (string: world name)
-- lens (string: lens name or "None")
-- format (string: "Epic" or "Serialized")
-- total_chapters (integer - should match metadata.json)
+**Validate YAML Frontmatter (REQ-F-46, REQ-F-48)**:
+
+After reading PLAN.md, validate frontmatter structure:
+
+```
+1. PARSE frontmatter between --- delimiters
+
+IF frontmatter parsing fails:
+    ERROR: "Corrupted YAML frontmatter in PLAN.md
+
+    File: [story_directory]/PLAN.md
+    Error: [YAML parsing error with line number if available]
+
+    The PLAN.md file has invalid YAML syntax in its frontmatter section.
+
+    This may have occurred due to:
+    - Manual editing with syntax errors (REQ-F-48)
+    - File corruption
+    - Incomplete write operation
+
+    Options:
+    [View File] - Show me the raw file content to identify the issue
+    [Use Backup] - Restore from PLAN.md.backup-[timestamp] if available
+    [Edit Manually] - I'll fix the YAML syntax myself
+    [Cancel] - Stop resume operation
+
+    What would you like to do?"
+
+    Handle user choice:
+    - **View File**: Display PLAN.md for user inspection
+    - **Use Backup**: Check for backup files, restore if available
+    - **Edit Manually**: Show file path, wait for confirmation, re-read
+    - **Cancel**: STOP execution
+
+    IF cannot recover valid PLAN.md: STOP execution
+end if
+
+2. VALIDATE required frontmatter fields:
+
+Required fields: title, world, format, total_chapters, version
+
+For each required field:
+    IF field is missing:
+        WARNING: "PLAN.md missing required field '[field_name]'
+
+        Using default or reconstructing from existing data..."
+
+        Set defaults:
+        - title: [extract from metadata.json or directory name]
+        - world: "Original"
+        - lens: "None"
+        - format: [extract from metadata.json]
+        - total_chapters: [extract from metadata.json]
+        - version: "1.0.0"
+        - created: [extract from metadata.json created date]
+        - continuity_checkpoint_interval: 3
+    end if
+
+    IF field type is incorrect (e.g., total_chapters is string not integer):
+        WARNING: "Field '[field_name]' has incorrect type
+
+        Expected: [type]
+        Found: [actual type]
+
+        Attempting conversion..."
+
+        Try to convert value to expected type
+        If conversion fails: Use default value or metadata.json value
+    end if
+end for
+```
+
+**Extract from frontmatter** (validated):
+- title (string, validated)
+- world (string: world name, validated)
+- lens (string: lens name or "None", validated)
+- format (string: "Epic" or "Serialized", validated)
+- total_chapters (integer - should match metadata.json, validated)
 - part_structure (optional: "3-act" or null)
 - continuity_checkpoint_interval (optional: default 3)
 - created (ISO date)
 - version (semantic version: "1.0.0")
 
-Extract from body:
+**Extract from body**:
 - Story Concept section (for context)
 - Character Summary section (list of main characters)
 - Chapter Summaries (array of chapter objects with Purpose, Events, Character Arcs, Plot Threads, Word Count Target)
-```
 
 **Verify consistency between metadata.json and PLAN.md**:
 
@@ -2948,6 +3537,428 @@ The user now has:
 **During Phase 3 (Writing):**
 - Follow approved concept and characters
 - Small adjustments fine, major changes should be discussed
+
+---
+
+## Error Handling Summary
+
+This section documents all error scenarios implemented per TASK-013, providing quick reference for recovery workflows and diagnostic information.
+
+### Overview
+
+Error handling is implemented across 7 critical failure scenarios (REQ-F-45 through REQ-F-53), with consistent patterns:
+- **Detection**: Immediate validation after operations
+- **Retry Logic**: One automatic retry for transient failures
+- **Preservation**: In-memory state preserved on all failures
+- **User Choice**: Clear options for recovery
+- **Diagnostics**: Specific file paths, line numbers, and error details
+
+### 1. Agent Spawn Failures (REQ-F-45)
+
+**Scenario**: Task tool invocation fails when spawning any agent (concept-developer, character-builder, prose-writer, quality-checker, continuity-validator)
+
+**Detection**:
+- Task tool returns error instead of agent response
+- Agent invocation timeout
+
+**Recovery Workflow**:
+1. Log error message from Task tool
+2. Retry agent invocation ONCE with identical parameters
+3. If second failure: Present user with options
+   - [Retry Manually] - Simplified invocation with reduced context
+   - [Skip Step] - Continue without this agent (may affect quality)
+   - [Save and Exit] - Preserve state, resume later
+   - [Cancel] - Stop generation entirely
+
+**Diagnostic Information Provided**:
+- Agent type (concept-developer, character-builder, prose-writer, quality-checker, continuity-validator)
+- Chapter number (if applicable)
+- Story directory path
+- Task description
+- Error message from both attempts
+- Current workflow step
+
+**Locations Implemented**:
+- Step 2 (lines 330-370): concept-developer spawn
+- Step 6 (lines 706-803): character-builder spawn
+- Step 7.1 (lines 918-957): prose-writer spawn
+- Step 7.2 (lines 1107-1148): quality-checker spawn
+- Step 7.4 (lines 1412-1454): continuity-validator spawn
+
+**Example Recovery**:
+```
+ERROR: prose-writer agent spawn failed twice for Chapter 5
+
+Diagnostic Information:
+- Agent type: prose-writer
+- Chapter number: 5
+- Story directory: .story-state/Cyberpunk-Rebellion/
+- Task: Generate prose from Chapter 5 summary
+- Error: Context window exhausted
+
+Options:
+[Retry Manually] - I'll attempt simplified agent invocation
+[Skip Chapter] - Mark chapter 5 incomplete, continue to next chapter
+[Save Progress and Exit] - Save current state, resume later
+[Cancel Generation] - Stop chapter generation entirely
+```
+
+### 2. File Write Failures (REQ-F-47)
+
+**Scenario**: Write/Edit tool operations fail due to filesystem errors (disk full, permissions, I/O errors)
+
+**Detection**:
+- After each Write/Edit tool invocation
+- Use Bash tool to verify file exists and has content: `test -f [path] && test -s [path]`
+- Check expected file size matches actual
+
+**Recovery Workflow**:
+1. Preserve in-memory content (do NOT lose generated data)
+2. Report specific error details:
+   - Exact file path that failed
+   - Expected file size
+   - Filesystem error message
+   - Available disk space (if detectable)
+3. Present user options:
+   - [Retry Write] - Attempt Write tool again
+   - [Save to Alternate Location] - Write to different directory
+   - [Continue Without Update] - Keep old version (for metadata updates only)
+   - [Cancel] - Stop operation
+
+**Diagnostic Information Provided**:
+- File path (absolute path)
+- Operation being performed (initial write, update, chapter save)
+- Expected file size
+- Actual error message
+- Preservation status (in-memory content available)
+
+**Locations Implemented**:
+- Step 1 (lines 210-264): metadata.json and quality-rubrics.md initial writes
+- Step 5 (lines 577-604): metadata.json approval update
+- Step 7.1 (lines 961-1001): Chapter file writes
+
+**Example Recovery**:
+```
+ERROR: File write failed: .story-state/Cyberpunk-Rebellion/chapters/chapter-05.md
+
+Diagnostic Information:
+- File path: .story-state/Cyberpunk-Rebellion/chapters/chapter-05.md
+- Operation: Chapter prose write
+- Expected size: ~12,000 bytes (3,500 words)
+- Error: No space left on device
+
+The in-memory chapter content is preserved. Options:
+[Retry Write] - Attempt to write file again
+[Save to Alternate Location] - Write to different directory
+[Cancel] - Stop generation
+```
+
+### 3. Corrupted File Validation (REQ-F-46)
+
+**Scenario**: Story bible files (PLAN.md, character files, world-state files, metadata.json) have corrupted or malformed YAML/JSON structure
+
+**Detection**:
+- YAML frontmatter parsing fails (syntax error between --- delimiters)
+- JSON parsing fails (syntax error in metadata.json)
+- Required fields missing or wrong type
+
+**Recovery Workflow**:
+
+For YAML files (PLAN.md, character files):
+1. Attempt to parse frontmatter
+2. If parse fails: Report file path and line number
+3. Present options:
+   - [View File] - Show raw content for inspection
+   - [Regenerate] - Delete corrupted file and retry agent
+   - [Use Backup] - Restore from .backup-[timestamp] if available
+   - [Edit Manually] - User fixes YAML syntax
+   - [Cancel] - Stop operation
+
+For JSON files (metadata.json):
+1. Attempt to parse JSON
+2. If parse fails: Report file path and error
+3. Present options:
+   - [View File] - Show raw content
+   - [Recreate from PLAN.md] - Rebuild from PLAN.md and chapter scans
+   - [Edit Manually] - User fixes JSON syntax
+   - [Cancel] - Stop operation
+
+For missing/invalid fields:
+- Use default values and continue
+- Log WARNING with field name and default used
+- Continue operation with degraded data
+
+**Diagnostic Information Provided**:
+- File path (absolute)
+- Line number where parse failed (if available)
+- YAML/JSON syntax error details
+- Field name and expected type (for type errors)
+- Available backup files
+
+**Locations Implemented**:
+- Step 3 (lines 384-448): PLAN.md frontmatter validation (initial generation)
+- Step 6 (lines 781-803): Character file frontmatter validation
+- Resume Step 3 (lines 2167-2236): metadata.json validation
+- Resume Step 3 (lines 2261-2331): PLAN.md frontmatter validation (resume)
+
+**Example Recovery**:
+```
+ERROR: Corrupted YAML frontmatter in PLAN.md
+
+File: .story-state/Cyberpunk-Rebellion/PLAN.md
+Error: Line 8: mapping values are not allowed in this context
+
+The PLAN.md file has invalid YAML syntax in its frontmatter section.
+
+This may have occurred due to:
+- Manual editing with syntax errors
+- File corruption
+- Incomplete write operation
+
+Options:
+[View File] - Show me the raw file content to identify the issue
+[Use Backup] - Restore from PLAN.md.backup-2025-11-15 if available
+[Edit Manually] - I'll fix the YAML syntax myself
+[Cancel] - Stop generation
+```
+
+### 4. Invalid User Edits (REQ-F-48)
+
+**Scenario**: User manually edits story bible files and introduces invalid YAML/JSON syntax or incorrect field values
+
+**Detection**:
+- Same as REQ-F-46 (corrupted file validation)
+- Triggered when resuming or re-reading user-edited files
+- Field type mismatches (e.g., total_chapters is string instead of integer)
+
+**Recovery Workflow**:
+1. Validate YAML/JSON on every file read
+2. Report formatting errors with line numbers
+3. Continue with valid portions where possible:
+   - Use default values for missing fields
+   - Attempt type conversion for mismatched types
+   - Log warnings for all corrections applied
+4. Show user which fields were invalid and what defaults were used
+
+**Diagnostic Information Provided**:
+- File path edited by user
+- Line numbers of syntax errors
+- Field names with type mismatches
+- Default values substituted
+- Warning messages for each correction
+
+**Locations Implemented**:
+- Same as REQ-F-46 (validation applies to all file reads)
+- Step 3 (lines 416-447): PLAN.md field validation
+- Resume Step 3 (lines 2204-2235): metadata.json field validation
+- Resume Step 3 (lines 2298-2330): PLAN.md field validation
+
+**Example Recovery**:
+```
+WARNING: PLAN.md has invalid field values
+
+File: .story-state/Cyberpunk-Rebellion/PLAN.md
+
+Issues found:
+- Line 5: Field 'total_chapters' has incorrect type
+  Expected: integer
+  Found: string ("30 chapters")
+  Attempting conversion... SUCCESS (extracted 30)
+
+- Line 7: Field 'continuity_checkpoint_interval' missing
+  Using default value: 3
+
+Proceeding with corrected values. Consider editing PLAN.md to fix these issues.
+```
+
+### 5. Empty Chapter Generation (REQ-F-50)
+
+**Scenario**: prose-writer agent produces empty output or insufficient content (< 100 words)
+
+**Detection**:
+- After prose-writer completes, read chapter file
+- Extract word_count from frontmatter
+- If word_count < 100: Trigger empty chapter handling
+
+**Recovery Workflow**:
+1. Log error with current word count
+2. Retry prose-writer ONCE with explicit instruction:
+   - "CRITICAL: Generate substantial prose. Previous attempt produced only [word_count] words."
+   - Target minimum 3000 words
+3. If still empty after retry: Escalate to user
+   - [Retry with minimal context] - Load only current chapter summary
+   - [Skip chapter] - Mark incomplete, continue to next
+   - [Split session] - Save progress, resume in new session
+   - [Cancel generation] - Stop and review PLAN.md
+
+**Diagnostic Information Provided**:
+- Chapter number
+- Actual word count produced
+- Possible causes (context exhausted, sparse summary, agent failure)
+- Retry status
+
+**Locations Implemented**:
+- Step 7.1 (lines 1003-1008): Detection
+- Step 7.6 (lines 1617-1657): Full handling with retry logic
+
+**Example Recovery**:
+```
+ERROR: Chapter 23 generated empty or insufficient content (87 words).
+
+This may indicate:
+- Context limit issue (too many previous chapters loaded)
+- Prose-writer agent failure
+- Insufficient PLAN.md chapter summary detail
+
+Retrying with explicit instruction to generate substantial prose...
+
+[After retry still fails:]
+
+ERROR: Chapter 23 generation produced empty output after retry.
+
+Possible causes:
+- Context window exhausted (too many previous chapters loaded)
+- PLAN.md chapter summary too sparse
+- Agent invocation failure
+
+Options:
+[Retry with minimal context] - Load only Chapter 23 summary, no previous chapters
+[Skip chapter] - Mark incomplete, continue to next chapter
+[Split session] - Save progress, resume in new session with fresh context
+[Cancel generation] - Stop and review PLAN.md chapter summary detail
+```
+
+### 6. Plan File Conflicts (REQ-F-52)
+
+**Scenario**: When resuming, user provides plan file path that differs from canonical .story-state/[Story]/PLAN.md (e.g., user edited copy outside directory)
+
+**Detection**:
+- Resume Step 4 (lines 2429-2550)
+- Compare user-provided plan path with canonical_plan_path
+- If paths differ: User may have edited alternate version
+
+**Recovery Workflow**:
+1. Ask user which version to use as source of truth:
+   - [Use Original Plan] - Continue with .story-state/[Story]/PLAN.md
+   - [Use Provided Plan] - Replace story state with provided file
+   - [View Both Plans] - Show differences
+   - [Cancel Resume] - Stop and let user resolve manually
+
+2. If "Use Provided Plan":
+   - Read provided file
+   - Increment version number (e.g., 1.0.0 → 1.1.0)
+   - Backup existing canonical plan
+   - Write new plan to canonical location
+   - Update metadata.json generation_notes
+
+**Diagnostic Information Provided**:
+- Canonical plan path
+- User-provided plan path
+- Version numbers of both files
+- Last modified dates
+
+**Locations Implemented**:
+- Resume Step 4 (lines 2429-2550): Complete conflict detection and resolution
+
+**Example Recovery**:
+```
+Plan Conflict Detected
+
+I detected you referenced a plan file that differs from the canonical story state plan.
+
+Canonical: .story-state/Cyberpunk-Rebellion/PLAN.md (v1.0.0, modified 2025-11-10)
+Provided: /home/user/edited-plan.md (modified 2025-11-15)
+
+Which version should I use?
+[Use Original Plan] - Continue with existing .story-state/Cyberpunk-Rebellion/PLAN.md
+[Use Provided Plan] - Replace story state with provided plan file (will increment to v1.1.0)
+[View Both Plans] - Show differences between the two files
+[Cancel Resume] - Stop and let me resolve manually
+```
+
+### 7. Chapter Write Failures (REQ-F-53)
+
+**Scenario**: Chapter file write operation fails mid-novel, requiring partial progress preservation and retry on resume
+
+**Detection**:
+- After prose-writer completes, verify chapter file exists
+- Use Bash tool: `test -f [chapter_file_path]`
+- If file missing: Chapter write failed
+
+**Recovery Workflow**:
+1. Mark chapter as incomplete in metadata.json:
+   - Add chapter number to partial_chapters array
+   - Add to generation_notes: "Chapter [N] write failed - marked for retry on resume"
+2. Preserve prose content in memory (do NOT lose it)
+3. Present options:
+   - [Retry Write Now] - Attempt Write tool again immediately
+   - [Continue to Next Chapter] - Mark incomplete, retry on resume
+   - [Save and Exit] - Stop generation, resume in new session
+   - [Cancel] - Stop entirely
+
+On Resume:
+- Resume Step 5 (lines 2551-2686): Detect partial_chapters
+- Re-generate missing chapters using prose-writer
+- Remove from partial_chapters when successful
+
+**Diagnostic Information Provided**:
+- Chapter number that failed
+- Expected file path
+- Filesystem error (if available)
+- In-memory preservation status
+- partial_chapters list in metadata.json
+
+**Locations Implemented**:
+- Step 7.1 (lines 961-1001): Chapter write failure detection
+- Resume Step 5 (lines 2551-2686): Partial chapter retry logic
+
+**Example Recovery**:
+```
+ERROR: prose-writer agent completed but chapter file not found
+
+File expected: .story-state/Cyberpunk-Rebellion/chapters/chapter-12.md
+File status: Not found
+
+This may indicate:
+- Agent write operation failed (REQ-F-47)
+- File path mismatch
+- Filesystem error during write
+
+Retrying prose-writer invocation (Attempt 2 of 2)...
+
+[After retry fails:]
+
+Chapter file write failed after retry.
+
+Marking Chapter 12 as incomplete in metadata.json (REQ-F-53)
+
+Options:
+[Continue to Next Chapter] - Mark incomplete, retry on resume
+[Save and Exit] - Stop generation, resume in new session
+[Cancel Generation] - Stop entirely
+```
+
+### Error Handling Best Practices
+
+When implementing error recovery:
+
+1. **Always preserve in-memory state** - Never lose generated content
+2. **Provide specific diagnostics** - File paths, line numbers, error messages
+3. **Retry once automatically** - For transient failures (network, agent spawn)
+4. **Escalate to user clearly** - Show options with consequences explained
+5. **Update metadata.json** - Track all failures in generation_notes
+6. **Enable resume** - All failures should allow resume from last good state
+
+### Testing Error Scenarios
+
+To test error handling:
+
+1. **Agent Spawn Failures**: Invoke with invalid agent name
+2. **File Write Failures**: Fill disk before generation
+3. **Corrupted YAML**: Manually break frontmatter syntax
+4. **Empty Chapters**: Edit PLAN.md chapter summary to be too sparse
+5. **Plan Conflicts**: Copy PLAN.md outside .story-state/, edit it, resume with copy
+6. **Chapter Write Failures**: Remove write permissions from chapters/ directory
 
 ---
 
