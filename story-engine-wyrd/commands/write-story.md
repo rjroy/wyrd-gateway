@@ -2,11 +2,184 @@
 
 ## Command Activation
 
-When the user invokes `/story-engine-wyrd:write-story`, activate the unified story creation system with mandatory three-phase workflow.
+When the user invokes `/story-engine-wyrd:write-story`, activate the unified story creation system with input parsing and workflow routing.
 
 ---
 
-## System Activation
+## Step 1: Input Parsing and Routing
+
+**CRITICAL:** Analyze the user's input to determine workflow type before proceeding.
+
+### Input Type Detection
+
+Examine the user's input after `/story-engine-wyrd:write-story` to identify one of three types:
+
+**1. RESUME OPERATION** (highest priority)
+- **Trigger**: Input starts with "continue" keyword
+- **Pattern**: `continue .story-state/[Story]/PLAN.md` or `continue [path-to-plan.md]`
+- **Example**: `/write-story continue .story-state/Cyberpunk-Rebellion/PLAN.md`
+
+**2. FILE REFERENCE INPUT**
+- **Trigger**: Input contains a valid file path ending in `.md` (but not a resume operation)
+- **Pattern**: Path to markdown file (plot outline or novel plan document)
+- **Example**: `/write-story cyberpunk-notes.md` or `/write-story /path/to/novel-plan.md`
+
+**3. NATURAL LANGUAGE INPUT** (default)
+- **Trigger**: Any input that doesn't match above patterns
+- **Pattern**: Descriptive text about story concept
+- **Example**: `/write-story A 30+ chapter novel about a cyberpunk world with an anti-heroine who saves society`
+
+### Security Validation
+
+**CRITICAL:** Before processing any file path input, perform security validation:
+
+```bash
+# Check for directory traversal attempts
+if [input contains ".."] then
+    ERROR: "Invalid path: directory traversal not allowed"
+    STOP execution
+end if
+
+# For file reference input, validate file exists
+if [file reference input detected] then
+    use Bash tool: test -f [file_path]
+    if [file does not exist] then
+        ERROR: "File not found: [file_path]"
+        STOP execution
+    end if
+end if
+```
+
+### Format Signal Extraction (Natural Language Input Only)
+
+If natural language input is detected, scan for format signals:
+
+**Format Keywords:**
+- **Flash Fiction**: "flash", "flash fiction"
+- **Short Story**: "short", "short story"
+- **Epic**: "epic", "10,000+", "10k+", "10000+"
+- **Serialized**: "serialized", "30+ chapter", "chapter-by-chapter", "novel", "30 chapter", "multi-chapter"
+
+**Detection Logic:**
+1. Scan input for any format keyword
+2. If multiple signals found, prioritize: Serialized > Epic > Short Story > Flash Fiction
+3. If "30+ chapter" or "chapter-by-chapter" detected → Serialized
+4. If "epic" or "10,000+" detected → Epic
+5. If "short" detected → Short Story
+6. If "flash" detected → Flash Fiction
+7. If no signals detected → Ask user to confirm format
+
+**Format Confirmation:**
+If format signal detected, confirm with user:
+> "I detected you want to create a **[detected format]** story. Is this correct?"
+>
+> Options: [Yes] [No - Flash Fiction] [No - Short Story] [No - Epic] [No - Serialized]
+
+If no format signal detected, ask:
+> "What story format would you like?"
+>
+> Options: [Flash Fiction (100-1000 words)] [Short Story (1000-5000 words)] [Epic (10,000+ words)] [Serialized (chapter-by-chapter)]
+
+### Title Sanitization (for Directory Creation)
+
+If creating a new story (not resume operation), sanitize story title for directory naming:
+
+**Sanitization Rules:**
+1. Remove special characters except spaces, hyphens, underscores
+2. Replace spaces with hyphens
+3. Convert to lowercase
+4. Limit to 50 characters
+5. Remove leading/trailing hyphens
+
+**Example:**
+- Input: "The Cyberpunk Rebellion: A Novel of 30+ Chapters!"
+- Sanitized: "the-cyberpunk-rebellion-a-novel-of-30-chapte"
+
+### Routing Decision
+
+Based on input type and format, route to appropriate workflow:
+
+**If RESUME OPERATION detected:**
+- Extract plan file path from input
+- Validate path (no "..", file exists)
+- Route to **Resume Workflow** (TASK-012 - placeholder)
+- STOP here, do not continue to other workflows
+
+**If FILE REFERENCE INPUT detected:**
+- Validate file path (no "..", file exists)
+- Read file to determine if it's a complete plan or sparse outline
+- Route to **Multi-Agent Workflow (Novel-Length)** (TASK-009 - placeholder)
+- STOP here, do not continue to other workflows
+
+**If NATURAL LANGUAGE INPUT detected:**
+- Extract format signals and confirm with user
+- If format = Flash Fiction OR Short Story:
+  - Route to **Legacy Three-Phase Workflow (Short Stories)** (existing implementation below)
+- If format = Epic OR Serialized:
+  - Route to **Multi-Agent Workflow (Novel-Length)** (TASK-009 - placeholder)
+- STOP here after routing
+
+---
+
+## Multi-Agent Workflow (Novel-Length)
+
+**PLACEHOLDER**: This workflow is for Epic and Serialized formats (30+ chapter novels).
+
+**Status**: Implementation planned in TASK-009 (Plan Generation), TASK-010 (Chapter Generation), TASK-011 (Continuity Checkpoints).
+
+**Expected Flow:**
+1. Spawn concept-developer agent to generate PLAN.md
+2. User approves plan (single approval gate)
+3. Spawn character-builder agents for all characters
+4. Sequential chapter generation loop:
+   - Spawn prose-writer agent for chapter
+   - Spawn quality-checker agent after each chapter
+   - Run continuity-validator every 3 chapters
+5. Final read-through agent reviews complete novel
+6. Compilation skill stitches chapters into full novel
+
+**Current Action:**
+Display error message to user:
+> "Novel-length story generation (Epic and Serialized formats) is under development. This feature will support 30+ chapter novels with multi-agent orchestration, persistent story bible, and session resumption. Please use Flash Fiction or Short Story formats for now, or check back after TASK-009 through TASK-011 are implemented."
+
+---
+
+## Resume Workflow
+
+**PLACEHOLDER**: This workflow handles session resumption from existing `.story-state/` directories.
+
+**Status**: Implementation planned in TASK-012.
+
+**Expected Flow:**
+1. Parse plan file path from `continue [path]` command
+2. Validate path security (no "..")
+3. Read metadata.json to identify last completed chapter
+4. Read PLAN.md to understand narrative structure
+5. Load all story bible files (characters, world-state, plot-threads)
+6. Detect partial chapters and regenerate if needed
+7. Continue sequential chapter generation from next chapter
+
+**Current Action:**
+Display error message to user:
+> "Resume operation is under development. This feature will allow you to continue interrupted story generation sessions by referencing your plan file (e.g., `/write-story continue .story-state/Story/PLAN.md`). Please use the three-phase workflow for complete stories for now, or check back after TASK-012 is implemented."
+
+---
+
+## Legacy Three-Phase Workflow (Short Stories)
+
+**Purpose**: This workflow supports Flash Fiction (100-1000 words) and Short Story (1000-5000 words) formats.
+
+**Status**: Fully implemented. This is the original single-context three-phase workflow.
+
+**Use Cases:**
+- Flash Fiction: Single moment, sharp ending, 100-1000 words
+- Short Story: Complete arc, focused scope, 1000-5000 words
+
+**Note**: For Epic (10,000+ words) or Serialized (chapter-by-chapter) formats, use the Multi-Agent Workflow above (once implemented).
+
+---
+
+### System Activation
 
 **STEP 1: Load the story-engine-reference skill**
 
@@ -29,7 +202,7 @@ This provides the complete three-phase workflow architecture and system principl
 
 ---
 
-## Initial User Interaction
+### Initial User Interaction
 
 **STEP 3: Gather User Preferences**
 
@@ -44,8 +217,8 @@ Ask the user to select:
    - Ask: "Would you like to apply a genre lens? (Mystery, Romance, Horror, Coming-of-Age, or None)"
 
 3. **Story Format** (required)
-   - Available: Flash Fiction (100-1000 words), Short Story (1000-5000 words), Epic (10,000+ words), Serialized (chapter-by-chapter)
-   - Ask: "What story format would you like? (Flash Fiction, Short Story, Epic, or Serialized)"
+   - Note: Only Flash Fiction and Short Story are handled by this workflow
+   - Ask: "Confirming format: Flash Fiction or Short Story?"
 
 4. **Story Concept** (optional)
    - Ask: "Do you have a story concept in mind, or would you like help developing one?"
