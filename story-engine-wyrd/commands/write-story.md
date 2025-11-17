@@ -1587,22 +1587,945 @@ All chapters have been generated and validated (or user has chosen to skip/accep
 
 ## Resume Workflow
 
-**PLACEHOLDER**: This workflow handles session resumption from existing `.story-state/` directories.
+**Purpose**: Resume story generation from existing `.story-state/` directories. Handles interrupted sessions, partial chapters, and continuation from last completed work.
 
-**Status**: Implementation planned in TASK-012.
+**Triggered by**: TASK-008 routing when input starts with "continue" keyword
 
-**Expected Flow:**
-1. Parse plan file path from `continue [path]` command
-2. Validate path security (no "..")
-3. Read metadata.json to identify last completed chapter
-4. Read PLAN.md to understand narrative structure
-5. Load all story bible files (characters, world-state, plot-threads)
-6. Detect partial chapters and regenerate if needed
-7. Continue sequential chapter generation from next chapter
+**Requirements**: REQ-F-35, REQ-F-36, REQ-F-37, REQ-F-38, REQ-F-24, REQ-F-49, REQ-F-52, REQ-F-53
 
-**Current Action:**
-Display error message to user:
-> "Resume operation is under development. This feature will allow you to continue interrupted story generation sessions by referencing your plan file (e.g., `/write-story continue .story-state/Story/PLAN.md`). Please use the three-phase workflow for complete stories for now, or check back after TASK-012 is implemented."
+---
+
+### Resume Step 1: Parse and Validate Resume Command
+
+**Extract plan file path from user input**:
+
+Input pattern: `continue .story-state/[Story]/PLAN.md` or `continue [path-to-plan.md]`
+
+Example: `/write-story continue .story-state/Cyberpunk-Rebellion/PLAN.md`
+
+**Parse plan file path**:
+```
+Extract path portion after "continue" keyword
+Trim whitespace
+Store as: plan_file_path
+```
+
+**Security Validation (CRITICAL)**:
+
+```bash
+# Check for directory traversal attempts
+if [plan_file_path contains ".."] then
+    ERROR: "Invalid path: directory traversal not allowed. Path cannot contain '..' sequences.
+
+    Example of valid resume command:
+    /write-story continue .story-state/Cyberpunk-Rebellion/PLAN.md"
+    STOP execution
+end if
+```
+
+**Validate plan file exists**:
+
+Use Bash tool to check file existence:
+```bash
+test -f [plan_file_path]
+```
+
+If file does not exist:
+```
+ERROR: Plan file not found: [plan_file_path]
+
+Possible causes:
+- File path is incorrect
+- .story-state/ directory was deleted or moved
+- You haven't created a story yet
+
+To start a new story instead:
+/write-story [your story description]
+
+What would you like to do?
+```
+
+STOP execution if file doesn't exist.
+
+Continue to Resume Step 2.
+
+---
+
+### Resume Step 2: Validate Story Bible Directory
+
+**Extract story directory from plan file path**:
+
+```
+Example: .story-state/Cyberpunk-Rebellion/PLAN.md
+Extract: .story-state/Cyberpunk-Rebellion/
+
+Store as: story_directory
+```
+
+**Validate directory structure per REQ-F-49**:
+
+Use Bash tool to check required files/directories:
+
+```bash
+# Check story directory exists
+test -d [story_directory]
+
+# Check metadata.json exists
+test -f [story_directory]/metadata.json
+
+# Check characters directory exists
+test -d [story_directory]/characters
+
+# Check chapters directory exists
+test -d [story_directory]/chapters
+```
+
+**If metadata.json is missing**:
+
+```
+ERROR: Story bible incomplete - metadata.json not found in [story_directory]
+
+This directory does not appear to be a valid story state directory.
+
+The .story-state/ structure requires:
+- PLAN.md (master plan)
+- metadata.json (progress tracking)
+- characters/ directory
+- chapters/ directory
+
+Options:
+[Reinitialize] - Recreate metadata.json from existing PLAN.md (if plan exists)
+[Start New Story] - Begin a new story instead
+[Cancel] - Stop and check directory manually
+
+What would you like to do?
+```
+
+Handle user choice:
+- **If "Reinitialize"**: Create metadata.json from PLAN.md (read total_chapters, set completed_chapters to 0, scan chapters/ directory for existing chapters)
+- **If "Start New Story"**: Route back to Step 1 Input Parsing (natural language workflow)
+- **If "Cancel"**: STOP execution
+
+**If directory structure is valid**: Continue to Resume Step 3.
+
+---
+
+### Resume Step 3: Load Story Bible State
+
+**Read metadata.json to identify resume point**:
+
+```
+Read: [story_directory]/metadata.json
+
+Extract critical fields:
+- story_title (string)
+- format (string: "Epic" or "Serialized")
+- total_chapters (integer)
+- completed_chapters (array of integers: [1, 2, 3, ..., 15])
+- partial_chapters (array of integers: [16] or [])
+- last_chapter_completed (string: "chapter-15" or null)
+- current_status (string: "in_progress" / "complete" / "continuity_error" / "incomplete")
+- continuity_checkpoints (array of integers: [3, 6, 9, 12, 15])
+- continuity_issues_found (integer)
+- continuity_issues_resolved (integer)
+- quality_issues_found (integer)
+- quality_issues_resolved (integer)
+- last_session (ISO date string)
+- plan_approved_at (ISO date string)
+- generation_notes (array of strings)
+```
+
+**Read PLAN.md to understand narrative structure per REQ-F-37**:
+
+```
+Read: [story_directory]/PLAN.md
+
+Extract from frontmatter:
+- title (string)
+- world (string: world name)
+- lens (string: lens name or "None")
+- format (string: "Epic" or "Serialized")
+- total_chapters (integer - should match metadata.json)
+- part_structure (optional: "3-act" or null)
+- continuity_checkpoint_interval (optional: default 3)
+- created (ISO date)
+- version (semantic version: "1.0.0")
+
+Extract from body:
+- Story Concept section (for context)
+- Character Summary section (list of main characters)
+- Chapter Summaries (array of chapter objects with Purpose, Events, Character Arcs, Plot Threads, Word Count Target)
+```
+
+**Verify consistency between metadata.json and PLAN.md**:
+
+```
+If metadata.total_chapters != PLAN.total_chapters then
+    WARNING: "Mismatch detected:
+    - metadata.json reports [X] total chapters
+    - PLAN.md specifies [Y] total chapters
+
+    Using PLAN.md as source of truth (per REQ-F-52).
+
+    Updating metadata.json to match PLAN.md..."
+
+    Update metadata.json: total_chapters = PLAN.total_chapters
+end if
+```
+
+**Check if story is already complete**:
+
+```
+If current_status == "complete" then
+    Display: "Story '[story_title]' is already complete!
+
+    All [total_chapters] chapters have been generated.
+
+    Story files location: [story_directory]
+
+    Options:
+    [View Chapters] - List all chapter files
+    [Regenerate Chapter] - Select a specific chapter to regenerate
+    [Start New Story] - Begin a different story
+    [Exit] - Nothing to do
+
+    What would you like to do?"
+
+    Wait for user choice and handle accordingly
+    STOP execution (do not proceed to chapter generation)
+end if
+```
+
+**Verify character files exist**:
+
+```
+Use Bash tool:
+ls [story_directory]/characters/*.md
+
+Count character files found.
+
+If 0 character files:
+    Note: "No character files found. Will run Character Building Phase (Step 6) before resuming chapter generation."
+    Set flag: needs_character_building = true
+Else:
+    Note: "Found [count] character files."
+    Set flag: needs_character_building = false
+```
+
+**Verify world-state files exist (optional)**:
+
+```
+Use Bash tool:
+ls [story_directory]/world-state/*.md 2>/dev/null || true
+
+If world-state files exist:
+    Note: "World-state files available for context."
+Else:
+    Note: "No world-state files (optional)."
+```
+
+Continue to Resume Step 4.
+
+---
+
+### Resume Step 4: Detect Plan File Conflicts (REQ-F-52)
+
+**Compare user-provided plan path with canonical story-state plan**:
+
+```
+canonical_plan_path = [story_directory]/PLAN.md
+user_provided_plan_path = [plan_file_path from Resume Step 1]
+
+If user_provided_plan_path != canonical_plan_path then
+    # User referenced a different plan file (e.g., edited copy outside .story-state/)
+
+    Ask user via AskUserQuestion tool:
+
+    Question: "I detected you referenced a plan file that differs from the canonical story state plan. Which version should I use?"
+
+    Header: "Plan Conflict"
+
+    Options:
+    [Use Original Plan] - Continue with existing .story-state/[Story]/PLAN.md (ignore provided file)
+    [Use Provided Plan] - Replace story state with provided plan file (will increment version)
+    [View Both Plans] - Show differences between the two files
+    [Cancel Resume] - Stop and let me resolve manually
+
+    Wait for user choice
+end if
+```
+
+**Handle user choice**:
+
+**If "Use Original Plan"**:
+```
+Display: "Using canonical plan from [canonical_plan_path]
+Ignoring provided file: [user_provided_plan_path]
+
+Proceeding with resume..."
+
+Set plan_file_to_use = canonical_plan_path
+Continue to Resume Step 5
+```
+
+**If "Use Provided Plan"**:
+```
+1. Read user-provided plan file:
+   Read: [user_provided_plan_path]
+   Extract frontmatter version field (e.g., "1.0.0")
+
+2. Increment version (e.g., "1.0.0" → "1.1.0"):
+   Parse semantic version: major.minor.patch
+   Increment minor version: minor += 1
+   New version: "[major].[minor].0"
+
+3. Update frontmatter version in provided plan content
+
+4. Backup existing canonical plan:
+   Use Bash tool:
+   cp [canonical_plan_path] [story_directory]/PLAN.md.backup-[timestamp]
+
+5. Write new plan to canonical location:
+   Write: [canonical_plan_path]
+   Content: [updated plan with incremented version]
+
+6. Update metadata.json:
+   Add to generation_notes: "Plan replaced from [user_provided_plan_path] on [date]"
+
+7. Display: "Plan updated ✓
+
+   Old plan backed up to: PLAN.md.backup-[timestamp]
+   New plan version: [new version]
+
+   Proceeding with resume using updated plan..."
+
+Set plan_file_to_use = canonical_plan_path
+Continue to Resume Step 5
+```
+
+**If "View Both Plans"**:
+```
+1. Read both plan files:
+   Read: [canonical_plan_path]
+   Read: [user_provided_plan_path]
+
+2. Display comparison:
+   "Canonical Plan ([canonical_plan_path]):
+   - Version: [version from frontmatter]
+   - Total Chapters: [total_chapters]
+   - Last Updated: [from frontmatter]
+   - Story Concept: [first 200 chars...]
+
+   Provided Plan ([user_provided_plan_path]):
+   - Version: [version from frontmatter]
+   - Total Chapters: [total_chapters]
+   - Last Updated: [from frontmatter]
+   - Story Concept: [first 200 chars...]
+
+   Key Differences:
+   [Compare total_chapters, chapter summaries, character lists]
+
+   Which plan should I use?"
+
+3. Re-present options: [Use Original Plan] [Use Provided Plan] [Cancel Resume]
+
+4. Wait for user choice and handle as above
+```
+
+**If "Cancel Resume"**:
+```
+Display: "Resume operation cancelled.
+
+To resume later:
+/write-story continue [story_directory]/PLAN.md
+
+Story files remain unchanged at: [story_directory]"
+
+STOP execution
+```
+
+**If no conflict** (user_provided_plan_path == canonical_plan_path):
+```
+# No conflict, proceed normally
+Set plan_file_to_use = canonical_plan_path
+Continue to Resume Step 5
+```
+
+---
+
+### Resume Step 5: Handle Partial Chapters (REQ-F-24, REQ-F-53)
+
+**Check metadata.json partial_chapters array**:
+
+```
+If partial_chapters array is NOT empty (e.g., [16]):
+    # Partial chapters exist and need handling
+
+    For each partial_chapter_number in partial_chapters:
+
+        1. Identify partial chapter file:
+           partial_chapter_file = [story_directory]/chapters/chapter-[partial_chapter_number formatted as 2-digit].md
+
+           Example: chapter-16.md
+
+        2. Check if partial file exists:
+           Use Bash tool: test -f [partial_chapter_file]
+
+           If file does NOT exist:
+               # Marked as partial but file is missing - treat as incomplete
+               Display: "Chapter [partial_chapter_number] marked as partial but file is missing.
+               Will regenerate from scratch."
+
+               Remove partial_chapter_number from partial_chapters array
+               Continue to next partial chapter
+
+           If file exists:
+               # Read partial chapter to evaluate
+               Read: [partial_chapter_file]
+
+               Extract frontmatter:
+               - word_count (integer)
+               - status (string: could be "incomplete" / "partial" / "revision_needed")
+               - chapter_title (string)
+
+               Extract prose body (everything after frontmatter)
+
+        3. Evaluate if partial content is salvageable:
+
+           Decision criteria:
+           - If word_count < 500 → NOT salvageable (too sparse)
+           - If status == "incomplete" → NOT salvageable (explicitly marked)
+           - If prose body is empty or < 100 words → NOT salvageable
+           - Otherwise → POTENTIALLY salvageable (but safer to regenerate)
+
+           **DECISION: Always regenerate completely (safer approach per REQ-F-24)**
+
+           Rationale: Partial chapters may have:
+           - Incomplete narrative arcs
+           - Missing plot beats from PLAN.md chapter summary
+           - Context issues with previous chapters
+           - Quality problems that caused failure
+
+           Complete regeneration ensures consistency.
+
+        4. Mark partial chapter for regeneration:
+
+           Display: "Partial Chapter Detected: Chapter [partial_chapter_number]
+
+           Status: [status from frontmatter]
+           Word Count: [word_count] words
+           Title: [chapter_title]
+
+           This chapter was started but not completed in previous session.
+
+           Decision: Regenerating completely to ensure quality and consistency."
+
+           # Update internal tracking
+           Add partial_chapter_number to "pending_regeneration" list (internal workflow variable)
+
+           # Update metadata.json:
+           Read metadata.json
+           Remove partial_chapter_number from partial_chapters array
+           Add to generation_notes: "Regenerating partial Chapter [partial_chapter_number] ([word_count] words partial)"
+           Write updated metadata.json
+
+    End for each partial chapter
+
+Else:
+    # No partial chapters, proceed normally
+    Display: "No partial chapters detected. Resuming from last completed chapter."
+end if
+```
+
+**Summary after partial chapter handling**:
+
+```
+If pending_regeneration list is NOT empty:
+    Display: "Partial Chapters to Regenerate: [list chapter numbers]
+
+    These chapters will be regenerated before continuing with new chapters."
+```
+
+Continue to Resume Step 6.
+
+---
+
+### Resume Step 6: Determine Resume Point
+
+**Identify where to start/resume chapter generation**:
+
+```
+Logic:
+
+1. If pending_regeneration list is NOT empty:
+   # Regenerate partial chapters first
+   resume_chapter = min(pending_regeneration)
+   resume_reason = "Regenerating partial chapter"
+
+   Example: If pending_regeneration = [16, 18], resume_chapter = 16
+
+2. Else if current_status == "continuity_error":
+   # Previous session failed continuity validation
+   # Resume at chapter AFTER last successful checkpoint
+
+   Read metadata.json: continuity_checkpoints (e.g., [3, 6, 9, 12])
+   last_checkpoint = max(continuity_checkpoints)
+   resume_chapter = last_checkpoint + 1
+   resume_reason = "Resolving continuity error from previous session"
+
+   Display: "Previous session failed continuity validation at checkpoint [last_checkpoint].
+
+   Resuming from Chapter [resume_chapter] to retry validation..."
+
+3. Else if completed_chapters array is empty:
+   # No chapters completed yet (plan approved but no chapters generated)
+   resume_chapter = 1
+   resume_reason = "Starting chapter generation (plan approved, no chapters generated yet)"
+
+4. Else:
+   # Normal resume: Continue from next chapter after last completed
+   last_completed = max(completed_chapters)
+   resume_chapter = last_completed + 1
+   resume_reason = "Continuing from last completed chapter"
+
+   If resume_chapter > total_chapters:
+       # All chapters complete
+       Display: "Story already complete! All [total_chapters] chapters have been generated.
+
+       No additional chapters to generate."
+
+       Update metadata.json: current_status = "complete"
+
+       STOP execution (nothing to resume)
+   end if
+```
+
+**Display resume summary to user**:
+
+```
+Resume Summary:
+
+Story: '[story_title]'
+Format: [format]
+Total Chapters: [total_chapters]
+Completed: [count of completed_chapters] chapters
+Last Session: [last_session date]
+
+Resume Point: Chapter [resume_chapter]
+Reason: [resume_reason]
+
+Progress:
+[completed_chapters as list or range, e.g., "1-15"]
+
+[If partial chapters regenerated]:
+Regenerating Partial: [list partial chapter numbers]
+
+[If continuity_error state]:
+Continuity Status: Resolving previous validation failure
+
+Resuming chapter generation...
+```
+
+Continue to Resume Step 7.
+
+---
+
+### Resume Step 7: Continue Chapter Generation
+
+**Route to appropriate workflow step based on resume state**:
+
+**If needs_character_building == true** (no character files found in Resume Step 3):
+
+```
+Display: "No character files detected.
+
+Running Character Building Phase before resuming chapter generation..."
+
+Jump to: Step 6 (Character Building Phase) of Multi-Agent Workflow
+
+After Step 6 completes, proceed to Step 7 (Sequential Chapter Generation Loop)
+Set loop counter: current_chapter = resume_chapter
+```
+
+**Else** (character files exist):
+
+```
+Display: "Character files loaded ✓
+
+Proceeding directly to chapter generation..."
+
+Jump to: Step 7 (Sequential Chapter Generation Loop) of Multi-Agent Workflow
+Set loop counter: current_chapter = resume_chapter
+```
+
+**Loop counter initialization**:
+
+```
+current_chapter = resume_chapter (determined in Resume Step 6)
+
+Example:
+- If resume_chapter = 16, loop starts at Chapter 16
+- If resume_chapter = 1, loop starts at Chapter 1
+```
+
+**Special handling for pending_regeneration chapters**:
+
+```
+When loop reaches a chapter in pending_regeneration list:
+    # This chapter already has a file but needs complete regeneration
+
+    Before spawning prose-writer agent (Step 7.1):
+
+    1. Backup existing partial chapter:
+       Use Bash tool:
+       cp [story_directory]/chapters/chapter-[NN].md [story_directory]/chapters/chapter-[NN].md.partial-backup
+
+    2. Display: "Regenerating Chapter [current_chapter] (partial backup saved)..."
+
+    3. Proceed with normal prose generation (Step 7.1)
+       The prose-writer agent will overwrite the partial file with complete chapter
+
+    4. After successful quality check (Step 7.3 PASS):
+       Remove current_chapter from pending_regeneration list
+       Update metadata.json: completed_chapters += [current_chapter]
+```
+
+**Normal chapter generation loop**:
+
+Proceed with standard Sequential Chapter Generation Loop (Step 7):
+- 7.1: Spawn Prose Writer Agent
+- 7.2: Spawn Quality Checker Agent
+- 7.3: Handle Quality Check Result
+- 7.4: Continuity Checkpoint (Optional)
+- 7.5: Chapter Progress Update
+- 7.6: Error Handling
+
+**Loop continues until**:
+- current_chapter > total_chapters (all chapters complete)
+- User cancels generation
+- Unrecoverable error occurs
+
+**After loop completes**:
+
+Jump to: Step 8 (Chapter Generation Complete) of Multi-Agent Workflow
+
+---
+
+### Resume Workflow Complete
+
+Once Resume Step 7 routes to the Sequential Chapter Generation Loop, the resume operation is complete. The workflow continues with normal chapter generation until all remaining chapters are finished.
+
+**Key Resume Features Implemented**:
+
+✓ **REQ-F-35**: Detect existing .story-state/ directories
+✓ **REQ-F-36**: Parse resume command with explicit plan file path
+✓ **REQ-F-37**: Read story bible to understand current state
+✓ **REQ-F-38**: Identify last completed chapter and continue from next
+✓ **REQ-F-24**: Regenerate partial chapters completely
+✓ **REQ-F-49**: Error handling for missing/empty directories
+✓ **REQ-F-52**: Handle plan file conflicts with user choice
+✓ **REQ-F-53**: Detect partial chapters and mark for regeneration
+
+---
+
+### Resume Error Scenarios
+
+**Error 1: Missing .story-state/ directory**
+```
+Input: /write-story continue .story-state/NonExistent/PLAN.md
+
+Result: "ERROR: Plan file not found: .story-state/NonExistent/PLAN.md
+
+To start a new story instead:
+/write-story [your story description]"
+```
+
+**Error 2: Corrupted metadata.json**
+```
+Input: /write-story continue .story-state/Story/PLAN.md
+
+Detection: metadata.json exists but is not valid JSON
+
+Result: "ERROR: Story bible incomplete - metadata.json is corrupted in .story-state/Story/
+
+Options:
+[Reinitialize] - Recreate metadata.json from existing PLAN.md
+[Cancel] - Stop and check directory manually"
+```
+
+**Error 3: Story already complete**
+```
+Input: /write-story continue .story-state/Complete-Story/PLAN.md
+
+Detection: current_status == "complete"
+
+Result: "Story 'Complete Story' is already complete!
+
+All 30 chapters have been generated.
+
+Options:
+[View Chapters] - List all chapter files
+[Regenerate Chapter] - Select a specific chapter to regenerate
+[Exit] - Nothing to do"
+```
+
+**Error 4: Directory traversal attempt**
+```
+Input: /write-story continue ../../../etc/passwd
+
+Result: "ERROR: Invalid path: directory traversal not allowed. Path cannot contain '..' sequences.
+
+Example of valid resume command:
+/write-story continue .story-state/Cyberpunk-Rebellion/PLAN.md"
+```
+
+---
+
+### Resume Example Scenarios
+
+**Scenario 1: Clean Resume (No Partial Chapters)**
+
+```
+User Input: /write-story continue .story-state/Cyberpunk-Rebellion/PLAN.md
+
+State:
+- completed_chapters: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+- partial_chapters: []
+- total_chapters: 30
+- current_status: "in_progress"
+
+Resume Workflow:
+1. Parse path: .story-state/Cyberpunk-Rebellion/PLAN.md ✓
+2. Validate directory: .story-state/Cyberpunk-Rebellion/ exists ✓
+3. Load state: 15 chapters complete, no partials ✓
+4. No plan conflicts ✓
+5. No partial chapters to handle ✓
+6. Determine resume point: Chapter 16 (last_completed + 1)
+7. Route to Step 7 (Sequential Chapter Generation Loop)
+   - current_chapter = 16
+   - Loop: Chapters 16-30
+
+Output:
+"Resume Summary:
+
+Story: 'Cyberpunk Rebellion'
+Format: Serialized
+Total Chapters: 30
+Completed: 15 chapters
+Last Session: 2025-11-15
+
+Resume Point: Chapter 16
+Reason: Continuing from last completed chapter
+
+Progress: 1-15
+
+Resuming chapter generation..."
+```
+
+**Scenario 2: Resume with Partial Chapter**
+
+```
+User Input: /write-story continue .story-state/Dystopian-Novel/PLAN.md
+
+State:
+- completed_chapters: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+- partial_chapters: [16]
+- total_chapters: 30
+- current_status: "in_progress"
+
+Resume Workflow:
+1. Parse path ✓
+2. Validate directory ✓
+3. Load state: 15 complete, 1 partial ✓
+4. No plan conflicts ✓
+5. Handle partial Chapter 16:
+   - Read chapter-16.md: word_count = 847, status = "incomplete"
+   - Decision: Regenerate completely
+   - Add to pending_regeneration: [16]
+   - Remove from partial_chapters array
+   - Update metadata.json
+6. Determine resume point: Chapter 16 (min of pending_regeneration)
+7. Route to Step 7:
+   - current_chapter = 16
+   - When loop reaches 16: Backup partial, regenerate completely
+
+Output:
+"Partial Chapter Detected: Chapter 16
+
+Status: incomplete
+Word Count: 847 words
+Title: The Breaking Point
+
+This chapter was started but not completed in previous session.
+
+Decision: Regenerating completely to ensure quality and consistency.
+
+---
+
+Resume Summary:
+
+Story: 'Dystopian Novel'
+Format: Serialized
+Total Chapters: 30
+Completed: 15 chapters
+Last Session: 2025-11-14
+
+Resume Point: Chapter 16
+Reason: Regenerating partial chapter
+
+Progress: 1-15
+Regenerating Partial: 16
+
+Resuming chapter generation..."
+```
+
+**Scenario 3: Resume After Continuity Error**
+
+```
+User Input: /write-story continue .story-state/Fantasy-Epic/PLAN.md
+
+State:
+- completed_chapters: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+- partial_chapters: []
+- total_chapters: 30
+- current_status: "continuity_error"
+- continuity_checkpoints: [3, 6, 9]
+
+Resume Workflow:
+1. Parse path ✓
+2. Validate directory ✓
+3. Load state: 12 complete, current_status = "continuity_error" ✓
+4. No plan conflicts ✓
+5. No partial chapters ✓
+6. Determine resume point:
+   - current_status == "continuity_error"
+   - last_checkpoint = max([3, 6, 9]) = 9
+   - resume_chapter = 9 + 1 = 10
+   - Reason: "Resolving continuity error from previous session"
+7. Route to Step 7:
+   - current_chapter = 10
+   - Continuity validation will re-run at checkpoint 12 (next checkpoint)
+
+Output:
+"Previous session failed continuity validation at checkpoint 9.
+
+Resuming from Chapter 10 to retry validation...
+
+---
+
+Resume Summary:
+
+Story: 'Fantasy Epic'
+Format: Serialized
+Total Chapters: 30
+Completed: 12 chapters
+Last Session: 2025-11-13
+
+Resume Point: Chapter 10
+Reason: Resolving continuity error from previous session
+
+Continuity Status: Resolving previous validation failure
+
+Resuming chapter generation..."
+```
+
+**Scenario 4: Resume with Plan Conflict**
+
+```
+User Input: /write-story continue ~/Desktop/edited-plan.md
+
+State:
+- canonical_plan_path: .story-state/Novel/PLAN.md
+- user_provided_plan_path: ~/Desktop/edited-plan.md
+- Paths differ (conflict detected)
+
+Resume Workflow:
+1. Parse path: ~/Desktop/edited-plan.md ✓
+2. Validate directory: Extract .story-state/Novel/ ✓
+3. Load state ✓
+4. Detect plan conflict:
+   - canonical: .story-state/Novel/PLAN.md
+   - provided: ~/Desktop/edited-plan.md
+   - Ask user which to use
+5. User selects: "Use Provided Plan"
+6. Update workflow:
+   - Backup old plan to PLAN.md.backup-20251116
+   - Copy ~/Desktop/edited-plan.md to .story-state/Novel/PLAN.md
+   - Increment version: 1.0.0 → 1.1.0
+   - Update metadata.json notes
+7. Continue with updated plan
+
+Output:
+"I detected you referenced a plan file that differs from the canonical story state plan. Which version should I use?
+
+[Use Original Plan] - Continue with existing .story-state/Novel/PLAN.md
+[Use Provided Plan] - Replace story state with ~/Desktop/edited-plan.md
+[View Both Plans] - Show differences
+
+---
+
+User selects: [Use Provided Plan]
+
+---
+
+Plan updated ✓
+
+Old plan backed up to: PLAN.md.backup-20251116
+New plan version: 1.1.0
+
+Proceeding with resume using updated plan...
+
+Resume Summary: [continues normally]"
+```
+
+**Scenario 5: Resume from Plan Approval (No Chapters Yet)**
+
+```
+User Input: /write-story continue .story-state/New-Story/PLAN.md
+
+State:
+- completed_chapters: []
+- partial_chapters: []
+- total_chapters: 30
+- current_status: "plan_approved"
+- Character files: 0 (none exist)
+
+Resume Workflow:
+1. Parse path ✓
+2. Validate directory ✓
+3. Load state:
+   - completed_chapters = []
+   - No character files found → needs_character_building = true
+4. No plan conflicts ✓
+5. No partial chapters ✓
+6. Determine resume point:
+   - completed_chapters is empty
+   - resume_chapter = 1
+   - Reason: "Starting chapter generation (plan approved, no chapters generated yet)"
+7. Route to Step 6 (Character Building Phase):
+   - Build all character profiles first
+   - Then proceed to Step 7 with current_chapter = 1
+
+Output:
+"Resume Summary:
+
+Story: 'New Story'
+Format: Serialized
+Total Chapters: 30
+Completed: 0 chapters
+Last Session: 2025-11-16
+
+Resume Point: Chapter 1
+Reason: Starting chapter generation (plan approved, no chapters generated yet)
+
+---
+
+No character files detected.
+
+Running Character Building Phase before resuming chapter generation...
+
+[Proceeds to Character Building Phase]"
+```
 
 ---
 
