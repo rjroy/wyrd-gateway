@@ -31,7 +31,7 @@ Total: 15 tasks | Complexity Distribution: 3×S, 8×M, 4×L
 
 **Files**: Create: `story-engine-wyrd/docs/story-bible-schema.md`
 
-**Testing**: Manual review that schema covers all data model requirements from plan (TD-2)
+**Validation**: Manual review that schema covers all data model requirements from plan (TD-2); schema can be used to write validation scripts later
 
 ---
 
@@ -50,7 +50,7 @@ Total: 15 tasks | Complexity Distribution: 3×S, 8×M, 4×L
 
 **Files**: Create: `story-engine-wyrd/utils/story-bible-init.md` (utility documentation/implementation guide)
 
-**Testing**: Test with various story titles including edge cases (special characters, very long names, paths with `..`)
+**Validation**: Manually test with various story titles including edge cases (special characters, very long names, paths with `..`); verify directory structure created matches schema from TASK-001
 
 ---
 
@@ -73,7 +73,7 @@ Total: 15 tasks | Complexity Distribution: 3×S, 8×M, 4×L
 
 **Files**: Create: `story-engine-wyrd/agents/concept-developer.md`
 
-**Testing**: Test with all three input types (natural language, plot file, sparse outline); verify gap filling and contradiction detection
+**Validation**: Manually invoke agent with all three input types (natural language, plot file, sparse outline); inspect generated PLAN.md for schema compliance, gap filling, and contradiction detection behavior
 
 ---
 
@@ -93,7 +93,7 @@ Total: 15 tasks | Complexity Distribution: 3×S, 8×M, 4×L
 
 **Files**: Create: `story-engine-wyrd/agents/character-builder.md`
 
-**Testing**: Test spawning agent 5 times for different characters; verify each file follows schema and contains distinct character information
+**Validation**: Manually spawn agent 5 times for different characters; inspect character files for schema compliance and distinct character information
 
 ---
 
@@ -114,7 +114,7 @@ Total: 15 tasks | Complexity Distribution: 3×S, 8×M, 4×L
 
 **Files**: Create: `story-engine-wyrd/agents/prose-writer.md`
 
-**Testing**: Test with various formats (flash, short, epic); verify word count targeting, 10k cap flagging, and context loading (last 3 chapters)
+**Validation**: Manually test with various formats (flash, short, epic); verify word count targeting, 10k cap flagging behavior, and correct context loading (last 3 chapters)
 
 ---
 
@@ -134,7 +134,7 @@ Total: 15 tasks | Complexity Distribution: 3×S, 8×M, 4×L
 
 **Files**: Create: `story-engine-wyrd/agents/quality-checker.md`
 
-**Testing**: Test with intentionally flawed chapters (character voice inconsistency, world rule violation, unclear prose); verify agent catches issues
+**Validation**: Manually test with intentionally flawed chapters (character voice inconsistency, world rule violation, unclear prose); verify agent detects and reports issues
 
 ---
 
@@ -155,7 +155,7 @@ Total: 15 tasks | Complexity Distribution: 3×S, 8×M, 4×L
 
 **Files**: Create: `story-engine-wyrd/agents/continuity-validator.md`
 
-**Testing**: Plant contradictions via manual file edits (eye color "brown" ch. 3 → "blue" ch. 6, character dies ch. 5 but appears ch. 8, timeline date inconsistency); verify agent detects all contradiction types
+**Validation**: Manually plant contradictions via file edits (eye color "brown" ch. 3 → "blue" ch. 6, character dies ch. 5 but appears ch. 8, timeline date inconsistency); verify agent detects all contradiction types with correct chapter:line references
 
 ---
 
@@ -177,7 +177,7 @@ Total: 15 tasks | Complexity Distribution: 3×S, 8×M, 4×L
 
 **Files**: Modify: `story-engine-wyrd/commands/write-story.md`
 
-**Testing**: Test all three input types; verify format detection with various phrasings; verify path validation
+**Validation**: Manually test all three input types (natural language, file reference, resume); verify format detection with various phrasings; verify path validation and security checks
 
 ---
 
@@ -197,7 +197,7 @@ Total: 15 tasks | Complexity Distribution: 3×S, 8×M, 4×L
 
 **Files**: Modify: `story-engine-wyrd/commands/write-story.md`
 
-**Testing**: Test approval loop with user-requested changes; verify plan not saved until approved
+**Validation**: Manually test approval loop with user-requested changes; verify plan not saved until approved; verify metadata updated correctly
 
 ---
 
@@ -219,7 +219,7 @@ Total: 15 tasks | Complexity Distribution: 3×S, 8×M, 4×L
 
 **Files**: Modify: `story-engine-wyrd/commands/write-story.md`
 
-**Testing**: Generate 10-chapter story; verify sequential generation, quality checks, metadata updates, no per-chapter approvals
+**Validation**: Manually generate 10-chapter story; verify sequential generation, quality checks run after each chapter, metadata updates, no per-chapter approval prompts
 
 ---
 
@@ -239,7 +239,7 @@ Total: 15 tasks | Complexity Distribution: 3×S, 8×M, 4×L
 
 **Files**: Modify: `story-engine-wyrd/commands/write-story.md`
 
-**Testing**: Plant contradictions at chapter 6, verify checkpoint at chapter 6 detects, verify user presented options, verify generation blocks until resolved
+**Validation**: Manually plant contradictions at chapter 6, verify checkpoint at chapter 6 detects issues, verify user presented with resolution options, verify generation blocks until resolved
 
 ---
 
@@ -262,7 +262,7 @@ Total: 15 tasks | Complexity Distribution: 3×S, 8×M, 4×L
 
 **Files**: Modify: `story-engine-wyrd/commands/write-story.md`
 
-**Testing**: Generate 15 chapters, simulate interruption, resume with `/write-story continue`, verify continues from chapter 16; test partial chapter regeneration
+**Validation**: Manually generate 15 chapters, exit session, resume with `/write-story continue`, verify continues from chapter 16; manually test partial chapter detection and regeneration
 
 ---
 
@@ -282,7 +282,7 @@ Total: 15 tasks | Complexity Distribution: 3×S, 8×M, 4×L
 
 **Files**: Modify: `story-engine-wyrd/commands/write-story.md`
 
-**Testing**: Simulate all 7 error types (agent spawn failure, file write failure, chapter write failure, corrupted YAML, empty chapter, plan file conflict, invalid user edit); verify graceful handling, user reporting, partial progress preservation for each
+**Validation**: Manually simulate all 7 error types (agent spawn failure, file write failure, chapter write failure, corrupted YAML, empty chapter, plan file conflict, invalid user edit); verify graceful handling, appropriate error messages, and partial progress preservation for each scenario
 
 ---
 
@@ -302,7 +302,7 @@ Total: 15 tasks | Complexity Distribution: 3×S, 8×M, 4×L
 
 **Files**: Create: `story-engine-wyrd/commands/review-story.md`
 
-**Testing**: Generate 20 chapters, run `/review-story .story-state/Story/`, verify report generated without affecting story state
+**Validation**: Manually generate 20 chapters, run `/review-story .story-state/Story/`, verify continuity report generated without affecting story state or blocking generation
 
 ---
 
@@ -322,7 +322,7 @@ Total: 15 tasks | Complexity Distribution: 3×S, 8×M, 4×L
 
 **Files**: Create: `story-engine-wyrd/skills/story-compiler/SKILL.md`
 
-**Testing**: Generate 10-chapter story, invoke compilation skill, verify FULL.md contains all chapters with TOC
+**Validation**: Manually generate 10-chapter story, invoke compilation skill, verify FULL.md contains all chapters in correct order with title page and table of contents
 
 ---
 
@@ -399,12 +399,16 @@ TASK-001 → TASK-002 → TASK-003 → TASK-009 → TASK-010 → TASK-011 → TA
 - This is the minimum sequence to deliver core functionality (novel generation with resumption)
 - Phase 5 tasks add convenience features but are not blocking
 
-### Testing Strategy
-- **Unit testing per task**: Each task has specific acceptance criteria and test scenarios
-- **Integration testing milestones**:
-  - After TASK-010: End-to-end 10-chapter story generation
-  - After TASK-012: Resume after interruption test
-  - After TASK-013: Error resilience test suite
+### Validation Strategy
+**Note**: Since commands, skills, and agents are markdown prompt files (not executable code), validation is manual rather than automated unit tests.
+
+- **Per-task validation**: Each task has specific acceptance criteria and manual validation scenarios in "Validation" field
+- **Validation scripts**: Can be written to check story bible schemas (YAML frontmatter, required fields, data types)
+- **Manual test milestones**:
+  - After TASK-010: End-to-end 10-chapter story generation (verify workflow completes)
+  - After TASK-012: Resume after interruption (verify correct context loading)
+  - After TASK-013: Error resilience suite (simulate all 7 error types)
+- **Example artifacts**: Maintain golden test case story bibles (10-chapter mystery, partial 30-chapter epic) as references
 - **Acceptance test mapping**: All 10 spec acceptance tests covered by task completion
 
 ### Story Bible Size Monitoring

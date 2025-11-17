@@ -487,87 +487,120 @@ last_updated: "2025-11-16"
 
 ## Testing Strategy
 
-### Unit Testing Approach
+**Note on Testing Prompt-Based Systems**: Commands, skills, and agents are markdown prompt files, not executable code. Traditional unit testing frameworks (Jest, pytest) do not apply. Testing instead consists of validation scripts, manual test scenarios, and example artifacts.
 
-**Orchestrator Logic**:
-- Test input parsing (natural language detection, file reference resolution, format detection)
-- Test directory creation (verify `.story-state/[Title]/` structure)
-- Test resume detection (identify last completed chapter from metadata.json)
-- Test error handling (agent spawn failures, file I/O errors)
+### Validation Scripts
 
-**Agent Outputs**:
-- Test concept-developer produces valid PLAN.md with correct schema
-- Test character-builder produces character files with required fields
-- Test prose-writer generates chapters within word count targets
-- Test quality-checker validates against rubrics
-- Test continuity-validator detects planted contradictions
+**Story Bible Schema Validation**:
+- Script to validate YAML frontmatter in PLAN.md, character files, metadata.json
+- Check required fields (title, world, format, total_chapters, etc.)
+- Validate data types (total_chapters is number, created is date string)
+- Report malformed files with specific errors (missing field, invalid YAML)
 
-**Story Bible Validation**:
-- Test YAML frontmatter parsing (valid and invalid cases)
-- Test file I/O error handling (write failures, corrupted reads)
-- Test metadata.json updates after each chapter
+**Directory Structure Verification**:
+- Script to verify `.story-state/[Title]/` has expected subdirectories
+- Check for: characters/, world-state/, plot-threads/, chapters/
+- Validate file naming conventions (chapter-01.md, protagonist-[name].md)
 
-### Integration Testing Scenarios
+**File Content Checks**:
+- Verify chapter files are non-empty (>100 words)
+- Check metadata.json updates after each chapter
+- Validate continuity-validator output format (contradiction reports with chapter:line references)
 
-**End-to-End Story Generation**:
+### Example Artifacts (Golden Test Cases)
+
+**Reference Story Bibles**:
+- Maintain example `.story-state/` directory for 10-chapter mystery novel
+- Maintain example for 30-chapter epic (partial, first 10 chapters)
+- Include intentional edge cases: character death, timeline jump, world rule exception
+- Manually verify new orchestrator changes work correctly with these examples
+
+**Expected Outputs**:
+- Sample PLAN.md from concept-developer (verify schema matches)
+- Sample character files from character-builder (verify required fields)
+- Sample chapter with quality-checker annotations (verify rubric format)
+- Sample continuity-validator report (verify contradiction detection format)
+
+### Manual Test Scenarios
+
+These scenarios verify end-to-end workflows by manually invoking commands and inspecting outputs. Execute these after making changes to orchestrator logic or agent definitions.
+
+**Scenario 1: End-to-End Story Generation (Short Novel)**
 1. Invoke `/write-story A 10-chapter mystery novel in Telvaren`
-2. Verify concept-developer creates plan
+2. Verify concept-developer creates PLAN.md with correct schema (check frontmatter, chapter summaries)
 3. Approve plan
-4. Verify character-builder spawned for protagonist, antagonist
-5. Verify prose-writer generates chapter 1
-6. Verify quality-checker validates chapter 1
+4. Verify character-builder spawned for protagonist, antagonist (check `characters/` directory)
+5. Verify prose-writer generates chapter 1 (check file exists, >100 words)
+6. Verify quality-checker runs (look for quality validation messages)
 7. Verify chapter 1 saved to `.story-state/Mystery-Novel/chapters/chapter-01.md`
-8. Verify continuity-validator runs after chapter 3
-9. Verify all 10 chapters generated
-10. Verify final read-through agent processes all chapters
+8. Verify continuity-validator runs after chapter 3 (check for continuity report)
+9. Verify all 10 chapters generated (count files in `chapters/`)
+10. Verify final read-through agent processes all chapters (check `final-review-notes.md`)
+11. Verify metadata.json shows `completed_chapters: 10`, `current_status: "complete"`
 
-**Resume After Interruption**:
+**Scenario 2: Resume After Interruption**
 1. Generate 5 chapters of 10-chapter novel
-2. Simulate interruption (kill session)
-3. Invoke `/write-story continue .story-state/Mystery-Novel/PLAN.md`
-4. Verify orchestrator reads metadata.json
-5. Verify orchestrator identifies chapter 5 as last completed
-6. Verify chapter 6 generation begins
-7. Verify all story bible files are read correctly
+2. Exit session (simulate interruption)
+3. Start new session, invoke `/write-story continue .story-state/Mystery-Novel/PLAN.md`
+4. Verify orchestrator reads metadata.json correctly
+5. Verify orchestrator identifies chapter 5 as last completed (check logs/output)
+6. Verify chapter 6 generation begins immediately
+7. Verify all story bible files loaded (characters, world-state, plot-threads)
+8. Verify chapters 6-10 generate successfully
+9. Verify metadata.json updates correctly after each chapter
 
-**Partial Chapter Completion**:
-1. Generate chapter 3 (simulate interruption at 60% prose completion)
-2. Mark chapter incomplete in metadata.json
-3. Resume session
-4. Verify orchestrator detects incomplete chapter 3
-5. Verify chapter 3 is regenerated completely
-6. Verify regenerated chapter passes quality check
+**Scenario 3: Continuity Error Detection and Resolution**
+1. Generate chapters 1-5 with character trait "brown eyes" established in ch. 3
+2. Manually edit chapter 6 draft to reference "blue eyes"
+3. Trigger continuity checkpoint (generate chapter 6 to trigger validation)
+4. Verify continuity-validator detects inconsistency (check for error report)
+5. Verify user presented with resolution options (revise ch. 6, revise ch. 3, mark intentional)
+6. Choose option, verify resolution applied correctly
+7. Verify corrected version saved to story bible
 
-**Continuity Error Detection and Resolution**:
-1. Generate chapters 1-5 with character trait "brown eyes" in ch. 3
-2. Manually edit chapter 6 draft to say "blue eyes"
-3. Trigger continuity checkpoint
-4. Verify continuity-validator flags inconsistency
-5. Verify user presented with resolution options
-6. Verify chosen resolution applied (revise ch. 6 or update character file)
-
-**Gap Filling**:
+**Scenario 4: Gap Filling with Sparse Input**
 1. Provide minimal plan: "30-chapter novel, protagonist: Aria, conflict: save society"
-2. Verify concept-developer fills gaps (supporting cast, act structure, world mechanics)
-3. Verify generated plan has all required elements (chapter summaries, character arcs)
+2. Verify concept-developer fills gaps (inspect generated PLAN.md)
+3. Check for: supporting cast characters, antagonist, act structure, world mechanics
+4. Verify all 30 chapter summaries present with purpose/events/arcs
+5. Verify character files created for all major characters
 
-### Performance Testing
+**Scenario 5: Long Chapter Warning**
+1. Modify prose-writer prompt to generate verbose output (or manually edit chapter to >10k words)
+2. Verify orchestrator flags chapter for review
+3. Verify user presented with options (accept, revise, regenerate)
+4. Test both override (keep long chapter) and revision (regenerate shorter)
 
-**Long Novel Generation**:
-- Generate 30-chapter novel
-- Measure total time (target: <3 hours for full generation)
-- Measure per-chapter time (target: 3-5 min average)
-- Verify no context overflow errors
+**Scenario 6: Corrupted Story Bible Recovery**
+1. Generate 3 chapters successfully
+2. Manually corrupt `characters/protagonist-aria.md` (invalid YAML frontmatter)
+3. Generate chapter 4
+4. Verify orchestrator detects corruption, reports file path and error
+5. Verify orchestrator continues with valid files (uses other characters, skips corrupted one)
+6. Verify chapter 4 still generates (degraded but functional)
+
+### Performance Measurement
+
+These are manual timing measurements to verify system meets performance targets. Record times during manual test scenarios.
+
+**Long Novel Generation (30 Chapters)**:
+- Generate complete 30-chapter novel
+- Record total elapsed time (target: <3 hours)
+- Record per-chapter time for chapters 1, 10, 20, 30 (target: 3-5 min average)
+- Verify no context overflow errors throughout generation
+- Note: Time may vary based on model load, network conditions
 
 **Continuity Validation at Scale**:
-- Validate 30 chapters for consistency
-- Measure validation time (target: <2 min per 3-chapter batch)
-- Verify all contradiction types detected (character, world rules, timeline, plot)
+- Run continuity-validator on 30-chapter novel
+- Measure time for each 3-chapter checkpoint (target: <2 min per batch)
+- Verify all contradiction types detected: character inconsistencies, world rule violations, timeline errors, plot holes
+- Record false positive rate (contradictions flagged but not actually errors)
 
 **Resume Performance**:
-- Resume after 15 chapters
-- Measure time to first new chapter (target: <30 sec)
-- Verify correct context loading (last 3 chapters + story bible)
+- Generate 15 chapters, exit, resume
+- Measure time from `/write-story continue` invocation to first line of chapter 16 appearing (target: <30 sec)
+- Verify context loading: orchestrator mentions reading last 3 chapters, character files, plot threads
+- Verify no re-processing of already-completed chapters
 
 ## Risks & Mitigations
 
