@@ -18,7 +18,7 @@ authored_by:
 **Date**: 2025-11-16 | **Working On**: None (TASK-001 completed) | **Blockers**: None
 
 ## Completed Today
-- TASK-001: Define Story Bible Directory Structure and Schemas ✅
+- TASK-001: Define Story Bible Directory Structure and Schemas ✅ (commit: e9f31e7)
 
 ## Discovered Issues
 - None
