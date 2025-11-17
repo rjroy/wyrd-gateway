@@ -441,36 +441,646 @@ Chapter generation will be available after TASK-010 implementation.
 
 ---
 
-### Step 6: Proceed to Chapter Generation
+### Step 6: Character Building Phase
 
-**PLACEHOLDER**: This step will be implemented in TASK-010.
+Before generating any chapters, build character profiles for all characters mentioned in the PLAN.md Character Summary section.
 
-**Planned Workflow**:
-1. Spawn character-builder agents for all characters listed in PLAN.md
-2. Sequential chapter generation loop:
-   - For each chapter (1 to total_chapters):
-     - Spawn prose-writer agent with chapter number and context
-     - Spawn quality-checker agent to validate chapter
-     - If quality check fails, regenerate chapter with constraint instructions
-     - Save chapter to `.story-state/[Title]/chapters/chapter-NN.md`
-     - Update metadata.json completed_chapters count
-     - Run continuity-validator every 3 chapters
-3. Final read-through agent reviews complete novel
-4. Compilation skill generates full novel document
+**Character Identification Process**:
 
-**Current Action** (if this step is reached before TASK-010 completed):
+1. **Read PLAN.md Character Summary section**:
+   ```
+   Read: .story-state/[Sanitized-Title]/PLAN.md
+   ```
+   Extract Character Summary section to identify all major characters
+
+2. **Categorize characters**:
+   - Protagonist (usually 1, occasionally 2 for dual-protagonist stories)
+   - Antagonist (usually 1, may have multiple antagonistic forces)
+   - Supporting characters (mentors, allies, obstacles, foils)
+
+3. **Extract story title from frontmatter** (for character file naming):
+   ```
+   story_title: [from PLAN.md frontmatter]
+   ```
+
+**Sequential Character Building**:
+
+For each character identified in Character Summary:
+
+**Spawn character-builder agent** using Task tool:
+
 ```
-ERROR: Chapter generation not yet implemented.
+Task tool parameters:
+- subagent_type: "story-engine-wyrd:character-builder"
+- description: "Generate character profile for [Character Name] ([role])"
+- prompt: "You are the character-builder agent creating a character profile.
 
-Your story plan is approved and saved. Chapter generation (TASK-010) will be available after implementation.
+Character to Build:
+- Name: [Character Name from Character Summary]
+- Role: [protagonist/antagonist/supporting]
 
-You can view your plan at:
-.story-state/[Sanitized-Title]/PLAN.md
+Story Context:
+- Story directory: .story-state/[Sanitized-Title]/
+- PLAN.md location: .story-state/[Sanitized-Title]/PLAN.md
 
-Or manually edit the plan file before chapter generation becomes available.
+Requirements:
+1. Load story-engine-reference skill to access character-development theory
+2. Read PLAN.md for:
+   - Character Summary section (overview of this character)
+   - Story Concept section (themes, world mechanics, conflict)
+   - Chapter Summaries (identify all chapters where character appears)
+   - World/lens from frontmatter (for world-specific voice/appearance traits)
+3. Generate complete character profile following character schema:
+   - Valid YAML frontmatter (name, role, created, last_updated)
+   - Core Traits section (External Desire, Internal Need, Fear, Distinctive Voice)
+   - Physical Description section (minimum 100 words, MUST include hair color, eye color, age)
+   - Character Arc section (Start, Pressure, Choice, End)
+   - Relationships section (connections to other characters)
+   - Scenes Featuring This Character (list ALL chapters where character appears)
+4. Output to: .story-state/[Sanitized-Title]/characters/[role]-[character-name].md
+
+Follow the character-builder agent definition at story-engine-wyrd/agents/character-builder.md for complete instructions."
 ```
 
-STOP execution.
+**Wait for agent completion** before proceeding to next character.
+
+**Character file output location**: `.story-state/[Sanitized-Title]/characters/[role]-[character-name].md`
+
+**Example file names**:
+- `protagonist-aria-kestrel.md`
+- `antagonist-maren-voss.md`
+- `supporting-theron.md`
+
+**Validation after each character**:
+- Verify character file exists using Bash tool: `test -f .story-state/[Sanitized-Title]/characters/[role]-[character-name].md`
+- If file doesn't exist, retry character-builder agent invocation once
+- If second failure, report error and ask user if they want to continue without this character file
+
+**After all characters built**:
+```
+Character Building Complete ✓
+
+Generated character profiles for:
+- [Character 1 name] (protagonist)
+- [Character 2 name] (antagonist)
+- [Character 3 name] (supporting)
+[...list all characters]
+
+Character files saved to: .story-state/[Sanitized-Title]/characters/
+
+Proceeding to chapter generation phase...
+```
+
+Continue to Step 7.
+
+---
+
+### Step 7: Sequential Chapter Generation Loop
+
+Generate chapters sequentially from 1 to total_chapters (from PLAN.md frontmatter). Each chapter undergoes prose generation → quality validation → save (or retry if validation fails).
+
+**Read PLAN.md for chapter count**:
+```
+Read: .story-state/[Sanitized-Title]/PLAN.md frontmatter
+Extract: total_chapters (integer)
+Extract: part_structure (optional, e.g., "3-act" or None)
+```
+
+**Initialize loop counter**: `current_chapter = 1`
+
+**FOR each chapter from 1 to total_chapters**:
+
+---
+
+#### 7.1: Spawn Prose Writer Agent
+
+**Agent Invocation** using Task tool:
+
+```
+Task tool parameters:
+- subagent_type: "story-engine-wyrd:prose-writer"
+- description: "Generate prose for Chapter [current_chapter]"
+- prompt: "You are the prose-writer agent generating chapter prose.
+
+Chapter to Generate: [current_chapter]
+Story directory: .story-state/[Sanitized-Title]/
+
+Context Files to Read:
+1. PLAN.md: .story-state/[Sanitized-Title]/PLAN.md
+   - Read frontmatter for world, lens, format
+   - Read Story Concept section
+   - Read Chapter [current_chapter] summary (extract all 5 fields: Purpose, Events, Character Arcs, Plot Threads, Word Count Target)
+
+2. Character files: .story-state/[Sanitized-Title]/characters/*.md
+   - Read ALL character files for voice consistency and physical descriptions
+
+3. Previous chapters: .story-state/[Sanitized-Title]/chapters/
+   - Read last 3 chapters for narrative continuity:
+     [If current_chapter == 1]: No previous chapters (this is Chapter 1)
+     [If current_chapter == 2]: Read chapter-01.md only
+     [If current_chapter == 3]: Read chapter-01.md, chapter-02.md
+     [If current_chapter >= 4]: Read chapter-[current_chapter-3].md, chapter-[current_chapter-2].md, chapter-[current_chapter-1].md
+
+4. World-state files (if needed):
+   - .story-state/[Sanitized-Title]/world-state/mechanics.md
+   - .story-state/[Sanitized-Title]/world-state/locations.md
+
+Requirements:
+1. Load story-engine-reference skill to access theory modules:
+   - theory-prose-craft.md (narrative voice, scene construction, pacing, description)
+   - theory-dialogue-and-voice.md (character dialogue, subtext, authenticity)
+   - world-[name].md (if world specified in PLAN.md)
+   - lens-[name].md (if lens specified in PLAN.md)
+
+2. Generate prose following Chapter [current_chapter] summary from PLAN.md:
+   - Cover all Events
+   - Reflect Character Arcs
+   - Advance/introduce Plot Threads
+   - Target Word Count: [from PLAN.md chapter summary]
+   - Serve Purpose: [from PLAN.md chapter summary - setup/escalation/climax/resolution]
+
+3. Maintain consistency:
+   - Dialogue matches character files Distinctive Voice specifications
+   - Physical descriptions match character files Physical Description details
+   - Narrative continuity with previous chapters
+   - World mechanics follow established rules
+
+4. Chapter length:
+   - Target word count from PLAN.md chapter summary
+   - Flag if exceeds 10,000 words (REQ-F-54) but do NOT artificially limit
+
+5. Output frontmatter:
+   chapter_number: [current_chapter]
+   chapter_title: [from PLAN.md chapter summary]
+   word_count: [actual count of generated prose]
+   target_word_count: [from PLAN.md chapter summary]
+   generated: [current date YYYY-MM-DD]
+   quality_checked: false
+   status: 'complete'
+
+6. Output location:
+   [If part_structure exists]: .story-state/[Sanitized-Title]/chapters/part-[N]/chapter-[current_chapter formatted as 2-digit].md
+   [If flat structure]: .story-state/[Sanitized-Title]/chapters/chapter-[current_chapter formatted as 2-digit].md
+
+Follow the prose-writer agent definition at story-engine-wyrd/agents/prose-writer.md for complete instructions."
+```
+
+**Wait for prose-writer agent completion**.
+
+**Expected output**: Chapter file created at `.story-state/[Sanitized-Title]/chapters/chapter-[NN].md`
+
+**Validation after prose generation**:
+
+1. **Check chapter file exists**:
+   ```bash
+   test -f .story-state/[Sanitized-Title]/chapters/chapter-[NN].md
+   ```
+   If file doesn't exist → Log error → Retry prose generation once → If still fails, escalate to user (see Error Handling 7.5)
+
+2. **Read chapter file to check for empty content**:
+   ```
+   Read: .story-state/[Sanitized-Title]/chapters/chapter-[NN].md
+   Extract: word_count from frontmatter
+   ```
+   If word_count < 100 → Handle empty chapter generation (see Error Handling 7.5)
+
+3. **Check for 10k word flag**:
+   If word_count > 10,000 → Display warning to user per REQ-F-54:
+   ```
+   WARNING: Chapter [current_chapter] exceeds 10,000 word cap (actual: [word_count] words).
+
+   This may strain context limits for subsequent chapters.
+
+   Options:
+   [Accept chapter as-is] - Continue with long chapter (override cap)
+   [Revise to condense] - Regenerate chapter with word reduction constraint
+   [Split into two chapters] - Divide chapter into [N]a and [N]b
+
+   What would you like to do?
+   ```
+   Wait for user choice and handle accordingly.
+
+Continue to Step 7.2.
+
+---
+
+#### 7.2: Spawn Quality Checker Agent
+
+**Agent Invocation** using Task tool:
+
+```
+Task tool parameters:
+- subagent_type: "story-engine-wyrd:quality-checker"
+- description: "Validate Chapter [current_chapter] quality"
+- prompt: "You are the quality-checker agent validating chapter prose.
+
+Chapter to Validate: [current_chapter]
+Story directory: .story-state/[Sanitized-Title]/
+Chapter file: .story-state/[Sanitized-Title]/chapters/chapter-[current_chapter formatted as 2-digit].md
+
+Context Files to Read:
+1. quality-rubrics.md: .story-state/[Sanitized-Title]/quality-rubrics.md
+   - Extract all 30 checklist items (6 categories × 5 items each)
+
+2. Chapter file: [chapter file path as specified above]
+   - Extract frontmatter and prose body for validation
+
+3. Character files: .story-state/[Sanitized-Title]/characters/*.md
+   - Identify all characters appearing in chapter prose
+   - Read their character files for voice/physical consistency checks
+
+4. World-state files: .story-state/[Sanitized-Title]/world-state/
+   - mechanics.md (for world consistency validation)
+   - locations.md (if chapter visits specific locations)
+   - timeline.md (if chapter has time-sensitive elements)
+
+5. Previous chapters (for plot logic and continuity):
+   [If current_chapter >= 2]: Read last 3 chapters (or fewer if current_chapter < 4)
+   [If current_chapter == 1]: No previous chapters to validate against
+
+6. PLAN.md: .story-state/[Sanitized-Title]/PLAN.md
+   - Read Story Concept section for central themes
+   - Read Chapter [current_chapter] summary for expected content (Purpose, Events, Character Arcs, Plot Threads)
+
+Validation Requirements:
+1. Validate against all 6 quality categories per REQ-F-23:
+   - World Consistency (5 checks)
+   - Character Voice (5 checks)
+   - Prose Clarity (5 checks)
+   - Dialogue Authenticity (5 checks)
+   - Plot Logic (5 checks)
+   - Thematic Alignment (5 checks)
+
+2. For each failed check, provide:
+   - Specific line reference (e.g., 'Line 234')
+   - Exact issue description
+   - Comparison to established context (character file, world-state, previous chapter)
+   - Suggested fix (optional but helpful)
+
+3. Pass/Fail Decision Logic:
+   - Category PASS if ≥4 of 5 checks pass
+   - Category FAIL if ≤3 of 5 checks pass
+   - Overall PASS if ALL 6 categories pass
+   - Overall FAIL if ANY category fails
+
+4. Output validation report with:
+   - Categories Passed: [X]/6
+   - Total Checks Passed: [Y]/30
+   - Overall Result: PASS or FAIL
+   - Detailed findings for each category
+   - Specific line references for all failures
+
+5. Update chapter file frontmatter:
+   [If PASS]: Set quality_checked: true
+   [If FAIL]: Set status: 'revision_needed', keep quality_checked: false
+
+Follow the quality-checker agent definition at story-engine-wyrd/agents/quality-checker.md for complete instructions."
+```
+
+**Wait for quality-checker agent completion**.
+
+**Expected output**: Validation report with PASS or FAIL decision.
+
+**Read validation result**:
+
+Extract validation decision from quality-checker agent output.
+
+Continue to Step 7.3.
+
+---
+
+#### 7.3: Handle Quality Check Result
+
+**IF quality check result is PASS**:
+
+1. **Confirm chapter approval**:
+   ```
+   Chapter [current_chapter] Quality Check: PASS ✓
+
+   All 6 quality categories validated successfully.
+   [X]/30 checklist items passed.
+
+   Chapter saved and approved.
+   ```
+
+2. **Update metadata.json**:
+   ```
+   Read: .story-state/[Sanitized-Title]/metadata.json
+   Update:
+   {
+     "completed_chapters": [current_chapter],
+     "last_chapter_completed": "chapter-[current_chapter formatted as 2-digit]",
+     "last_session": "[current date YYYY-MM-DD]",
+     "current_status": [if current_chapter == total_chapters: "complete", else: "generating"]
+   }
+   Write updated metadata.json
+   ```
+
+3. **Proceed to next chapter**:
+   - If current_chapter < total_chapters: Increment current_chapter, continue loop to Step 7.1
+   - If current_chapter == total_chapters: Exit loop, proceed to Step 8
+
+**IF quality check result is FAIL**:
+
+1. **Initialize retry counter**: `retry_count = 0`
+2. **Max retries**: `max_retries = 2`
+
+3. **WHILE retry_count < max_retries AND quality_result == FAIL**:
+
+   **Display retry message**:
+   ```
+   Chapter [current_chapter] Quality Check: FAIL
+
+   Failed Categories: [list failed category names]
+
+   Critical Issues:
+   [List specific issues from validation report with line references]
+
+   Retrying chapter generation (Attempt [retry_count + 1] of [max_retries])...
+   ```
+
+   **Re-spawn prose-writer agent** with quality feedback:
+   ```
+   Task tool parameters:
+   - subagent_type: "story-engine-wyrd:prose-writer"
+   - description: "Regenerate Chapter [current_chapter] (revision after quality check failure)"
+   - prompt: "[Same base prompt as Step 7.1, but ADD:]
+
+   REVISION CONTEXT:
+   This is a revision of Chapter [current_chapter] after quality validation failure.
+
+   Previous Attempt Issues:
+   [Paste quality-checker validation report failed items with specific line references and issues]
+
+   Required Fixes:
+   - [List each failed category with specific corrections needed]
+
+   Example fixes to apply:
+   [If Character Voice failed due to dialogue inconsistency]:
+   - Character [Name]'s dialogue must use [specific voice pattern from character file]
+   - Line X used colloquial 'I dunno' but should use academic precision: 'I'm uncertain, but...'
+
+   [If World Consistency failed due to mechanics violation]:
+   - World rule: [specific rule from mechanics.md]
+   - Violation: [what the prose did wrong]
+   - Fix: [how to correct it]
+
+   [Apply similar specific guidance for each failed check]
+
+   Generate revised prose addressing ALL quality issues while maintaining narrative coherence."
+   ```
+
+   **Wait for revised prose-writer completion**.
+
+   **Re-spawn quality-checker agent** (same invocation as Step 7.2):
+   - Validate revised chapter
+   - Extract new validation result
+
+   **Update**: `retry_count += 1`
+
+   **Check validation result**:
+   - If PASS → Break out of retry loop, go to "IF quality check result is PASS" (Step 7.3 success path)
+   - If FAIL AND retry_count < max_retries → Continue retry loop
+   - If FAIL AND retry_count == max_retries → Exit retry loop, proceed to escalation
+
+4. **IF still FAIL after max_retries (escalation to user)**:
+
+   ```
+   Chapter [current_chapter] Quality Check: FAILED after [max_retries] retry attempts
+
+   Failed Categories: [list failed category names]
+
+   Persistent Issues:
+   [List issues that remain unfixed after retries]
+
+   Validation report saved to:
+   .story-state/[Sanitized-Title]/validation-reports/chapter-[current_chapter]-validation.md
+
+   Options:
+   [Accept anyway] - Mark chapter as complete despite quality issues (not recommended)
+   [Manual edit] - You edit the chapter file manually, then I'll re-run quality check
+   [Skip chapter] - Leave chapter incomplete, continue to next chapter (creates gap)
+   [Cancel generation] - Stop chapter generation entirely
+
+   What would you like to do?
+   ```
+
+   **Wait for user choice**:
+
+   - **If "Accept anyway"**:
+     - Update chapter frontmatter: `quality_checked: true` (with note: "User override")
+     - Update metadata.json: completed_chapters += 1
+     - Display warning: "Chapter [current_chapter] accepted with known quality issues."
+     - Continue to next chapter (increment current_chapter, loop to Step 7.1)
+
+   - **If "Manual edit"**:
+     - Display: "Please edit the chapter file at: .story-state/[Sanitized-Title]/chapters/chapter-[NN].md"
+     - Display: "When you're done editing, type 'ready' to re-run quality check."
+     - Wait for user "ready" confirmation
+     - Re-spawn quality-checker agent (Step 7.2)
+     - If PASS → Update metadata, continue to next chapter
+     - If FAIL → Return to escalation options (user can iterate on manual edits)
+
+   - **If "Skip chapter"**:
+     - Update metadata.json: Add current_chapter to "partial_chapters" array
+     - Update chapter frontmatter: `status: "skipped"`
+     - Display: "Chapter [current_chapter] skipped. Continuing to Chapter [current_chapter + 1]."
+     - Continue to next chapter (increment current_chapter, loop to Step 7.1)
+
+   - **If "Cancel generation"**:
+     - Update metadata.json: `current_status: "incomplete"`
+     - Display: "Chapter generation cancelled. [completed_chapters count] chapters completed. You can resume later with: /write-story continue .story-state/[Sanitized-Title]/PLAN.md"
+     - STOP execution (exit chapter generation loop)
+
+Continue to Step 7.4 (or loop back to 7.1 for next chapter).
+
+---
+
+#### 7.4: Chapter Progress Update
+
+After each successful chapter save (quality check PASS or user override):
+
+**Display progress to user**:
+```
+Progress: Chapter [current_chapter] of [total_chapters] complete
+
+[Show progress bar or simple ratio: ████████░░ 8/10]
+
+Completed chapters:
+- Chapter 1: [title from chapter-01.md frontmatter]
+- Chapter 2: [title from chapter-02.md frontmatter]
+...
+- Chapter [current_chapter]: [title from current chapter frontmatter]
+
+[If current_chapter < total_chapters]:
+Next: Chapter [current_chapter + 1] - [title from PLAN.md chapter summary]
+
+[If current_chapter == total_chapters]:
+All chapters complete! Proceeding to final status update...
+```
+
+**Loop control**:
+- If current_chapter < total_chapters: Increment current_chapter, return to Step 7.1
+- If current_chapter == total_chapters: Exit loop, proceed to Step 8
+
+---
+
+#### 7.5: Error Handling for Chapter Generation
+
+**Empty Chapter Generation (REQ-F-50)**:
+
+If chapter file word_count < 100 words:
+
+1. **Log error**:
+   ```
+   ERROR: Chapter [current_chapter] generated empty or insufficient content ([word_count] words).
+
+   This may indicate:
+   - Context limit issue
+   - Prose-writer agent failure
+   - Insufficient PLAN.md chapter summary detail
+   ```
+
+2. **Retry once** with explicit instruction:
+   ```
+   Re-spawn prose-writer with added instruction:
+   "CRITICAL: Generate substantial prose. Previous attempt produced only [word_count] words.
+   Ensure chapter covers all Events from PLAN.md chapter summary with full scene development,
+   dialogue, description, and narrative detail. Target minimum 3000 words."
+   ```
+
+3. **If still empty after retry**:
+   ```
+   ERROR: Chapter [current_chapter] generation produced empty output after retry.
+
+   Possible causes:
+   - Context window exhausted (too many previous chapters loaded)
+   - PLAN.md chapter summary too sparse
+   - Agent invocation failure
+
+   Options:
+   [Retry with minimal context] - Load only Chapter [current_chapter] summary, no previous chapters
+   [Skip chapter] - Mark incomplete, continue to next chapter
+   [Split session] - Save progress, resume in new session with fresh context
+   [Cancel generation] - Stop and review PLAN.md chapter summary detail
+
+   What would you like to do?
+   ```
+
+   Handle user choice similarly to quality check escalation (Step 7.3).
+
+**Agent Spawn Failure (REQ-F-45)**:
+
+If Task tool invocation fails (prose-writer or quality-checker):
+
+1. **Retry once** with same parameters:
+   ```
+   ERROR: [Agent type] spawn failed for Chapter [current_chapter].
+
+   Error: [error message from Task tool]
+
+   Retrying agent invocation (Attempt 2 of 2)...
+   ```
+
+2. **If second failure**:
+   ```
+   ERROR: [Agent type] spawn failed twice for Chapter [current_chapter].
+
+   Diagnostic Information:
+   - Agent type: [prose-writer / quality-checker]
+   - Chapter number: [current_chapter]
+   - Story directory: .story-state/[Sanitized-Title]/
+   - Error: [error message]
+
+   Options:
+   [Retry manually] - You can attempt to invoke agent yourself
+   [Skip chapter] - Mark chapter incomplete, continue to next chapter
+   [Cancel generation] - Stop chapter generation entirely
+
+   What would you like to do?
+   ```
+
+   Handle user choice.
+
+---
+
+### Step 8: Chapter Generation Complete
+
+All chapters have been generated and validated (or user has chosen to skip/accept problematic chapters).
+
+**Final Status Update**:
+
+1. **Read final metadata**:
+   ```
+   Read: .story-state/[Sanitized-Title]/metadata.json
+   Extract:
+   - total_chapters
+   - completed_chapters
+   - current_status
+   ```
+
+2. **Display completion summary**:
+   ```
+   Story Generation Complete! ✓
+
+   Title: [from PLAN.md frontmatter]
+   Format: [from PLAN.md frontmatter]
+   Total Chapters: [total_chapters]
+   Completed Chapters: [completed_chapters]
+   [If completed_chapters < total_chapters]: Skipped/Incomplete: [list chapter numbers]
+
+   Story files saved to: .story-state/[Sanitized-Title]/
+
+   Directory structure:
+   - PLAN.md (master plan)
+   - characters/ ([count] character profiles)
+   - chapters/ ([completed_chapters] chapter files)
+   - quality-rubrics.md (validation criteria)
+   - metadata.json (progress tracking)
+
+   [If completed_chapters == total_chapters]:
+   Your [total_chapters]-chapter [format] novel is complete!
+
+   [If completed_chapters < total_chapters]:
+   Some chapters were skipped or incomplete. You can resume generation or manually complete
+   missing chapters using: /write-story continue .story-state/[Sanitized-Title]/PLAN.md
+   ```
+
+3. **Update final metadata**:
+   ```
+   Update metadata.json:
+   {
+     "current_status": [if completed_chapters == total_chapters: "complete", else: "incomplete"],
+     "last_session": "[current date YYYY-MM-DD]",
+     "completed_chapters": [final count]
+   }
+   Write updated metadata.json
+   ```
+
+4. **Next steps information**:
+   ```
+   ---
+
+   Next Steps:
+
+   [PLACEHOLDER - TASK-011: Continuity Validation]
+   After TASK-011 implementation, continuity-validator agent will review all chapters for
+   cross-chapter contradictions and consistency issues.
+
+   [PLACEHOLDER - TASK-015: Story Compilation]
+   After TASK-015 implementation, story compilation skill will stitch all chapters into
+   a single full novel document with table of contents.
+
+   Current Capabilities:
+   - View individual chapters: .story-state/[Sanitized-Title]/chapters/chapter-[NN].md
+   - Review character profiles: .story-state/[Sanitized-Title]/characters/
+   - Edit PLAN.md or chapters manually
+   - Resume generation if incomplete: /write-story continue .story-state/[Sanitized-Title]/PLAN.md
+   ```
+
+**STOP execution**. Chapter generation workflow complete.
+
+**Note**: Continuity validation (TASK-011) and story compilation (TASK-015) will be implemented separately. For now, users have all individual chapters and can manually compile or continue working with the story files.
 
 ---
 
