@@ -123,24 +123,354 @@ Based on input type and format, route to appropriate workflow:
 
 ## Multi-Agent Workflow (Novel-Length)
 
-**PLACEHOLDER**: This workflow is for Epic and Serialized formats (30+ chapter novels).
+**Purpose**: Generate Epic and Serialized format stories (30+ chapter novels) using multi-agent orchestration with persistent story bible.
 
-**Status**: Implementation planned in TASK-009 (Plan Generation), TASK-010 (Chapter Generation), TASK-011 (Continuity Checkpoints).
+**Triggered by**: TASK-008 routing for Epic/Serialized formats or file reference input
 
-**Expected Flow:**
-1. Spawn concept-developer agent to generate PLAN.md
-2. User approves plan (single approval gate)
-3. Spawn character-builder agents for all characters
-4. Sequential chapter generation loop:
-   - Spawn prose-writer agent for chapter
-   - Spawn quality-checker agent after each chapter
-   - Run continuity-validator every 3 chapters
-5. Final read-through agent reviews complete novel
-6. Compilation skill stitches chapters into full novel
+**Status**: Plan generation implemented (TASK-009). Chapter generation (TASK-010) and continuity validation (TASK-011) are planned.
 
-**Current Action:**
-Display error message to user:
-> "Novel-length story generation (Epic and Serialized formats) is under development. This feature will support 30+ chapter novels with multi-agent orchestration, persistent story bible, and session resumption. Please use Flash Fiction or Short Story formats for now, or check back after TASK-009 through TASK-011 are implemented."
+---
+
+### Step 1: Initialize Story Bible Directory
+
+Before spawning the concept-developer agent, initialize the `.story-state/` directory structure to hold the plan and all subsequent story files.
+
+**Directory Initialization Process:**
+
+1. **Extract story title from user input**:
+   - For natural language: Extract title from description (e.g., "A 30+ chapter novel about cyberpunk rebellion" → "Cyberpunk Rebellion")
+   - For file reference: Read file to extract title, or derive from filename
+   - Ask user to confirm/provide title if unclear: "What should we call this story?"
+
+2. **Sanitize story title for directory creation** (5-step algorithm from story-bible-init.md):
+
+   ```
+   Step 1: Security check - reject if title contains ".."
+   ERROR if detected: "Invalid path: directory traversal not allowed"
+   STOP execution
+
+   Step 2: Remove special characters (keep only alphanumeric, spaces, hyphens, underscores)
+   Remove: !@#$%^&*()[]{}+=|\\:;"'<>,?/
+
+   Step 3: Replace spaces with hyphens
+
+   Step 4: Remove consecutive hyphens (replace "-+" with single "-")
+
+   Step 5: Remove leading/trailing hyphens, limit to 100 characters
+   ```
+
+   **Example**: "The Cyberpunk Rebellion!" → "The-Cyberpunk-Rebellion"
+
+3. **Check for existing directory**:
+   - Use Bash tool: `test -d .story-state/[Sanitized-Title]`
+   - If directory exists:
+     ```
+     ERROR: "Story directory already exists: .story-state/[Sanitized-Title]
+
+     Use resume command to continue existing story:
+     /write-story continue .story-state/[Sanitized-Title]/PLAN.md
+
+     Or choose a different story title."
+     ```
+     STOP execution
+
+4. **Create directory structure** using Bash tool:
+   ```bash
+   mkdir -p .story-state/[Sanitized-Title]/{characters,world-state,plot-threads,chapters}
+   ```
+
+   Verify creation succeeded before proceeding.
+
+5. **Initialize metadata.json** using Write tool:
+
+   Create `.story-state/[Sanitized-Title]/metadata.json` with:
+   ```json
+   {
+     "story_title": "[Sanitized Title]",
+     "format": "not_specified",
+     "total_chapters": 0,
+     "completed_chapters": 0,
+     "current_status": "in_progress",
+     "last_session": "[ISO date YYYY-MM-DD]",
+     "created": "[ISO date YYYY-MM-DD]",
+     "continuity_checkpoints": [],
+     "quality_issues_found": 0,
+     "quality_issues_resolved": 0,
+     "partial_chapters": [],
+     "generation_notes": []
+   }
+   ```
+
+6. **Initialize quality-rubrics.md** using Write tool:
+
+   Create `.story-state/[Sanitized-Title]/quality-rubrics.md` with default 6-category template from story-bible-init.md (World Consistency, Character Voice, Prose Clarity, Dialogue Authenticity, Plot Logic, Thematic Alignment).
+
+**Error Handling**:
+- If directory creation fails: Remove partial structure, report filesystem error, abort
+- If file writes fail: Remove entire `.story-state/[Sanitized-Title]/` directory, report error, abort
+
+**After successful initialization**: Proceed to Step 2 (spawn concept-developer agent)
+
+---
+
+### Step 2: Spawn Concept Developer Agent
+
+Now that the story bible directory exists, spawn the concept-developer agent to generate the master plan.
+
+**Agent Invocation** using Task tool:
+
+```
+Task tool parameters:
+- subagent_type: "story-engine-wyrd:concept-developer"
+- description: "Generate story plan from user input"
+- prompt: "You are the concept-developer agent creating a novel plan.
+
+User Input: [paste user's natural language description or file reference]
+
+[If file reference provided, include:]
+File Content: [read and paste the file content here]
+
+[If user specified world:]
+World: [world name - e.g., Telvaren, Valdris, Original]
+
+[If user specified lens:]
+Lens: [lens name - e.g., Mystery, Romance, None]
+
+[If format confirmed:]
+Format: [Epic or Serialized]
+
+Generate PLAN.md following the schema in story-engine-wyrd/docs/story-bible-schema.md.
+
+Output to: .story-state/[Sanitized-Title]/PLAN.md
+
+You must:
+1. Load story-engine-reference skill to access theory modules
+2. Load narrative-structure theory for plot development
+3. Load world/lens files if specified
+4. Fill gaps intelligently if user input is sparse (generate supporting cast, antagonist, world mechanics, act structure)
+5. Question contradictions explicitly and wait for user resolution before generating PLAN.md
+6. Generate complete PLAN.md with:
+   - Valid YAML frontmatter (title, world, lens, format, created, total_chapters, part_structure, version)
+   - Story Concept section (500-2000 words covering conflict, characters, world mechanics, themes)
+   - Character Summary section (brief overview of main characters)
+   - Chapter Summaries for ALL chapters with 5 required fields each:
+     * Purpose (role in narrative arc)
+     * Events (key plot beats)
+     * Character Arcs (development moments)
+     * Plot Threads (which threads introduced/advanced/resolved)
+     * Word Count Target (e.g., 3000-4000)
+
+Follow the concept-developer agent definition at story-engine-wyrd/agents/concept-developer.md for complete instructions."
+```
+
+**Wait for agent completion**. The concept-developer agent will:
+- Load theory modules contextually
+- Read any file references provided
+- Fill gaps in sparse user input
+- Question contradictions if found (agent will pause and wait for user response)
+- Generate complete PLAN.md file
+- Write PLAN.md to `.story-state/[Sanitized-Title]/PLAN.md`
+
+**Agent Output Location**: `.story-state/[Sanitized-Title]/PLAN.md`
+
+**After agent completes**: Proceed to Step 3 (present plan to user)
+
+---
+
+### Step 3: Present Plan for User Approval
+
+Read the generated PLAN.md and present it to the user for approval. This is the single approval gate before chapter generation begins (per REQ-F-31).
+
+**Read PLAN.md** using Read tool:
+```
+Read: .story-state/[Sanitized-Title]/PLAN.md
+```
+
+**Extract key information**:
+- Title (from frontmatter)
+- World and lens (from frontmatter)
+- Total chapters (from frontmatter)
+- Story Concept section (full text)
+- Character Summary section (full list)
+- Chapter Summaries (all chapters - may be long, consider showing first 5 chapters + summary of remaining)
+
+**Present to user**:
+
+```
+Plan Generated ✓
+
+I've created a complete story plan for "[Title]" - a [total_chapters]-chapter [format] novel.
+
+World: [world name]
+Lens: [lens name or None]
+Total Chapters: [number]
+
+Story Concept:
+[Story Concept section from PLAN.md - show in full or summarize if very long]
+
+Main Characters:
+[Character Summary section from PLAN.md]
+
+Chapter Structure:
+[Show first 3-5 chapter summaries with all 5 fields]
+[If many chapters, summarize middle/end: "Chapters 6-25 cover the escalation...", "Chapters 26-30 bring the resolution..."]
+
+---
+
+Does this story plan work for you?
+
+Options:
+[Approve] - Begin chapter generation with this plan
+[Request Changes] - Tell me what you'd like to adjust
+[View Full Plan] - See all chapter summaries in detail
+[Cancel] - Stop and don't save this plan
+```
+
+**Wait for user response**.
+
+---
+
+### Step 4: Handle Approval Loop
+
+Based on user's response to plan presentation:
+
+**If user selects "Approve"**:
+- Proceed to Step 5 (save approved plan and update metadata)
+
+**If user selects "Request Changes"**:
+1. Ask user: "What would you like to change about the plan?"
+2. Wait for user description of requested changes
+3. Re-spawn concept-developer agent with modification instructions:
+   ```
+   Task tool parameters:
+   - subagent_type: "story-engine-wyrd:concept-developer"
+   - description: "Revise story plan based on user feedback"
+   - prompt: "You are the concept-developer agent revising an existing plan.
+
+   Original Plan Location: .story-state/[Sanitized-Title]/PLAN.md
+
+   Read the existing plan and apply these user-requested changes:
+   [paste user's change description]
+
+   Revise the plan while maintaining:
+   - Overall narrative coherence
+   - Character consistency
+   - World mechanics integrity
+   - Chapter count and structure (unless user requested changes to these)
+
+   Update PLAN.md with revised content. Increment version number in frontmatter (e.g., 1.0.0 → 1.1.0).
+
+   Output to: .story-state/[Sanitized-Title]/PLAN.md (overwrite existing)"
+   ```
+4. Wait for agent to complete revision
+5. Read updated PLAN.md
+6. Return to Step 3 (present revised plan to user for approval)
+7. **Repeat approval loop** until user approves or cancels
+
+**If user selects "View Full Plan"**:
+1. Display complete PLAN.md content (all chapter summaries)
+2. Return to approval question (Approve/Request Changes/Cancel options)
+
+**If user selects "Cancel"**:
+1. Inform user: "Plan generation cancelled. The .story-state/[Sanitized-Title]/ directory has been created but contains only the unapproved plan. You can resume later by running the same command."
+2. STOP execution, do not proceed to chapter generation
+
+**Critical**: Do NOT proceed to chapter generation (Step 5) until user explicitly approves the plan.
+
+---
+
+### Step 5: Save Approved Plan and Update Metadata
+
+Once user approves the plan, finalize the story bible initialization:
+
+**1. Update metadata.json** with plan details using Write tool:
+
+Read current metadata.json, then update with plan information:
+
+```json
+{
+  "story_title": "[from PLAN.md frontmatter title]",
+  "format": "[from PLAN.md frontmatter format]",
+  "total_chapters": [from PLAN.md frontmatter total_chapters - integer],
+  "completed_chapters": 0,
+  "current_status": "plan_approved",
+  "last_session": "[ISO date YYYY-MM-DD]",
+  "created": "[keep original created date]",
+  "plan_approved_at": "[ISO date YYYY-MM-DD - NEW FIELD]",
+  "continuity_checkpoints": [],
+  "quality_issues_found": 0,
+  "quality_issues_resolved": 0,
+  "partial_chapters": [],
+  "generation_notes": []
+}
+```
+
+Key changes:
+- Set `format` from PLAN.md
+- Set `total_chapters` from PLAN.md
+- Set `current_status` to `"plan_approved"`
+- Add `plan_approved_at` timestamp
+
+**2. Confirm plan approval to user**:
+
+```
+Plan Approved ✓
+
+Your story plan has been saved to:
+.story-state/[Sanitized-Title]/PLAN.md
+
+Story bible initialized with:
+- Master plan ([total_chapters] chapters)
+- Quality rubrics
+- Directory structure for characters, world state, plot threads, and chapters
+
+---
+
+Next Steps (TASK-010 - Not Yet Implemented):
+- Character building phase (generate character profiles from plan)
+- Chapter generation loop (sequential generation with quality checks)
+- Continuity validation (every 3 chapters)
+
+Current Status: Plan approved and ready for chapter generation.
+Chapter generation will be available after TASK-010 implementation.
+```
+
+**3. STOP execution** at this point.
+
+**Rationale**: TASK-009's scope is plan generation and approval only. Chapter generation is TASK-010's responsibility. Do not attempt to proceed to character building or chapter writing yet.
+
+---
+
+### Step 6: Proceed to Chapter Generation
+
+**PLACEHOLDER**: This step will be implemented in TASK-010.
+
+**Planned Workflow**:
+1. Spawn character-builder agents for all characters listed in PLAN.md
+2. Sequential chapter generation loop:
+   - For each chapter (1 to total_chapters):
+     - Spawn prose-writer agent with chapter number and context
+     - Spawn quality-checker agent to validate chapter
+     - If quality check fails, regenerate chapter with constraint instructions
+     - Save chapter to `.story-state/[Title]/chapters/chapter-NN.md`
+     - Update metadata.json completed_chapters count
+     - Run continuity-validator every 3 chapters
+3. Final read-through agent reviews complete novel
+4. Compilation skill generates full novel document
+
+**Current Action** (if this step is reached before TASK-010 completed):
+```
+ERROR: Chapter generation not yet implemented.
+
+Your story plan is approved and saved. Chapter generation (TASK-010) will be available after implementation.
+
+You can view your plan at:
+.story-state/[Sanitized-Title]/PLAN.md
+
+Or manually edit the plan file before chapter generation becomes available.
+```
+
+STOP execution.
 
 ---
 
