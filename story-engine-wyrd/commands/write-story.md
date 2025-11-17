@@ -194,6 +194,8 @@ Before spawning the concept-developer agent, initialize the `.story-state/` dire
      "last_session": "[ISO date YYYY-MM-DD]",
      "created": "[ISO date YYYY-MM-DD]",
      "continuity_checkpoints": [],
+     "continuity_issues_found": 0,
+     "continuity_issues_resolved": 0,
      "quality_issues_found": 0,
      "quality_issues_resolved": 0,
      "partial_chapters": [],
@@ -398,6 +400,8 @@ Read current metadata.json, then update with plan information:
   "created": "[keep original created date]",
   "plan_approved_at": "[ISO date YYYY-MM-DD - NEW FIELD]",
   "continuity_checkpoints": [],
+  "continuity_issues_found": 0,
+  "continuity_issues_resolved": 0,
   "quality_issues_found": 0,
   "quality_issues_resolved": 0,
   "partial_chapters": [],
@@ -896,9 +900,506 @@ Continue to Step 7.4 (or loop back to 7.1 for next chapter).
 
 ---
 
-#### 7.4: Chapter Progress Update
+#### 7.4: Continuity Checkpoint (Optional)
 
-After each successful chapter save (quality check PASS or user override):
+After each successful chapter save (quality check PASS or user override), check if continuity validation should run.
+
+**Checkpoint Trigger Condition**:
+
+Check if current chapter is a checkpoint milestone:
+```
+checkpoint_triggered = (current_chapter % checkpoint_interval == 0)
+```
+
+Where:
+- `checkpoint_interval` = Read from PLAN.md frontmatter field `continuity_checkpoint_interval` (default: 3 if not specified)
+- `current_chapter` = Current chapter number just completed
+
+**Read checkpoint interval from PLAN.md**:
+```
+Read: .story-state/[Sanitized-Title]/PLAN.md
+Extract from frontmatter: continuity_checkpoint_interval (optional field)
+Default: 3 (if field not present)
+```
+
+**IF checkpoint_triggered == true**:
+
+1. **Determine chapter range for validation**:
+   ```
+   Read: .story-state/[Sanitized-Title]/metadata.json
+   Extract: continuity_checkpoints (array of previous checkpoint chapter numbers)
+
+   If continuity_checkpoints is empty (first checkpoint):
+     start_chapter = 1
+   Else:
+     start_chapter = max(continuity_checkpoints) + 1
+
+   end_chapter = current_chapter
+
+   chapter_range = "chapters {start_chapter}-{end_chapter}"
+   ```
+
+   **Examples**:
+   - First checkpoint (ch. 3): Validate chapters 1-3
+   - Second checkpoint (ch. 6): Validate chapters 4-6
+   - Third checkpoint (ch. 9): Validate chapters 7-9
+
+2. **Spawn continuity-validator agent** using Task tool:
+
+   ```
+   Task tool parameters:
+   - subagent_type: "story-engine-wyrd:continuity-validator"
+   - description: "Validate continuity for {chapter_range}"
+   - prompt: "You are the continuity-validator agent detecting contradictions across chapters.
+
+   Story directory: .story-state/[Sanitized-Title]/
+   Chapter range to validate: {chapter_range}
+
+   Context Files:
+   1. metadata.json: .story-state/[Sanitized-Title]/metadata.json
+      - Extract completed_chapters, continuity_checkpoints, continuity_checkpoint_interval
+
+   2. PLAN.md: .story-state/[Sanitized-Title]/PLAN.md
+      - Extract story structure, plot threads, chapter summaries
+
+   3. Character files: .story-state/[Sanitized-Title]/characters/*.md
+      - Establish canonical character traits (physical descriptions, voice, personality)
+
+   4. World-state files: .story-state/[Sanitized-Title]/world-state/
+      - mechanics.md (canonical world rules)
+      - locations.md (canonical location descriptions)
+      - timeline.md (canonical event chronology)
+
+   5. Chapters to validate: .story-state/[Sanitized-Title]/chapters/chapter-{start_chapter}-{end_chapter}.md
+      - Use Grep tool extensively for pattern matching
+
+   Validation Requirements:
+   1. Detect 4 contradiction categories per REQ-F-27:
+      - Character Inconsistencies (traits, voice, knowledge, relationships)
+      - World Rule Violations (mechanics, locations, limitations)
+      - Timeline Contradictions (chronology, time passage, event sequence)
+      - Plot Holes (active/resolved thread status)
+
+   2. Use Grep tool for systematic searches:
+      - Search character names + trait keywords (eye color, age, hair, etc.)
+      - Search world mechanic keywords
+      - Search timeline markers and time passage phrases
+      - Search plot thread keywords
+
+   3. Cross-reference all findings against canonical story bible files
+
+   4. Output contradiction report with:
+      - Specific chapter:line references (e.g., 'Ch. 5 Line 234')
+      - Category breakdown (character/world/timeline/plot)
+      - Severity classification (critical/moderate/minor)
+      - PASS or FAIL status
+
+   5. Save detailed report to:
+      .story-state/[Sanitized-Title]/continuity-reports/checkpoint-{end_chapter}-report.md
+
+   6. Update metadata.json:
+      - Append {end_chapter} to continuity_checkpoints array if PASS
+      - Set current_status to 'continuity_error' if FAIL
+      - Increment continuity_issues_found by contradiction count
+
+   Follow the continuity-validator agent definition at story-engine-wyrd/agents/continuity-validator.md for complete instructions."
+   ```
+
+   **Wait for continuity-validator agent completion**.
+
+3. **Read validation result**:
+
+   Extract validation status from continuity-validator agent output:
+   - **PASS**: No contradictions detected
+   - **FAIL**: Contradictions found (critical, moderate, or minor)
+
+4. **Handle validation result**:
+
+   **IF validation result is PASS**:
+
+   ```
+   Continuity Checkpoint {end_chapter}: PASS ✓
+
+   Validated {chapter_range} across 4 categories:
+   - Character Inconsistencies: 0
+   - World Rule Violations: 0
+   - Timeline Contradictions: 0
+   - Plot Holes: 0
+
+   All chapters maintain continuity with story bible and prior chapters.
+
+   Next checkpoint: Chapter {current_chapter + checkpoint_interval}
+
+   Proceeding with chapter generation...
+   ```
+
+   Update metadata.json:
+   ```
+   Read: .story-state/[Sanitized-Title]/metadata.json
+   Append to continuity_checkpoints: [{end_chapter}]
+   Write updated metadata.json
+   ```
+
+   Continue to Step 7.5 (Chapter Progress Update).
+
+   **IF validation result is FAIL**:
+
+   **Parse contradiction report** from agent output to extract:
+   - Total contradictions count
+   - Critical contradictions (list with chapter:line references)
+   - Moderate contradictions (list with chapter:line references)
+   - Minor contradictions (list with chapter:line references)
+
+   **Classify contradictions by auto-resolution capability**:
+
+   For each contradiction, determine if it's **Simple** or **Complex**:
+
+   **Simple Contradictions** (auto-correctable):
+   - Single-value trait updates to canonical files
+   - Examples:
+     - Eye color mismatch: "Ch. 5 says brown, character file says gray" → Update character file to canonical value (choose one)
+     - Location description typo: "Ch. 3 says 'blue glow', ch. 7 says 'green glow'" → Update world-state to establish canonical description
+     - Age inconsistency: "Ch. 2 says 28, ch. 5 says 30" → Update character file with canonical age
+   - Criteria: Contradiction can be resolved by updating a single canonical file field without changing plot logic
+
+   **Complex Contradictions** (require user decision):
+   - Plot logic violations
+   - Timeline impossibilities
+   - Character death/resurrection contradictions
+   - World rule violations that affect plot progression
+   - Examples:
+     - "Character died in ch. 5 but appears alive in ch. 8"
+     - "Magic system allows X in ch. 3 but ch. 7 says it's impossible"
+     - "Event A happens after Event B in timeline, but ch. 9 reverses this"
+   - Criteria: Contradiction requires revising chapter prose or marking as intentional deviation
+
+   **Auto-correct simple contradictions**:
+
+   For each simple contradiction:
+   ```
+   1. Identify canonical source file (character file, mechanics.md, locations.md, etc.)
+   2. Identify which version is "correct" (use earliest appearance OR most frequent)
+   3. Update canonical file with chosen value using Edit tool:
+
+      Example:
+      Edit: .story-state/[Sanitized-Title]/characters/protagonist-aria.md
+      Old: "Eyes: brown"
+      New: "Eyes: pale gray (canonical from Ch. 1, Line 234)"
+
+   4. Add resolution note to metadata.json:
+      Read metadata.json
+      Append to generation_notes: "Continuity auto-fix: Updated Aria eye color to 'pale gray' (Ch. 1 canonical)"
+      Increment continuity_issues_resolved by 1
+      Write metadata.json
+   ```
+
+   Display auto-corrections to user:
+   ```
+   Auto-Corrected Simple Contradictions: {count}
+
+   - Aria eye color: Updated character file to 'pale gray' (Ch. 1 canonical)
+   - Archive location description: Updated world-state to 'blue glow' (Ch. 1 canonical)
+   - Theron age: Updated character file to 'sixty-three' (Ch. 2 canonical)
+
+   Canonical files updated. These traits are now locked for future chapters.
+   ```
+
+   **Present complex contradictions to user**:
+
+   For each complex contradiction, present options using AskUserQuestion tool:
+
+   ```
+   Complex Contradiction Detected:
+
+   Ch. 5 Line 234: "Theron collapsed, lifeless, the poison having done its work."
+   Ch. 8 Line 567: "Theron stepped into the room, his eyes scanning for threats."
+
+   ISSUE: Character appears to have died in Ch. 5 but is alive in Ch. 8 without explanation.
+
+   How should this be resolved?
+
+   Options via AskUserQuestion:
+   [Revise Ch. 8] - Remove Theron from Ch. 8 (canonical: character died in Ch. 5)
+   [Revise Ch. 5] - Change Ch. 5 to have Theron survive or nearly die (allow Ch. 8 appearance)
+   [Mark as Intentional] - This is a planned plot twist (e.g., resurrection, fake death) that will be explained later
+   [Explain] - Tell me more about why this happened so I can suggest a resolution
+   ```
+
+   **Wait for user choice** for each complex contradiction.
+
+   Handle user choices:
+
+   - **If "Revise Ch. X"**:
+     ```
+     1. Identify which chapter needs revision (e.g., Ch. 8)
+     2. Re-spawn prose-writer agent with contradiction context:
+
+        Task tool parameters:
+        - subagent_type: "story-engine-wyrd:prose-writer"
+        - description: "Revise Chapter {X} to resolve continuity contradiction"
+        - prompt: "[Same base prompt as Step 7.1, but ADD:]
+
+        CONTINUITY REVISION CONTEXT:
+        This is a revision to fix a critical continuity error.
+
+        Contradiction:
+        {paste contradiction description with chapter:line references}
+
+        Required Change:
+        {describe what must be fixed - e.g., 'Remove all appearances of Theron from this chapter as character died in Ch. 5'}
+
+        Constraints:
+        - Maintain all other chapter events and plot beats
+        - Preserve narrative coherence with surrounding chapters
+        - Update plot threads if affected by this change
+
+        Generate revised prose addressing this contradiction."
+
+     3. Wait for revised prose-writer completion
+     4. Re-spawn quality-checker agent to validate revised chapter
+     5. If quality check PASS:
+        - Update metadata.json: Increment continuity_issues_resolved
+        - Add note: "Resolved contradiction: [brief description]"
+     6. If quality check FAIL:
+        - Retry revision once OR escalate to user for manual edit
+     ```
+
+   - **If "Mark as Intentional"**:
+     ```
+     1. Ask user for explanation: "Please briefly explain why this is intentional (e.g., 'Fake death reveal planned for Ch. 15')"
+     2. Wait for user explanation
+     3. Update metadata.json:
+        Read metadata.json
+        Append to generation_notes: "Intentional deviation: {contradiction} - Reason: {user explanation}"
+        Increment continuity_issues_resolved by 1
+        Write metadata.json
+     4. Display confirmation:
+        "Marked as intentional. This deviation will be noted in story bible.
+        Remember to address this in future chapters as planned."
+     ```
+
+   - **If "Explain"**:
+     ```
+     1. Display detailed context:
+        "Let me provide more context about this contradiction:
+
+        Timeline:
+        - Ch. 5 (Day 12): [event description]
+        - Ch. 8 (Day 18): [event description]
+
+        Character Arc:
+        [Theron's arc from PLAN.md]
+
+        Plot Threads:
+        [Relevant plot threads]
+
+        Possible resolutions:
+        A) Revise Ch. 5 to have Theron survive (near-death instead of death)
+        B) Revise Ch. 8 to use a different character for this scene
+        C) Add resurrection/fake death explanation in Ch. 6-7 (requires revising those chapters)
+
+        Which approach works best for your story?"
+
+     2. Wait for user decision
+     3. Route to appropriate resolution (Revise Ch. X or Mark Intentional)
+     ```
+
+   **After all contradictions resolved**:
+
+   ```
+   Continuity Checkpoint {end_chapter}: All Contradictions Resolved ✓
+
+   Summary:
+   - Total Contradictions Found: {count}
+   - Auto-Corrected (Simple): {simple_count}
+   - User-Resolved (Complex): {complex_count}
+   - Marked as Intentional: {intentional_count}
+
+   Updated metadata.json:
+   - continuity_issues_found: +{count}
+   - continuity_issues_resolved: +{count}
+
+   Canonical files updated: {list affected files}
+
+   Next checkpoint: Chapter {current_chapter + checkpoint_interval}
+
+   Proceeding with chapter generation...
+   ```
+
+   Update metadata.json:
+   ```
+   Read: .story-state/[Sanitized-Title]/metadata.json
+   Update:
+   {
+     "continuity_checkpoints": [...existing, {end_chapter}],
+     "continuity_issues_found": [increment by total contradiction count],
+     "continuity_issues_resolved": [increment by total contradiction count],
+     "current_status": "in_progress"  // Reset from 'continuity_error' if it was set
+   }
+   Write updated metadata.json
+   ```
+
+   Continue to Step 7.5 (Chapter Progress Update).
+
+   **CRITICAL: Block next chapter generation until all contradictions resolved**
+
+   Do NOT proceed to Step 7.5 or loop back to Step 7.1 until:
+   - All simple contradictions are auto-corrected
+   - All complex contradictions are user-resolved
+   - metadata.json is updated with resolutions
+   - current_status is NOT 'continuity_error'
+
+**IF checkpoint_triggered == false**:
+
+Skip continuity validation. Continue directly to Step 7.5 (Chapter Progress Update).
+
+---
+
+**Example Scenarios: Continuity Checkpoint Workflow**
+
+**Scenario 1: First Checkpoint (Ch. 3), PASS Result**
+
+```
+Context:
+- current_chapter = 3
+- checkpoint_interval = 3 (default from PLAN.md)
+- continuity_checkpoints = [] (empty, first checkpoint)
+- checkpoint_triggered = (3 % 3 == 0) → TRUE
+
+Workflow:
+1. Determine range: start_chapter = 1, end_chapter = 3 → "chapters 1-3"
+2. Spawn continuity-validator agent with range 1-3
+3. Agent validates and returns: PASS (no contradictions)
+4. Display: "Continuity Checkpoint 3: PASS ✓"
+5. Update metadata.json: continuity_checkpoints = [3]
+6. Continue to Step 7.5 (Chapter Progress Update)
+7. Loop back to Step 7.1 for Chapter 4
+```
+
+**Scenario 2: Second Checkpoint (Ch. 6), FAIL with Simple Contradictions**
+
+```
+Context:
+- current_chapter = 6
+- checkpoint_interval = 3
+- continuity_checkpoints = [3]
+- checkpoint_triggered = (6 % 3 == 0) → TRUE
+
+Workflow:
+1. Determine range: start_chapter = 4 (max[3] + 1), end_chapter = 6 → "chapters 4-6"
+2. Spawn continuity-validator agent with range 4-6
+3. Agent validates and returns: FAIL
+   - Simple contradictions: 2
+     - Ch. 4 Line 123: Aria eye color "brown" (character file says "pale gray")
+     - Ch. 5 Line 456: Archive description "green glow" (world-state says "blue glow")
+   - Complex contradictions: 0
+4. Auto-correct simple contradictions:
+   - Update character file: Eyes = "pale gray" (Ch. 1 canonical)
+   - Update world-state: Archive glow = "blue glow" (Ch. 1 canonical)
+5. Display: "Auto-Corrected Simple Contradictions: 2"
+6. Update metadata.json:
+   - continuity_checkpoints = [3, 6]
+   - continuity_issues_found = 2
+   - continuity_issues_resolved = 2
+   - generation_notes += ["Auto-fix: Aria eye color", "Auto-fix: Archive glow"]
+7. Continue to Step 7.5 (Chapter Progress Update)
+8. Loop back to Step 7.1 for Chapter 7
+```
+
+**Scenario 3: Third Checkpoint (Ch. 9), FAIL with Complex Contradictions**
+
+```
+Context:
+- current_chapter = 9
+- checkpoint_interval = 3
+- continuity_checkpoints = [3, 6]
+- checkpoint_triggered = (9 % 3 == 0) → TRUE
+
+Workflow:
+1. Determine range: start_chapter = 7 (max[3,6] + 1), end_chapter = 9 → "chapters 7-9"
+2. Spawn continuity-validator agent with range 7-9
+3. Agent validates and returns: FAIL
+   - Simple contradictions: 0
+   - Complex contradictions: 1
+     - Ch. 7 Line 234: "Theron collapsed, lifeless"
+     - Ch. 9 Line 567: "Theron entered the room"
+     - ISSUE: Character died in Ch. 7 but appears in Ch. 9
+4. Present complex contradiction to user via AskUserQuestion:
+   Options: [Revise Ch. 9] [Revise Ch. 7] [Mark Intentional] [Explain]
+5. User selects: "Revise Ch. 9"
+6. Re-spawn prose-writer agent with instruction to remove Theron from Ch. 9
+7. Re-spawn quality-checker agent to validate revised Ch. 9
+8. Quality check PASS
+9. Display: "Continuity Checkpoint 9: All Contradictions Resolved ✓"
+10. Update metadata.json:
+    - continuity_checkpoints = [3, 6, 9]
+    - continuity_issues_found = 1
+    - continuity_issues_resolved = 1
+    - generation_notes += ["Resolved: Removed Theron from Ch. 9 (died in Ch. 7)"]
+11. Continue to Step 7.5 (Chapter Progress Update)
+12. Loop back to Step 7.1 for Chapter 10
+```
+
+**Scenario 4: Non-Checkpoint Chapter (Ch. 4), Skip Validation**
+
+```
+Context:
+- current_chapter = 4
+- checkpoint_interval = 3
+- continuity_checkpoints = [3]
+- checkpoint_triggered = (4 % 3 == 0) → FALSE
+
+Workflow:
+1. Skip continuity validation (checkpoint_triggered == false)
+2. Continue directly to Step 7.5 (Chapter Progress Update)
+3. Loop back to Step 7.1 for Chapter 5
+```
+
+**Scenario 5: Custom Checkpoint Interval (Every 5 Chapters)**
+
+```
+Context:
+- PLAN.md frontmatter: continuity_checkpoint_interval: 5
+- current_chapter = 5
+- checkpoint_interval = 5 (from PLAN.md)
+- continuity_checkpoints = []
+- checkpoint_triggered = (5 % 5 == 0) → TRUE
+
+Workflow:
+1. Determine range: start_chapter = 1, end_chapter = 5 → "chapters 1-5"
+2. Spawn continuity-validator agent with range 1-5
+3. Agent validates and returns: PASS
+4. Update metadata.json: continuity_checkpoints = [5]
+5. Next checkpoint will be: Chapter 10 (5 + 5)
+```
+
+**Scenario 6: User Marks Contradiction as Intentional**
+
+```
+Context:
+- current_chapter = 12
+- Complex contradiction found:
+  - Ch. 10: "Memory stones can hold max 7 memories"
+  - Ch. 12: "Aria's stone held 9 memories now"
+
+User Response:
+- Selects: "Mark as Intentional"
+- Provides reason: "Plot twist - memory stones can be upgraded in Ch. 15"
+
+Workflow:
+1. Update metadata.json:
+   generation_notes += ["Intentional: Memory stone capacity exceeded (upgrade reveal in Ch. 15)"]
+2. Update world-state/mechanics.md:
+   Add note: "Memory stones: Max 7 memories (standard), upgradable to 9+ (reveal Ch. 15)"
+3. Display: "Marked as intentional. Remember to address upgrade reveal in Ch. 15."
+4. Continue to Step 7.5
+```
+
+---
+
+#### 7.5: Chapter Progress Update
+
+After each successful chapter save (quality check PASS or user override), and after optional continuity checkpoint:
 
 **Display progress to user**:
 ```
@@ -925,7 +1426,7 @@ All chapters complete! Proceeding to final status update...
 
 ---
 
-#### 7.5: Error Handling for Chapter Generation
+#### 7.6: Error Handling for Chapter Generation
 
 **Empty Chapter Generation (REQ-F-50)**:
 
