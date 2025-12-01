@@ -25,6 +25,7 @@ The music-engine-reference skill provides:
 - `music/theory/theory-lyrical-craft.md` - Classical poetic patterns + natural speech method + cross-genre techniques
 - `music/theory/theory-production-atmosphere.md` - Blueprint method, atmospheric coordination, progressive complexity
 - `music/theory/theory-suno-formatting.md` - Custom mode requirements, field separation, technical execution
+- `music/theory/theory-genre-reference.md` - Comprehensive genre, style, and structural tag reference
 
 ### Available Themes:
 - `music/themes/theme-telveran.md` - Memory-shifting folk realm
@@ -33,7 +34,8 @@ The music-engine-reference skill provides:
 - `music/themes/theme-brightvale.md` - Performance realm of authentic souls
 - `music/themes/theme-hope_s-reach.md` - Deep space vessel carrying musical heritage
 - `music/themes/theme-the-trap-streets.md` - Hidden pocket dimensions of authenticity
-- `music/themes/theme-shattered-worlds.md` - Additional themed universe
+- `music/themes/theme-shattered-worlds.md` - Apocalyptic exploration of the meaning of the mundane
+- `music/themes/theme-insert-name.md` - Cyber world exploration of personal development
 
 ### Available Lenses (Cross-universe transformations):
 - `music/lens/lens-work-empowerment.md` - High-energy motivational anthems
@@ -44,7 +46,7 @@ The music-engine-reference skill provides:
 
 ### Additional Resources:
 - `music/themes/instrument-bank.md` - Instrument reference bank
-- `music/framework/framework-saga.md` - Saga framework (if available)
+- `music/framework/framework-saga.md` - Saga framework for multi-song narratives
 - `music/songwriters/songwriter-lyra.md` - Songwriter persona reference
 
 ## Workflow Instructions
@@ -96,7 +98,7 @@ Before presenting lyrics, run quality checkpoints:
 - **"[Lens] + [Theme] concept"** - Apply lens transformation
 - **"Execute approved concept"** - Proceed to Phase 2
 - **"Revise concept"** - Return to Phase 1 with adjustments
-- **"Genre dive"** - Reference https://howtopromptsuno.com/genre-list
+- **"Genre dive"** - Explore genre options from theory modules
 
 ## Saved File Format
 
@@ -110,7 +112,7 @@ lens: "Lens applied (e.g., work-empowerment, epic, or 'none')"
 bpm: 120
 genres: "Genre 1, Genre 2"
 craft_method: "Classical Poetic or Natural Speech"
-created: "2025-11-01"
+created: "YYYY-MM-DD"
 ---
 
 # [Song Title]
