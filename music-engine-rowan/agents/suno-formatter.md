@@ -33,10 +33,11 @@ The file's frontmatter should show `phase: production-designed`.
    - Never mix content types on the same line
    - Never put lyrics on the same line as structure headers
 
-5. **Compile the Style of Music field**:
-   - Genre(s) + style descriptors + BPM
-   - Example: `dreamy indie folk, ethereal female vocals, acoustic guitar, ambient textures, 92 BPM`
-   - Keep it concise but complete
+5. **Use the Style Field from production design**:
+   - Pull the pre-written Style Field (800-1000 characters) from the production design
+   - Verify it follows the narrative template: `[Genre] at [BPM] opening with [instrumentation], [development], [climax]. [Atmosphere]. [Emotional metaphor].`
+   - Validate character count (800-1000 target, 1000 max for Suno)
+   - Only edit if formatting issues exist (e.g., Italian tempo terms, exceeds limit)
 
 6. **Compile the Excluded field**:
    - Pull from production design's excluded elements
@@ -108,6 +109,8 @@ Before finishing, verify:
 - [ ] Vocal and instrumental tags use correct bracket types
 - [ ] No lyrics share a line with tags or headers
 - [ ] BPM is a number, not Italian
-- [ ] Style field is concise and complete
+- [ ] Style field follows narrative template (not just genre tags)
+- [ ] Style field is 800-1000 characters (max 1000 for Suno limit)
+- [ ] Style field includes: genre, BPM, instrumentation progression, atmosphere, emotional metaphor
 - [ ] Excluded field is populated
 - [ ] Phase updated to `complete` in frontmatter

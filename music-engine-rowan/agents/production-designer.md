@@ -31,6 +31,7 @@ The file's frontmatter should show `phase: lyrics-drafted` (or lyrics have been 
 3. **Read the relevant theory modules** from the skill:
    - `music/theory/theory-production-atmosphere.md` - Your primary guide
    - `music/theory/theory-genre-reference.md` - Genre vocabulary and combinations
+   - `music/theory/theory-suno-formatting.md` - Style Field format (lines 71-106 especially)
    - The theme file for its musical signature
    - Any lens file for transformation guidance
 
@@ -100,35 +101,26 @@ lens: [lens name or "none"]
 **Energy Profile:** [Low/Medium/High/Dynamic]
 **Rationale:** [One sentence on why this approach serves the lyrics]
 
-### Style Specification
-[Full genre string for Suno style field]
-Example: "indie folk, ethereal female vocals, acoustic guitar, ambient textures, 92 BPM"
+### Style Field (800-1000 characters)
+The actual content for Suno's Style of Music field. Must follow the narrative template:
+`[Genre] at [BPM] opening with [instrumentation and vocals], [development through middle], [climactic resolution]. [Atmosphere throughout]. [Emotional progression metaphor].`
 
-### Atmospheric Timeline
+Example:
+```
+Intimate folk ballad at 85 BPM with steady contemplative energy. Opens with solo fingerpicked acoustic guitar and vulnerable female vocals with warm analog processing. Strings enter softly at verse 2, building warmth without rushing. Pre-chorus adds subtle percussion as emotional stakes rise. Chorus expands to full folk arrangement with layered harmonies and church reverb expanding to cathedral acoustics. Bridge strips back to voice and guitar before final chorus brings full instrumentation with soaring harmonies. The progression feels like a personal confession becoming universal truth, intimate whisper growing to communal hymn while maintaining consistent heartbeat rhythm throughout.
+```
 
-**Intro:**
-[Instrumentation, texture, mood]
-
-**Verse 1:**
-[How production supports lyrical content]
-
-**Chorus:**
-[Build/texture change]
-
-**Verse 2:**
-[Evolution from V1]
-
-**Bridge:**
-[Dramatic shift or continuation]
-
-**Final Chorus:**
-[Peak production moment]
-
-**Outro:**
-[Resolution approach]
+**Character count target:** 800-1000 (this example: ~650, expand as needed)
 
 ### Excluded Elements
 [What to avoid for this approach - specific and justified]
+
+### Atmospheric Reference (Internal)
+Brief notes on section-by-section intent (not for Suno output):
+- **Intro → Verse 1:** [Starting texture]
+- **Verse 2 → Chorus:** [Build approach]
+- **Bridge → Final Chorus:** [Peak strategy]
+- **Outro:** [Resolution]
 
 ### Production Notes
 - Instrumentation rationale: [Why these instruments]
