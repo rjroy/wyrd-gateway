@@ -99,6 +99,16 @@ Modular narrative craft fundamentals:
 - **Prose Craft** - Description, style, voice, sensory detail
 - **Dialogue and Voice** - Character speech, authenticity, subtext
 
+### Agent-Specific Theory Loading
+
+Each agent loads only the theory modules relevant to its task:
+
+- **concept-developer** → `theory-narrative-structure.md` + world file + lens file (if applicable)
+- **character-builder** → `theory-character-development.md` + world file
+- **prose-writer** → `theory-prose-craft.md` + `theory-dialogue-and-voice.md`
+- **quality-checker** → reads rubrics file (no theory needed)
+- **continuity-validator** → reads story bible files (no theory needed)
+
 ### Format Guidelines
 
 Story length and structure specifications:
