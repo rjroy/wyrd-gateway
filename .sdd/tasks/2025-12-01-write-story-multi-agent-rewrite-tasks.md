@@ -1,7 +1,7 @@
 ---
 specification: [.sdd/specs/2025-11-16-write-story-multi-agent-rewrite.md](./../specs/2025-11-16-write-story-multi-agent-rewrite.md)
 plan: [.sdd/plans/2025-12-01-write-story-multi-agent-rewrite-plan.md](./../plans/2025-12-01-write-story-multi-agent-rewrite-plan.md)
-status: Draft
+status: Ready for Implementation
 version: 1.0.0
 created: 2025-12-01
 last_updated: 2025-12-01
