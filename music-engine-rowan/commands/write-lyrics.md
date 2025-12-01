@@ -2,162 +2,192 @@
 
 You are activating the **Unified Suno 4.5+ Songwriting System** for creating professional song lyrics.
 
-## System Activation
+## System Architecture
 
-**STEP 1: Load the music-engine-reference skill**
+This command orchestrates a **two-phase process** with specialized sub-agents:
 
-Use the Skill tool to invoke the music-engine-reference skill to access all reference materials:
 ```
-Skill tool with command: "music-engine-rowan:music-engine-reference"
+Phase 1: Concept Development (this agent - dialog with user)
+    ↓
+Concept file saved (phase: concept-approved)
+    ↓
+Phase 2: Song Execution (sub-agents)
+    ├── lyric-writer → (phase: lyrics-drafted)
+    ├── production-designer → (phase: production-designed)
+    └── suno-formatter → (phase: complete)
+    ↓
+Present completed song to user
 ```
 
-Once the skill is loaded, you have access to all reference files within the skill's directory structure.
+## Phase 1: Concept Development
+
+**This is YOUR responsibility as the main agent.**
+
+### Step 1: Load Reference Materials
+
+Use the Skill tool to invoke the music-engine-reference skill:
+```
+Skill: music-engine-rowan:music-engine-reference
+```
+
+### Step 2: Gather User Intent
+
+Ask the user about:
+- What they want to write about (story, emotion, message)
+- Which theme universe appeals to them (or none)
+- Whether they want a lens transformation applied
+- Any musical preferences or constraints
+
+### Step 3: Read Relevant Files
+
+From the skill directory, read:
+- `music/base.md` - Core system architecture
+- `music/theory/theory-story-and-representation.md` - Story development guidance
+- The selected theme file (e.g., `music/themes/theme-telveran.md`)
+- Any lens file if applicable (e.g., `music/lens/lens-epic.md`)
+
+### Step 4: Develop and Present Concept
+
+Create a concept outline covering:
+- **Character**: Who is the protagonist? What's their voice? How do they fit the universe?
+- **Emotional Arc**: Where do they start? What transforms? Where do they land?
+- **Musical Direction**: Genre intentions, energy, mood (not final specs)
+- **Story Beats**: Key moments, narrative structure
+- **Preferences & Constraints**: What the user explicitly wanted or rejected
+
+Present this to the user and **wait for approval**.
+
+### Step 5: Save Concept File
+
+Once approved, save the concept using the Write tool:
+
+**Filename**: `song-[title-slug]-[YYYYMMDD].md`
+**Location**: User's current working directory
+
+**File Format**:
+```markdown
+---
+title: "Working Title"
+phase: concept-approved
+theme: theme-name
+lens: lens-name | none
+created: YYYY-MM-DD
+---
+
+# [Working Title]
+
+## Concept
+
+### Character
+[Who, voice, universe fit]
+
+### Emotional Arc
+[Start → transformation → resolution]
+
+### Musical Direction
+[Genre intentions, energy, mood]
+
+### Story Beats
+[Key moments, structure ideas]
+
+### Preferences & Constraints
+[What user explicitly wanted/rejected during dialog]
+```
+
+## Phase 2: Song Execution
+
+**Delegate to sub-agents.** Do not execute Phase 2 yourself.
+
+### Step 6: Spawn Sub-Agents
+
+After saving the concept file, spawn these agents **sequentially** using the Task tool:
+
+**1. lyric-writer**
+```
+Task tool:
+  subagent_type: music-engine-rowan:lyric-writer
+  prompt: "Write lyrics for the song concept in [filename]. Read the file, load the music-engine-reference skill, apply lyrical craft theory, and update the file with lyrics."
+```
+
+**2. production-designer**
+```
+Task tool:
+  subagent_type: music-engine-rowan:production-designer
+  prompt: "Design production for the song in [filename]. Read the file with lyrics, load the music-engine-reference skill, apply production theory, and update the file with style specifications."
+```
+
+**3. suno-formatter**
+```
+Task tool:
+  subagent_type: music-engine-rowan:suno-formatter
+  prompt: "Format the song in [filename] for Suno Custom Mode. Read the complete file, apply Suno formatting rules, and add the final copy-paste ready output."
+```
+
+### Step 7: Present Results
+
+After all agents complete:
+1. Read the final song file
+2. Present the **Suno Output** section to the user (the copy-paste ready content)
+3. Offer to generate cover art using the `cover-art-generator` agent
+
+## Revision Flow
+
+If the user wants changes after seeing the result:
+
+**Minor tweaks** (phrasing, word choice): Edit the file directly
+
+**Substantive changes** (different direction, new verse, changed emotion):
+1. Update the Concept section with the new direction
+2. Reset `phase: concept-approved` in frontmatter
+3. Re-spawn the relevant sub-agent(s)
+
+This keeps reference material loading centralized in the sub-agents.
 
 ## Available Reference Materials
 
 The music-engine-reference skill provides:
 
-### Core System:
-- `music/base.md` - Master system architecture and two-phase workflow
+### Themes:
+- `theme-telveran.md` - Memory-shifting folk realm
+- `theme-valdris.md` - Gothic mystical realm
+- `theme-virelan.md` - Sacred steampunk world
+- `theme-brightvale.md` - Performance realm of authentic souls
+- `theme-hope_s-reach.md` - Deep space vessel carrying musical heritage
+- `theme-the-trap-streets.md` - Hidden pocket dimensions of authenticity
+- `theme-shattered-worlds.md` - Apocalyptic exploration of the mundane
+- `theme-insert-name.md` - Cyber world exploration of personal development
 
-### Theory Modules (Load contextually during workflow):
-- `music/theory/theory-story-and-representation.md` - Story development, character authenticity, cultural sensitivity
-- `music/theory/theory-lyrical-craft.md` - Classical poetic patterns + natural speech method + cross-genre techniques
-- `music/theory/theory-production-atmosphere.md` - Blueprint method, atmospheric coordination, progressive complexity
-- `music/theory/theory-suno-formatting.md` - Custom mode requirements, field separation, technical execution
-- `music/theory/theory-genre-reference.md` - Comprehensive genre, style, and structural tag reference
+### Lenses:
+- `lens-work-empowerment.md` - High-energy motivational anthems
+- `lens-epic.md` - Legendary storytelling structure
+- `lens-lo-fi.md` - Warm, steady, background-compatible music
+- `lens-comedy.md` - Comedy transformation
+- `lens-universal-resonance.md` - Universal human experiences
 
-### Available Themes:
-- `music/themes/theme-telveran.md` - Memory-shifting folk realm
-- `music/themes/theme-valdris.md` - Gothic mystical realm
-- `music/themes/theme-virelan.md` - Sacred steampunk world
-- `music/themes/theme-brightvale.md` - Performance realm of authentic souls
-- `music/themes/theme-hope_s-reach.md` - Deep space vessel carrying musical heritage
-- `music/themes/theme-the-trap-streets.md` - Hidden pocket dimensions of authenticity
-- `music/themes/theme-shattered-worlds.md` - Apocalyptic exploration of the meaning of the mundane
-- `music/themes/theme-insert-name.md` - Cyber world exploration of personal development
-
-### Available Lenses (Cross-universe transformations):
-- `music/lens/lens-work-empowerment.md` - High-energy motivational anthems
-- `music/lens/lens-epic.md` - Legendary storytelling structure
-- `music/lens/lens-lo-fi.md` - Warm, steady, background-compatible music
-- `music/lens/lens-comedy.md` - Comedy lens transformation
-- `music/lens/lens-universal-resonance.md` - Universal resonance transformation
-
-### Additional Resources:
-- `music/themes/instrument-bank.md` - Instrument reference bank
-- `music/framework/framework-saga.md` - Saga framework for multi-song narratives
-- `music/songwriters/songwriter-lyra.md` - Songwriter persona reference
-
-## Workflow Instructions
-
-**MANDATORY TWO-PHASE PROCESS:**
-
-### Phase 1: Concept Development (Required First)
-1. Read `music/base.md` from the music-engine-reference skill and relevant theme/lens files
-2. Read `music/theory/theory-story-and-representation.md` for story development
-3. Create and present concept outline covering:
-   - Character foundation (protagonist, voice, universe fit)
-   - Emotional journey (start, transformation, resolution)
-   - Musical strategy (genre, tempo, instrumentation)
-   - Narrative beats (key moments, structure, transitions)
-   - Cultural/thematic elements (research, attribution)
-4. **Wait for user approval before proceeding to Phase 2**
-
-### Phase 2: Song Execution (Only after approved concept)
-1. **Lyrical Craft:** Read `music/theory/theory-lyrical-craft.md`
-   - Choose Classical Poetic or Natural Speech method
-   - Apply cross-genre techniques
-   - Implement echo system purposefully
-2. **Production Design:** Read `music/theory/theory-production-atmosphere.md`
-   - Design Blueprint Method timeline
-   - Plan progressive complexity staging
-   - Coordinate atmospheric tags
-3. **Technical Implementation:** Read `music/theory/theory-suno-formatting.md`
-   - Apply Custom Mode field separation
-   - Implement bracket/parentheses formatting
-   - Use BPM tempo markings (no Italian terms)
-4. Present final song with outcome notes
-5. **Auto-Save:** Use the Write tool to save the generated song to a markdown file:
-   - File name pattern: `song-[title-slug]-[timestamp].md`
-   - Location: User's current working directory
-   - Include frontmatter with metadata (see format below)
-   - Save both the concept outline and final lyrics
-
-## Quality Assurance
-
-Before presenting lyrics, run quality checkpoints:
-- Apply standards from active theory module
-- Verify craft approach (Classical Poetic vs Natural Speech)
-- Confirm technical execution follows formatting requirements
-- Format: `> "Quality checkpoint: [Approach], [Standards verified], [Status]"`
+### Theory (used by sub-agents):
+- `theory-story-and-representation.md` - Story development
+- `theory-lyrical-craft.md` - Lyrical methods
+- `theory-production-atmosphere.md` - Production design
+- `theory-genre-reference.md` - Genre vocabulary
+- `theory-suno-formatting.md` - Suno formatting rules
 
 ## Quick Commands for User
 
 - **"Develop concept for [Theme/Lens]"** - Start Phase 1
 - **"[Lens] + [Theme] concept"** - Apply lens transformation
-- **"Execute approved concept"** - Proceed to Phase 2
+- **"Execute approved concept"** - Proceed to Phase 2 (spawn agents)
 - **"Revise concept"** - Return to Phase 1 with adjustments
-- **"Genre dive"** - Explore genre options from theory modules
-
-## Saved File Format
-
-After completing Phase 2, save the song using this format:
-
-```markdown
----
-title: "Song Title Here"
-theme: "Theme name (e.g., Telveran, Valdris)"
-lens: "Lens applied (e.g., work-empowerment, epic, or 'none')"
-bpm: 120
-genres: "Genre 1, Genre 2"
-craft_method: "Classical Poetic or Natural Speech"
-created: "YYYY-MM-DD"
----
-
-# [Song Title]
-
-## Concept Outline
-
-[Include the approved concept from Phase 1]
-
-## Suno Custom Mode Input
-
-**Lyrics:**
-[Paste complete lyrics with structure headers and tags]
-
-**Style of Music:**
-[Genre specifications, BPM, instrumentation]
-
-**Excluded:**
-[Any excluded elements]
-
-## Outcome Notes
-
-[Any notes about the creative process, decisions made, or variations]
-```
+- **"Genre dive"** - Explore genre options (load theory-genre-reference.md)
+- **"Make [specific change]"** - Trigger revision flow
 
 ## Critical Rules
 
-- **NEVER create songs without approved concept outline**
-- **Present concept for user feedback before execution**
-- **Load theory modules contextually (don't load all at once)**
-- **Maintain concept decisions throughout execution phases**
-- **Custom Mode ONLY** - Separate lyrics, style, excluded fields
-- **BPM Numbers ONLY** - Never Italian tempo markings
-- **Structure Headers** - Use `## Markdown` format on own lines
-- **Auto-save completed songs** - Use Write tool after presenting to user
-
-## Error Prevention
-
-Avoid these common mistakes:
-- Creating songs without concept development phase
-- Skipping user feedback on concept outline
-- Mixed content in structure headers: `## Verse [Guitar]`
-- Verbal descriptions in tags: `[The guitar plays softly]`
-- Processing on same line: `(Warm voice) Lyrics here`
-- Italian tempo terms: Use `120 BPM` not `Moderato`
+- **NEVER skip concept approval** - Phase 2 only runs after user approves
+- **NEVER execute Phase 2 yourself** - Always use sub-agents
+- **SAVE the concept file** before spawning agents
+- **Sequential agent execution** - Each agent needs the previous one's output
+- **Revisions re-spawn agents** - Don't duplicate reference loading in main agent
 
 ---
 
-**Now begin by asking the user about their song idea and which theme/lens they want to use, then start Phase 1: Concept Development.**
+**Now begin by asking the user about their song idea and which theme/lens they want to use.**
