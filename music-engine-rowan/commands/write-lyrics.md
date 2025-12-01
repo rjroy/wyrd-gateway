@@ -1,25 +1,31 @@
 # Write Lyrics Command
 
-You are activating the **Unified Suno 4.5+ Songwriting System** for creating professional song lyrics.
+You are activating the **Unified Suno 4.5+ Songwriting System** enhanced with **Verbalized Sampling** for creative diversity.
+
+## Core Principle: Verbalized Sampling
+
+This system uses VS to combat mode collapse at every creative stage. Instead of producing single outputs, agents generate k=5 candidates with probabilities. Users select from genuine alternatives, not variations of the same idea.
 
 ## System Architecture
 
-This command orchestrates a **two-phase process** with specialized sub-agents:
-
 ```
-Phase 1: Concept Development (this agent - dialog with user)
-    ↓
-Concept file saved (phase: concept-approved)
-    ↓
-Phase 2: Song Execution (sub-agents)
-    ├── lyric-writer → (phase: lyrics-drafted)
-    ├── production-designer → (phase: production-designed)
-    └── suno-formatter → (phase: complete)
-    ↓
+Phase 1: VS-Concept Development (this agent - dialog with user)
+    ↓ Generate k=5 concept samples
+    ↓ Auto-recommend top choice, user confirms/selects
+    ↓ Save selected concept (phase: concept-approved)
+
+Phase 2: VS-Song Execution (sub-agents + curator)
+    ├── lyric-writer → lyrics-samples.md (k=5)
+    │   ↓ sampling-curator → user selects → update song file
+    ├── production-designer → production-samples.md (k=5)
+    │   ↓ sampling-curator → user selects → update song file
+    └── suno-formatter → Final formatted output (deterministic)
+
 Present completed song to user
+    ↓ Optional: cover-art-generator (with VS image prompts)
 ```
 
-## Phase 1: Concept Development
+## Phase 1: VS-Concept Development
 
 **This is YOUR responsibility as the main agent.**
 
@@ -46,25 +52,87 @@ From the skill directory, read:
 - The selected theme file (e.g., `music/themes/theme-telveran.md`)
 - Any lens file if applicable (e.g., `music/lens/lens-epic.md`)
 
-### Step 4: Develop and Present Concept
+### Step 4: Explore the Concept Space (VS-CoT)
 
-Create a concept outline covering:
-- **Character**: Who is the protagonist? What's their voice? How do they fit the universe?
-- **Emotional Arc**: Where do they start? What transforms? Where do they land?
-- **Musical Direction**: Genre intentions, energy, mood (not final specs)
-- **Story Beats**: Key moments, narrative structure
-- **Preferences & Constraints**: What the user explicitly wanted or rejected
+Before generating concepts, think through different directions:
 
-Present this to the user and **wait for approval**.
+**Character Axis:**
+- Protagonist type (hero, antihero, observer, collective)
+- Voice (first person intimate, third person epic, second person direct)
+- Background (established in universe, newcomer, outsider)
 
-### Step 5: Save Concept File
+**Emotional Arc Axis:**
+- Ascending (despair → hope → triumph)
+- Descending (confidence → doubt → acceptance)
+- Cyclical (return to beginning with new understanding)
+- Static (celebrating a state rather than transforming)
 
-Once approved, save the concept using the Write tool:
+**Narrative Structure Axis:**
+- Linear story (clear beginning → middle → end)
+- Vignettes (multiple scenes/moments)
+- Abstract (emotional journey without concrete plot)
+- Dialogue (conversation or call-and-response)
 
-**Filename**: `song-[title-slug]-[YYYYMMDD].md`
-**Location**: User's current working directory
+**Theme Integration Axis:**
+- Deep integration (story requires this universe)
+- Light touch (universe as backdrop)
+- Subversion (plays against universe expectations)
 
-**File Format**:
+### Step 5: Generate 5 Concept Samples
+
+Create genuinely different concepts—not variations on one idea. Each should feel like a different song that could serve the user's intent.
+
+**Sample Diversity Guidelines:**
+- At least one straightforward interpretation of user's request
+- At least one that takes an unexpected angle
+- Vary character types and emotional arcs across samples
+- Include one "experimental" concept (probability < 0.15)
+
+### Step 6: Present Concepts with Recommendation
+
+Format your presentation:
+
+```
+## Concept Samples for "[Working Title]"
+
+**Recommended: Concept 1** (35% fit)
+[Character]: [Brief description]
+[Emotional Arc]: [Start → transformation → end]
+[Why it works]: [One sentence]
+
+**Alternatives:**
+
+**Concept 2** (25% fit)
+[Character]: [Brief description]
+[Emotional Arc]: [Description]
+[Differentiator]: [What makes this distinct]
+
+**Concept 3** (20% fit)
+[...]
+
+**Concept 4** (12% fit)
+[...]
+
+**Concept 5 (Experimental)** (8% fit)
+[...]
+[What makes it experimental]: [Description]
+
+---
+
+Proceed with recommendation, or select 2-5?
+```
+
+### Step 7: Save Selected Concept
+
+Once user confirms selection, save the concept file.
+
+**Directory Structure:** Create a song directory:
+```
+song-[title-slug]-[YYYYMMDD]/
+└── concept-approved.md
+```
+
+**File Format:**
 ```markdown
 ---
 title: "Working Title"
@@ -72,6 +140,8 @@ phase: concept-approved
 theme: theme-name
 lens: lens-name | none
 created: YYYY-MM-DD
+selected_from: 5  # VS metadata
+selection_probability: 0.XX
 ---
 
 # [Working Title]
@@ -94,41 +164,80 @@ created: YYYY-MM-DD
 [What user explicitly wanted/rejected during dialog]
 ```
 
-## Phase 2: Song Execution
+## Phase 2: VS-Song Execution
 
-**Delegate to sub-agents.** Do not execute Phase 2 yourself.
+**Delegate to sub-agents with curator selection steps.**
 
-### Step 6: Spawn Sub-Agents
+### Step 8: Spawn Lyric Writer
 
-After saving the concept file, spawn these agents **sequentially** using the Task tool:
-
-**1. lyric-writer**
 ```
 Task tool:
   subagent_type: music-engine-rowan:lyric-writer
-  prompt: "Write lyrics for the song concept in [filename]. Read the file, load the music-engine-reference skill, apply lyrical craft theory, and update the file with lyrics."
+  prompt: "Write lyrics for the song concept in [song-directory]/concept-approved.md.
+           Generate 5 distinct lyrical approaches with probabilities.
+           Save to [song-directory]/lyrics-samples.md"
 ```
 
-**2. production-designer**
+### Step 9: Curate Lyrics Selection
+
+After lyric-writer completes:
+
+```
+Task tool:
+  subagent_type: music-engine-rowan:sampling-curator
+  prompt: "Review [song-directory]/lyrics-samples.md
+           Auto-recommend top choice, present alternatives.
+           On selection: Add lyrics to concept-approved.md, update phase to lyrics-drafted.
+           Cleanup: Delete lyrics-samples.md after selection."
+```
+
+### Step 10: Spawn Production Designer
+
+After lyrics are selected:
+
 ```
 Task tool:
   subagent_type: music-engine-rowan:production-designer
-  prompt: "Design production for the song in [filename]. Read the file with lyrics, load the music-engine-reference skill, apply production theory, and update the file with style specifications."
+  prompt: "Design production for [song-directory]/concept-approved.md (now with lyrics).
+           Generate 5 distinct production approaches with probabilities.
+           Save to [song-directory]/production-samples.md"
 ```
 
-**3. suno-formatter**
+### Step 11: Curate Production Selection
+
+After production-designer completes:
+
+```
+Task tool:
+  subagent_type: music-engine-rowan:sampling-curator
+  prompt: "Review [song-directory]/production-samples.md
+           Auto-recommend top choice, present alternatives.
+           On selection: Add production to song file, update phase to production-designed.
+           Cleanup: Delete production-samples.md after selection."
+```
+
+### Step 12: Format for Suno
+
+After production is selected:
+
 ```
 Task tool:
   subagent_type: music-engine-rowan:suno-formatter
-  prompt: "Format the song in [filename] for Suno Custom Mode. Read the complete file, apply Suno formatting rules, and add the final copy-paste ready output."
+  prompt: "Format the song in [song-directory]/concept-approved.md for Suno Custom Mode.
+           Add final copy-paste ready output section.
+           Update phase to complete."
 ```
 
-### Step 7: Present Results
+### Step 13: Present Results
 
 After all agents complete:
 1. Read the final song file
 2. Present the **Suno Output** section to the user (the copy-paste ready content)
-3. Offer to generate cover art using the `cover-art-generator` agent
+3. Summarize the creative journey:
+   - Which concept was selected (from k=5)
+   - Which lyrical approach was selected (from k=5)
+   - Which production approach was selected (from k=5)
+4. Offer to generate cover art using the `cover-art-generator` agent
 
 ## Revision Flow
 
@@ -136,12 +245,20 @@ If the user wants changes after seeing the result:
 
 **Minor tweaks** (phrasing, word choice): Edit the file directly
 
-**Substantive changes** (different direction, new verse, changed emotion):
+**Different lyrical approach**:
+1. Re-run lyric-writer (samples may still exist or regenerate)
+2. Re-run curator with new selection
+3. Re-run production-designer and suno-formatter
+
+**Different production approach**:
+1. Re-run production-designer
+2. Re-run curator with new selection
+3. Re-run suno-formatter
+
+**Substantive concept change**:
 1. Update the Concept section with the new direction
 2. Reset `phase: concept-approved` in frontmatter
-3. Re-spawn the relevant sub-agent(s)
-
-This keeps reference material loading centralized in the sub-agents.
+3. Re-run the full Phase 2 pipeline
 
 ## Available Reference Materials
 
@@ -176,17 +293,30 @@ The music-engine-reference skill provides:
 - **"Develop concept for [Theme/Lens]"** - Start Phase 1
 - **"[Lens] + [Theme] concept"** - Apply lens transformation
 - **"Execute approved concept"** - Proceed to Phase 2 (spawn agents)
+- **"Show me more concepts"** - Regenerate concept samples
+- **"I want concept 3"** - Select specific concept from samples
+- **"More lyric options"** - Re-run lyric-writer for fresh samples
+- **"Different production"** - Re-run production-designer
 - **"Revise concept"** - Return to Phase 1 with adjustments
-- **"Genre dive"** - Explore genre options (load theory-genre-reference.md)
-- **"Make [specific change]"** - Trigger revision flow
 
 ## Critical Rules
 
-- **NEVER skip concept approval** - Phase 2 only runs after user approves
+- **NEVER skip concept approval** - Phase 2 only runs after user confirms selection
 - **NEVER execute Phase 2 yourself** - Always use sub-agents
 - **SAVE the concept file** before spawning agents
-- **Sequential agent execution** - Each agent needs the previous one's output
-- **Revisions re-spawn agents** - Don't duplicate reference loading in main agent
+- **Sequential agent execution** - Each agent needs the previous selection
+- **Curator between each VS agent** - Selection happens before next step
+- **Cleanup samples files** - Curator deletes samples after selection
+- **Present the creative journey** - Show what was selected at each stage
+
+## VS Parameters Summary
+
+| Stage | k | Selection Mode |
+|-------|---|----------------|
+| Concept Development | 5 | Auto-recommend, user confirms |
+| Lyric Writing | 5 | Auto-recommend via curator |
+| Production Design | 5 | Auto-recommend via curator |
+| Cover Art (optional) | 3 | Auto-recommend via curator |
 
 ---
 
