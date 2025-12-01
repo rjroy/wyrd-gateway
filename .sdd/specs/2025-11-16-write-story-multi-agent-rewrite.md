@@ -129,6 +129,7 @@ As a writer using Story Engine Wyrd, I want to generate novel-length works (30+ 
 - **REQ-NF-5** (Flexibility): No hard limits on chapter count, word count, or novel scope—user judgment determines project scale
 - **REQ-NF-6** (Transparency): Progress indicators show current chapter, total chapters, and validation status
 - **REQ-NF-7** (Recoverability): Partial chapters can be rewritten/completed on resume without requiring user intervention
+- **REQ-NF-8** (Context Efficiency): Command and agent files should target 300-500 lines; files exceeding 800 lines indicate architectural review is needed. Orchestration commands delegate workflow logic to agent definitions rather than containing procedural steps inline. Domain-specific instructions (theory, error handling patterns, validation rubrics) live in agent files, pattern files, or the reference skill—not in command files. Loading a command should consume minimal context, with agents loading relevant theory via the reference skill on demand.
 
 ## Explicit Constraints (DO NOT)
 
