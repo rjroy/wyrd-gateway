@@ -466,8 +466,11 @@ Present completion message to user:
 
 1. Read `metadata.json` from story directory
 2. Validate metadata format (required fields: status, total_chapters, completed_chapters)
-3. Read PLAN.md
-4. Determine resume point:
+3. Verify plan file consistency:
+   - Compare provided plan path with story directory structure
+   - If plan path doesn't match expected location (`.story-state/[title]/PLAN.md`), follow Conflicting State pattern
+4. Read PLAN.md
+5. Determine resume point:
    - `completed_chapters` = last fully completed chapter
    - Next chapter = `completed_chapters + 1`
 
