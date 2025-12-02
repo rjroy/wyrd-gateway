@@ -154,25 +154,111 @@ Create `metadata.json`:
 
 ## Step 4: Plan Generation Workflow
 
-### 4.1 Spawn Concept Developer
+### 4.1 Spawn Concept Developer (VS Mode)
 
 **Agent**: `story-engine-wyrd/agents/concept-developer.md`
 **Input**: User's original input (natural language or file content)
-**Output**: `.story-state/[Story]/PLAN.md`
+**Output**: `.story-state/[Story]/concept-samples.md` (k=5 concept candidates)
 
 Spawn agent with context:
 - Format: [confirmed format]
 - Input type: [natural language | file reference]
 - Content: [user's input or file content]
-- Target: Create PLAN.md with chapter breakdown appropriate for format
+- Mode: verbalized_sampling
+- Target: Generate 5 distinct concept candidates with probabilities and differentiators
+
+The agent will explore diversity dimensions (narrative voice, structural approach, emotional arc, thematic focus) and generate 5 concept variations, each with:
+- Probability score (0.XX format)
+- One-sentence differentiator explaining unique creative direction
+- Diversity dimensions used
+- Full concept content (story concept, character summary, chapter preview)
 
 **Error Handling**: Follow `utils/agent-error-pattern.md` Agent Spawn Failure pattern
 - Retry once on failure
-- Present diagnostic info and recovery options on second failure
+- If VS generation produces fewer than 5 candidates, retry once with explicit instruction; if still <5, proceed with available candidates and warn user
 
-### 4.2 Update Metadata
+### 4.2 Update Metadata (Concept Sampling)
 
-After concept-developer completes:
+After concept-developer completes sample generation:
+
+```json
+{
+  "status": "concept_sampling",
+  "current_phase": "concept-sampling",
+  "last_updated": "[ISO-8601 timestamp]",
+  "generation_notes": ["Concept samples generated (k=5)"]
+}
+```
+
+### 4.3 Spawn Sampling Curator (Concept Selection)
+
+**Agent**: `story-engine-wyrd/agents/sampling-curator.md`
+**Input**:
+- samples_file: `.story-state/[Story]/concept-samples.md`
+- selection_mode: `user-choice`
+- sample_type: `concept`
+
+**Output**: `.story-state/[Story]/concept-approved.md`
+
+Spawn curator with context:
+- Mode: user-choice (present all 5 options for explicit user selection)
+- Target: Parse samples, present candidates with differentiators, await user selection
+
+The curator will:
+1. Parse concept-samples.md and extract all 5 candidates
+2. Present each candidate with its differentiator and probability
+3. Wait for explicit user selection
+4. Write selected concept to concept-approved.md with selection metadata (selected_sample, selection_probability)
+5. Delete concept-samples.md (cleanup)
+
+**Error Handling**:
+- If probability parsing fails, assign equal weights (0.20 each) and warn user
+- If user cancels selection, preserve sample file and update metadata with `selection_pending: true`
+
+**Wait for selection to complete before proceeding.**
+
+### 4.4 Update Metadata (Concept Approved)
+
+After user selects concept and curator writes concept-approved.md:
+
+```json
+{
+  "status": "concept_approved",
+  "current_phase": "concept-approved",
+  "last_updated": "[ISO-8601 timestamp]",
+  "generation_notes": ["Concept approved by user", "Selected sample: [N] (probability: 0.XX)"]
+}
+```
+
+### 4.5 Generate Full Plan from Approved Concept
+
+**Agent**: `story-engine-wyrd/agents/concept-developer.md` (expand mode)
+**Input**: `.story-state/[Story]/concept-approved.md`
+**Output**:
+- `.story-state/[Story]/PLAN.md` (full chapter breakdown)
+- `.story-state/[Story]/quality-rubrics.md`
+- `.story-state/[Story]/world-state/mechanics.md`
+- `.story-state/[Story]/plot-threads/thread-status.md`
+
+Spawn agent with context:
+- Mode: expand_approved_concept
+- Input file: concept-approved.md
+- Format: [confirmed format]
+- Target: Generate complete PLAN.md with all chapter summaries and supporting story bible files
+
+The agent will:
+1. Read the approved concept from concept-approved.md
+2. Expand it into full PLAN.md with detailed chapter breakdowns
+3. Generate quality-rubrics.md based on the concept's genre and tone
+4. Initialize world-state/mechanics.md for world rules
+5. Initialize plot-threads/thread-status.md for narrative tracking
+6. Preserve selection metadata in PLAN.md frontmatter (selected_sample, selection_probability)
+
+**Error Handling**: Follow `utils/agent-error-pattern.md` Agent Spawn Failure pattern
+
+### 4.6 Update Metadata (Plan Created)
+
+After full plan generation completes:
 
 ```json
 {
@@ -180,11 +266,11 @@ After concept-developer completes:
   "total_chapters": [from PLAN.md],
   "current_phase": "awaiting_plan_approval",
   "last_updated": "[ISO-8601 timestamp]",
-  "generation_notes": ["Plan created by concept-developer agent"]
+  "generation_notes": ["Full plan generated from approved concept"]
 }
 ```
 
-### 4.3 Present Plan for User Approval
+### 4.7 Present Plan for User Approval
 
 Read `.story-state/[Story]/PLAN.md` and extract:
 - Title
@@ -217,7 +303,7 @@ Present to user:
 **If Cancel**: Stop workflow, preserve files for later
 **If Yes**: Proceed to character building
 
-### 4.4 Update Metadata After Approval
+### 4.8 Update Metadata After Approval
 
 ```json
 {
@@ -242,31 +328,82 @@ Read PLAN.md and identify all named characters needing profiles.
 - Supporting characters with arc or significant role: Yes
 - Minor/background characters: No (described inline in prose)
 
-### 5.2 Spawn Character Builder Per Character
+### 5.2 Character Generation Loop (Per Character with VS)
 
 **For each character requiring a profile:**
 
+#### 5.2.1 Spawn Character Builder (VS Mode)
+
 **Agent**: `story-engine-wyrd/agents/character-builder.md`
 **Input**: Character name, role, relevant PLAN.md sections
-**Output**: `.story-state/[Story]/characters/[character-name].md`
+**Output**: `.story-state/[Story]/character-samples-[name].md` (k=5 character interpretations)
 
 Spawn agent with context:
 - Character: [name]
 - Role: [protagonist/antagonist/supporting]
 - Plan reference: [relevant sections from PLAN.md]
-- Target: Create character profile
+- Mode: verbalized_sampling
+- Target: Generate 5 distinct character interpretations with probabilities and differentiators
 
-**Error Handling**: Per `utils/agent-error-pattern.md`
+The agent will explore diversity dimensions (arc type, voice style, fear/desire balance, relationship dynamics) and generate 5 character variations, each with:
+- Probability score (0.XX format)
+- One-sentence differentiator explaining unique interpretation
+- Diversity dimensions used
+- Full character profile (core traits, physical description, arc, relationships)
 
-### 5.3 Update Metadata After Each Character
+**Error Handling**: Follow `utils/agent-error-pattern.md` Agent Spawn Failure pattern
+- If VS generation produces fewer than 5 candidates, retry once; if still <5, proceed with available candidates and warn user
+
+#### 5.2.2 Update Metadata (Character Sampling)
 
 ```json
 {
-  "generation_notes": ["Character profile created: [name]"]
+  "current_phase": "character-sampling",
+  "last_updated": "[ISO-8601 timestamp]",
+  "generation_notes": ["Character samples generated for [name] (k=5)"]
 }
 ```
 
-### 5.4 Update Metadata After All Characters
+#### 5.2.3 Spawn Sampling Curator (Character Selection)
+
+**Agent**: `story-engine-wyrd/agents/sampling-curator.md`
+**Input**:
+- samples_file: `.story-state/[Story]/character-samples-[name].md`
+- selection_mode: `user-choice`
+- sample_type: `character`
+- character_name: `[name]`
+- character_role: `[role]`
+
+**Output**: `.story-state/[Story]/characters/[role]-[name].md`
+
+Spawn curator with context:
+- Mode: user-choice (present all 5 options for explicit user selection)
+- Target: Parse samples, present character interpretations with differentiators, await user selection
+
+The curator will:
+1. Parse character-samples-[name].md and extract all 5 candidates
+2. Present each interpretation with its differentiator and probability
+3. Wait for explicit user selection
+4. Write selected character to characters/[role]-[name].md
+5. Delete character-samples-[name].md (cleanup)
+
+**Error Handling**:
+- If probability parsing fails, assign equal weights (0.20 each) and warn user
+- If user cancels selection, preserve sample file and update metadata with `selection_pending: true`
+
+**Wait for selection to complete before proceeding to next character.**
+
+#### 5.2.4 Update Metadata After Character Selection
+
+```json
+{
+  "current_phase": "character_building",
+  "last_updated": "[ISO-8601 timestamp]",
+  "generation_notes": ["Character approved: [name] (selected sample: [N], probability: 0.XX)"]
+}
+```
+
+### 5.3 Update Metadata After All Characters
 
 ```json
 {
@@ -286,17 +423,20 @@ Spawn agent with context:
 
 ```
 FOR chapter_num FROM 1 TO total_chapters:
-    1. Spawn prose-writer → Generate chapter
-    2. Spawn quality-checker → Validate chapter
-    3. IF quality check fails: Handle quality issues (see 6.4)
-    4. Mark chapter complete
-    5. Update metadata
-    6. Every 3 chapters: Spawn continuity-validator (see 6.5)
-    7. Continue to next chapter
+    1. Spawn prose-writer (VS mode) → Generate chapter samples
+    2. Update metadata (prose-sampling phase)
+    3. Spawn sampling-curator (auto-select mode) → Select best chapter
+    4. Update metadata (chapter completion)
+    5. Spawn quality-checker → Validate selected chapter
+    6. IF quality check fails: Handle quality issues (see 6.5)
+    7. Mark chapter complete
+    8. Update metadata
+    9. Every 3 chapters: Spawn continuity-validator (see 6.6)
+    10. Continue to next chapter
 END FOR
 ```
 
-### 6.2 Spawn Prose Writer
+### 6.2 Spawn Prose Writer (VS Mode)
 
 **Agent**: `story-engine-wyrd/agents/prose-writer.md`
 **Input**:
@@ -305,16 +445,66 @@ END FOR
 - Previous chapter (for continuity) - `.story-state/[Story]/chapters/chapter-[N-1].md`
 - Character profiles from `.story-state/[Story]/characters/`
 
-**Output**: `.story-state/[Story]/chapters/chapter-[N].md`
+**Output**: `.story-state/[Story]/chapter-[N]-samples.md` (k=5 chapter variations)
 
 Spawn agent with context:
 - Story directory: `.story-state/[Story]/`
 - Chapter: [N]
-- Target: Generate prose following PLAN.md chapter [N] summary
+- Mode: verbalized_sampling
+- Target: Generate 5 distinct chapter variations with probabilities and differentiators
+
+The agent will explore diversity dimensions (scene construction, pacing rhythm, dialogue density, atmospheric approach) and generate 5 chapter versions, each with:
+- Probability score (0.XX format)
+- One-sentence differentiator explaining unique approach
+- Diversity dimensions used
+- Full chapter prose
+- Word count
 
 **Error Handling**: Per `utils/agent-error-pattern.md` Empty/Invalid Output pattern
+- If VS generation produces fewer than 5 candidates, retry once; if still <5, proceed with available candidates and warn user
 
-### 6.3 Spawn Quality Checker
+### 6.3 Update Metadata (Prose Sampling)
+
+```json
+{
+  "current_phase": "prose-sampling",
+  "last_updated": "[ISO-8601 timestamp]",
+  "generation_notes": ["Chapter [N] samples generated (k=5)"]
+}
+```
+
+### 6.4 Spawn Sampling Curator (Auto-Select Mode)
+
+**Agent**: `story-engine-wyrd/agents/sampling-curator.md`
+**Input**:
+- samples_file: `.story-state/[Story]/chapter-[N]-samples.md`
+- selection_mode: `auto-select`
+- sample_type: `chapter`
+- chapter_number: `[N]`
+
+**Output**: `.story-state/[Story]/chapters/chapter-[N].md`
+
+Spawn curator with context:
+- Mode: auto-select (select highest probability without user interaction)
+- Target: Parse samples, auto-select best candidate, write to chapter file
+
+The curator will:
+1. Parse chapter-[N]-samples.md and extract all 5 candidates
+2. Identify highest probability candidate
+3. Automatically select and write to chapters/chapter-[N].md
+4. Delete chapter-[N]-samples.md (cleanup)
+5. Log selection (sample N with probability 0.XX) for transparency
+
+**User Override Support**: If user requests "show all options" during prose generation, curator can switch to `user-choice` mode to present all 5 chapter variations for manual selection.
+
+**Error Handling**:
+- If probability parsing fails, assign equal weights (0.20 each), select first candidate, warn user
+- If all candidates have equal probability (within 0.02 tolerance), select first and note in log
+- If sample file cleanup fails, log warning but don't block workflow
+
+**Auto-selection completes without user interaction.**
+
+### 6.5 Spawn Quality Checker
 
 **Agent**: `story-engine-wyrd/agents/quality-checker.md`
 **Input**:
@@ -330,7 +520,7 @@ Spawn agent with context:
 
 **Error Handling**: Per `utils/agent-error-pattern.md`
 
-### 6.4 Quality Issue Resolution
+### 6.6 Quality Issue Resolution
 
 **If quality-checker reports issues:**
 
@@ -340,15 +530,15 @@ Spawn agent with context:
 > [List issues with severity]
 >
 > Options:
-> 1. Auto-revise (respawn prose-writer with feedback)
+> 1. Auto-revise (regenerate chapter samples with feedback, allow reselection)
 > 2. Manual fix (you edit the chapter file)
 > 3. Accept as-is (mark chapter complete despite issues)
 
-2. **If option 1 (Auto-revise)**: Respawn prose-writer with quality feedback, then re-run quality-checker
+2. **If option 1 (Auto-revise)**: Respawn prose-writer (VS mode) with quality feedback, then spawn curator for new selection, then re-run quality-checker
 3. **If option 2 (Manual fix)**: Wait for user to edit file, then re-run quality-checker
 4. **If option 3 (Accept)**: Mark chapter complete, add note to metadata
 
-### 6.5 Continuity Checkpoint (Every 3 Chapters)
+### 6.7 Continuity Checkpoint (Every 3 Chapters)
 
 **Trigger**: After chapters 3, 6, 9, 12, ... (every 3rd chapter completion)
 
@@ -364,26 +554,27 @@ Spawn agent with context:
 **If continuity issues found:**
 1. Present to user with affected chapters
 2. Offer resolution options:
-   - Revise specific chapter (respawn prose-writer with correction)
+   - Revise specific chapter (regenerate samples with correction, allow reselection)
    - Mark as intentional (document in metadata)
 3. Resolve before continuing to next chapter
 
 **Error Handling**: Per `utils/agent-error-pattern.md` Continuity Contradictions pattern
 
-### 6.6 Update Metadata After Each Chapter
+### 6.8 Update Metadata After Each Chapter
 
 ```json
 {
   "completed_chapters": [N],
+  "current_phase": "chapter_generation",
   "last_updated": "[ISO-8601 timestamp]",
   "generation_notes": [
-    "Chapter [N] completed",
+    "Chapter [N] completed (selected sample: [X], probability: 0.XX)",
     "Quality check: [passed|issues resolved|accepted with issues]"
   ]
 }
 ```
 
-### 6.7 Flash Fiction Optimization
+### 6.9 Flash Fiction Optimization
 
 **For format = flash_fiction (1 chapter):**
 - Skip continuity validation (only 1 chapter)
@@ -465,14 +656,46 @@ Present completion message to user:
 ### Resume Step 2: Load Story State
 
 1. Read `metadata.json` from story directory
-2. Validate metadata format (required fields: status, total_chapters, completed_chapters)
-3. Verify plan file consistency:
+2. Validate metadata format (required fields: status, total_chapters, completed_chapters, current_phase)
+3. Check `current_phase` for VS intermediate states (see Resume Step 2a for VS-specific handling)
+4. Verify plan file consistency:
    - Compare provided plan path with story directory structure
    - If plan path doesn't match expected location (`.story-state/[title]/PLAN.md`), follow Conflicting State pattern
-4. Read PLAN.md
-5. Determine resume point:
-   - `completed_chapters` = last fully completed chapter
-   - Next chapter = `completed_chapters + 1`
+5. Read PLAN.md (if exists)
+6. Determine resume point based on phase (see Resume Step 2a)
+
+### Resume Step 2a: Handle VS Intermediate Phases
+
+**Check `current_phase` field in metadata.json for VS sampling states:**
+
+**If `current_phase = "concept-sampling"`:**
+1. Verify `concept-samples.md` exists
+2. Spawn sampling-curator with `selection_mode=user-choice` to complete concept selection
+3. After selection, proceed to Step 4.5 (Generate Full Plan from Approved Concept)
+
+**If `current_phase = "concept-approved"`:**
+1. Verify `concept-approved.md` exists
+2. If PLAN.md does NOT exist, proceed to Step 4.5 (Generate Full Plan from Approved Concept)
+3. If PLAN.md exists, proceed to Step 4.7 (Present Plan for User Approval)
+
+**If `current_phase = "character-sampling"`:**
+1. Check `generation_notes` to identify which character is being sampled
+2. Verify `character-samples-[name].md` exists
+3. Spawn sampling-curator with `selection_mode=user-choice` to complete character selection
+4. After selection, continue character building loop (Step 5.2) for remaining characters
+
+**If `current_phase = "prose-sampling"`:**
+1. Determine chapter number from `generation_notes` or by checking existing chapter files
+2. Verify `chapter-[N]-samples.md` exists
+3. Spawn sampling-curator with `selection_mode=auto-select` to complete chapter selection
+4. After selection, proceed to quality check (Step 6.5) for that chapter
+
+**If `current_phase` is NOT a sampling state:**
+- Proceed with standard resume logic (next step)
+
+**VS Cleanup on Resume:**
+- If sample files exist but phase has moved past sampling (e.g., `current_phase=chapter_generation` but `chapter-3-samples.md` exists), those are orphaned files from interrupted workflow
+- Warn user about orphaned sample files and offer to delete them
 
 ### Resume Step 3: Handle Partial Chapter
 
@@ -517,10 +740,14 @@ Jump to Step 6 (Chapter Generation Loop) at chapter number = `completed_chapters
 **Purpose**: Track progress for resumption, debugging, and user transparency
 
 **Update frequency**: After every significant step
+- Concept samples generated
+- Concept selected
 - Plan created
 - Plan approved
-- Character created
-- Chapter completed
+- Character samples generated (per character)
+- Character selected (per character)
+- Chapter samples generated (per chapter)
+- Chapter selected (per chapter)
 - Quality check
 - Continuity checkpoint
 - Final review
@@ -528,13 +755,28 @@ Jump to Step 6 (Chapter Generation Loop) at chapter number = `completed_chapters
 **Fields:**
 - `title`: Story title (string)
 - `format`: Story format (string: flash_fiction, short_story, epic, serialized)
-- `status`: Current status (string: planning, plan_created, plan_approved, characters_created, generating_chapters, complete)
+- `status`: Current status (string: concept_sampling, concept_approved, plan_created, plan_approved, characters_created, generating_chapters, complete)
 - `created`: Creation timestamp (ISO-8601)
 - `last_updated`: Last modification timestamp (ISO-8601)
-- `total_chapters`: Total chapter count (integer)
+- `total_chapters`: Total chapter count (integer, null until plan created)
 - `completed_chapters`: Completed chapter count (integer)
-- `current_phase`: Current workflow phase (string)
+- `current_phase`: Current workflow phase (string - see Phase Values below)
 - `generation_notes`: Audit trail (array of strings)
+
+**Phase Values** (for `current_phase` field):
+- `concept_development`: Initial phase, before VS
+- `concept-sampling`: Awaiting user selection from concept samples
+- `concept-approved`: Concept selected, generating full plan
+- `awaiting_plan_approval`: PLAN.md created, awaiting user approval
+- `character_building`: Building character profiles
+- `character-sampling`: Awaiting user selection from character samples (includes character name in generation_notes)
+- `chapter_generation`: Normal chapter generation phase
+- `prose-sampling`: Awaiting auto-selection from chapter samples (includes chapter number in generation_notes)
+- `final_review_complete`: All done
+
+**VS-Specific Metadata:**
+- When selection occurs, `generation_notes` includes: `"Selected sample: [N] (probability: 0.XX)"`
+- This preserves transparency about which candidate was chosen and with what confidence
 
 **Write pattern**: Read existing metadata, modify relevant fields, write back to file
 
