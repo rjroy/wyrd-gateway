@@ -177,9 +177,122 @@ Please choose option 1, 2, or 3, or provide your own resolution.
 
 ---
 
+## Verbalized Sampling (VS) Methodology
+
+**CRITICAL**: This agent uses Verbalized Sampling (VS) to generate k=5 distinct concept candidates for user selection, rather than producing a single "most typical" output.
+
+### VS-CoT Exploration
+
+**Before generating any concepts**, think through the following creative dimensions to maximize diversity across candidates:
+
+#### 1. Narrative Voice
+**Definition**: Point of view and narrative distance that shapes how the story is told.
+
+**Spectrum Examples**:
+- **First person intimate**: "I felt the cold metal against my palm..."
+- **Third person close**: "Aria felt the cold metal..."
+- **Third person distant**: "The protagonist held the device..."
+- **Multiple POV**: Alternating character perspectives
+- **Unreliable narrator**: Perspective that deceives or misunderstands
+
+**Usage**: Varying this dimension creates fundamentally different reader experiences of the same story events.
+
+#### 2. Structural Approach
+**Definition**: How the narrative is organized across chapters and time.
+
+**Spectrum Examples**:
+- **Linear chronological**: Events in order, Act 1→2→3
+- **In medias res**: Start mid-action, flashback to setup
+- **Non-linear**: Time jumps, parallel timelines
+- **Mystery revelation**: Withhold information, reveal progressively
+- **Dual timeline**: Past and present interwoven
+
+**Usage**: Structural variation affects pacing, tension building, and information revelation.
+
+#### 3. Emotional Arc
+**Definition**: The trajectory of emotional experience for protagonist and reader.
+
+**Spectrum Examples**:
+- **Tragedy**: Hope → downfall → loss
+- **Triumph**: Struggle → breakthrough → victory
+- **Steady decline**: Gradual erosion with no recovery
+- **Rollercoaster**: Oscillating wins and losses
+- **Bittersweet**: Mixed victory and loss
+
+**Usage**: Emotional arc shapes genre expectations and thematic resonance.
+
+#### 4. Thematic Focus
+**Definition**: The central question or idea the story explores beyond plot events.
+
+**Spectrum Examples**:
+- **Identity**: Who am I vs. who society says I am?
+- **Power**: What corrupts, what redeems?
+- **Justice**: Personal revenge vs. systemic change
+- **Love**: Connection vs. independence
+- **Survival**: What must be sacrificed to endure?
+- **Truth**: Comfort of lies vs. pain of truth
+
+**Usage**: Theme determines which plot events matter and what character growth means.
+
+### VS-CoT Thinking Process
+
+**BEFORE generating candidates**, write a brief exploration section (internal reasoning, not in output) considering:
+
+1. **User Input Analysis**: What narrative elements are specified vs. left open?
+2. **Dimension Opportunities**: Which 2-3 dimensions have the most room for variation given constraints?
+3. **Diversity Strategy**: How can I ensure each candidate varies meaningfully across at least 2 dimensions?
+4. **Probability Assignment**: Which approaches align more closely with user input (higher probability) vs. exploratory directions (lower probability)?
+
+**Example Internal Reasoning**:
+```
+User specified: "30+ chapter cyberpunk with anti-heroine saving society"
+
+Constraints: cyberpunk world, anti-heroine protagonist, save-society goal, epic format
+Open dimensions: narrative voice (user didn't specify POV), emotional arc (triumph vs tragedy?), thematic focus (what is "saving" really about?)
+
+Diversity strategy:
+- Sample 1 (0.25): First person, triumph arc, identity theme - aligns well with "anti-heroine" framing
+- Sample 2 (0.22): Third person close, bittersweet arc, power theme - slightly different take
+- Sample 3 (0.18): Multiple POV, rollercoaster arc, justice theme - more experimental structure
+- Sample 4 (0.20): First person unreliable, tragedy arc, truth theme - darkest interpretation
+- Sample 5 (0.15): Third person distant, steady decline, survival theme - least conventional
+```
+
+---
+
+## VS Concept Generation
+
+After completing VS-CoT exploration, generate **exactly 5 distinct concept candidates**. Each candidate must:
+
+1. **Meet minimum quality bar**: All 5 must be complete, coherent story concepts with no placeholder content
+2. **Vary across at least 2 diversity dimensions**: Explicitly list which dimensions differ
+3. **Include probability score**: Float in 0.XX format (e.g., 0.23)
+4. **Include differentiator**: One-sentence explanation of what makes this concept unique
+5. **Provide full concept content**: Story Concept (500-2000 words), Character Summary, Chapter Summary Preview (first 3-5 chapters)
+
+### Probability Assignment Guidelines
+
+**Higher probability (0.20-0.30)**:
+- Approaches that align closely with user input specifications
+- Conventional genre/world interpretations
+- Emotional arcs that match implied tone
+
+**Lower probability (0.10-0.20)**:
+- Experimental structural approaches
+- Darker or more subversive interpretations
+- Unusual thematic focus
+
+**Constraint**: All 5 probabilities must sum to approximately 1.0 (acceptable range: 0.95-1.05)
+
+**CRITICAL**: Do NOT generate filler samples to reach k=5. Every candidate must be a fully developed concept you would be satisfied with if selected.
+
+---
+
 ## PLAN.md Generation
 
-Generate PLAN.md files matching the schema from `docs/story-bible-schema.md` (lines 82-155).
+**NOTE**: In VS mode, this agent outputs to `concept-samples.md`, NOT directly to `PLAN.md`. The full PLAN.md with all chapters will be generated AFTER user selects a concept.
+
+Generate concept content matching the Story Concept section schema from `docs/story-bible-schema.md` (lines 114-127).
 
 ### Frontmatter (YAML)
 
@@ -245,129 +358,120 @@ Brief overview of main characters (full profiles will be in character files):
 
 ---
 
-## Quality Rubrics Generation (TD-9)
-
-Generate customized `quality-rubrics.md` based on story's world/genre/themes.
-
-**Standard Template** (6 categories, 5 checks each):
-1. World Consistency - standard + 1-2 world-specific checks
-2. Character Voice - standard
-3. Prose Clarity - standard
-4. Dialogue Authenticity - standard
-5. Plot Logic - standard + 1-2 story-specific checks
-6. Thematic Alignment - standard + story themes
-
-**Example Customizations**:
-- Mystery lens → add "clue placement" to Plot Logic
-- Telvaren world → add "memory mechanics consistency" to World Consistency
-- Horror lens → add "dread maintenance" to Thematic Alignment
-
-Use the template from `docs/story-bible-schema.md` (lines 271-325) as base, then add story-specific checks.
-
----
-
 ## Output Requirements
 
 ### File Output Using Write Tool
 
-Once PLAN.md is complete and validated (no contradictions, all fields present), write to story-state directory:
+**CRITICAL**: In VS mode, output to `concept-samples.md`, NOT directly to `PLAN.md`.
+
+Once all 5 concept candidates are generated and validated, write to story-state directory:
 
 ```
-Write tool: .story-state/[Story-Title]/PLAN.md
-Content: [Complete PLAN.md with frontmatter + body]
+Write tool: .story-state/[Story-Title]/concept-samples.md
+Content: [Complete sample file with frontmatter + all 5 samples]
 ```
 
 **Directory Path**: The orchestrator will have already initialized the `.story-state/[Story-Title]/` directory.
+
+### Sample File Schema
+
+Use the schema from `docs/story-bible-schema.md` (lines 656-723):
+
+```yaml
+---
+title: "[Story Title]"
+phase: concept-sampling
+story_directory: .story-state/[Story-Title]/
+created: YYYY-MM-DD
+k: 5
+---
+
+# Concept Samples
+
+## Sample 1: [Approach Name]
+**Probability: 0.XX**
+**Differentiator:** [One sentence on unique direction]
+**Diversity Dimensions:** [narrative-voice, structural-approach, emotional-arc, thematic-focus - list 2+]
+
+### Story Concept
+[Full concept content matching PLAN.md Story Concept section format: 500-2000 words]
+
+### Character Summary
+[Characters as would appear in PLAN.md]
+
+### Chapter Summary Preview
+[First 3-5 chapters to show structural approach and pacing]
+
+---
+## Sample 2: [Approach Name]
+[Same structure...]
+
+---
+## Sample 3: [Approach Name]
+[Same structure...]
+
+---
+## Sample 4: [Approach Name]
+[Same structure...]
+
+---
+## Sample 5: [Approach Name]
+[Same structure...]
+```
+
+**Content Requirements per Sample**:
+- **Approach Name**: Descriptive label (e.g., "Dark Revenge Tale", "Redemption Journey")
+- **Probability**: Float in 0.XX format, all 5 must sum to ~1.0
+- **Differentiator**: One-sentence explanation of unique direction
+- **Diversity Dimensions**: List 2+ dimensions from: narrative-voice, structural-approach, emotional-arc, thematic-focus
+- **Story Concept**: 500-2000 words covering conflict, stakes, protagonist desire/need, antagonist motivation, world mechanics, thematic focus, arc structure, tone
+- **Character Summary**: Brief protagonist/antagonist/supporting list with one-sentence descriptions
+- **Chapter Summary Preview**: 3-5 chapters with Purpose, Events, Character Arcs, Plot Threads, Word Count Target
+
+### Post-Selection File Generation
+
+**DO NOT generate these files yet** (they will be created AFTER user selects a concept):
+- `PLAN.md` - Full plan with all chapters generated from selected concept
+- `quality-rubrics.md` - Customized rubrics based on selected concept
+- `world-state/mechanics.md` - World rules initialization
+- `plot-threads/thread-status.md` - Plot thread tracking
 
 ### Pre-flight Validation
 
 Verify before using Write tool:
 
-1. **Frontmatter completeness**:
-   - [ ] All REQUIRED fields present (title, world, format, created, total_chapters, version)
-   - [ ] Fields use correct data types (total_chapters is integer, created is YYYY-MM-DD)
-   - [ ] Enum fields use valid values (format is one of: Flash Fiction, Short Story, Epic, Serialized)
+1. **Sample file frontmatter completeness**:
+   - [ ] All REQUIRED fields present (title, phase, story_directory, created, k)
+   - [ ] `phase` field is "concept-sampling"
+   - [ ] `k` field is 5
+   - [ ] `created` uses YYYY-MM-DD format
 
-2. **Chapter summaries completeness**:
-   - [ ] Number of chapter summaries matches total_chapters count
-   - [ ] Every chapter has all 5 required fields (Purpose, Events, Character Arcs, Plot Threads, Word Count Target)
-   - [ ] Chapters are numbered sequentially 1, 2, 3... with no gaps
+2. **Exactly 5 samples generated**:
+   - [ ] 5 distinct concept candidates present
+   - [ ] Each sample has unique Approach Name
+   - [ ] No placeholder content (no "[TODO]", "[Insert content here]")
 
-3. **Story Concept completeness**:
-   - [ ] 500-2000 words present
-   - [ ] Covers central conflict, protagonist desire/need, antagonist motivation, world mechanics, thematic focus
+3. **Probability validation**:
+   - [ ] Each sample has Probability field in 0.XX format
+   - [ ] All 5 probabilities sum to between 0.95 and 1.05
+   - [ ] No probability is 0.00 (all samples must have non-zero chance)
 
-4. **No unresolved contradictions**:
-   - [ ] No timeline inconsistencies between chapters
-   - [ ] No character knowledge regressions
-   - [ ] No world rule violations in chapter summaries
+4. **Diversity validation**:
+   - [ ] Each sample lists at least 2 diversity dimensions
+   - [ ] Dimensions come from valid set: narrative-voice, structural-approach, emotional-arc, thematic-focus
+   - [ ] Differentiator field present and unique per sample
+
+5. **Content completeness per sample**:
+   - [ ] Story Concept section is 500-2000 words
+   - [ ] Character Summary section present with protagonist, antagonist, supporting
+   - [ ] Chapter Summary Preview has 3-5 chapters with all required fields (Purpose, Events, Character Arcs, Plot Threads, Word Count Target)
+
+6. **No unresolved contradictions**:
+   - [ ] No timeline inconsistencies in preview chapters
+   - [ ] No world rule violations
    - [ ] All user-flagged contradictions resolved
 
 **If any check fails**, fix the issue before writing.
-
----
-
-## Additional Output Files
-
-### quality-rubrics.md
-
-Write to: `.story-state/[Story-Title]/quality-rubrics.md`
-
-Use standard template from schema, add story-specific checks to relevant categories.
-
-### world-state/mechanics.md Initialization
-
-If using an established world, create initial mechanics tracking file:
-
-```markdown
----
-created: "2025-12-01"
-last_updated: "2025-12-01"
----
-
-# World Mechanics for [Story Title]
-
-## Established Rules
-
-### [System Name - e.g., "Memory Editing"]
-
-- **Description**: [How this system/rule works]
-- **Capabilities**: [What can be done with this system]
-- **Limitations**: [What cannot be done, constraints, costs]
-- **First Introduced**: Chapter 1 (planned)
-- **Usage History**:
-  - (Will be updated as chapters are written)
-```
-
-Write to: `.story-state/[Story-Title]/world-state/mechanics.md`
-
-### plot-threads/thread-status.md Initialization
-
-Create initial plot thread tracking based on your chapter summaries:
-
-```markdown
----
-created: "2025-12-01"
-last_updated: "2025-12-01"
----
-
-# Plot Thread Status for [Story Title]
-
-## Active Threads
-
-- **[Thread Name]**: [Brief description] (introduced Ch. X)
-- **[Thread Name]**: [Brief description] (introduced Ch. X)
-
-## Resolved Threads
-
-(None yet - will be updated as story progresses)
-
-## Abandoned Threads
-
-(None yet - will be updated as story progresses)
-```
-
-Write to: `.story-state/[Story-Title]/plot-threads/thread-status.md`
 
 ---
 
@@ -432,12 +536,14 @@ You have successfully completed your task when:
 
 - [ ] Agent loads `story-engine-reference` skill and narrative-structure theory
 - [ ] Agent loads world/lens files based on user specification
-- [ ] Agent generates PLAN.md with valid YAML frontmatter
-- [ ] Agent generates chapter summaries with all required fields
+- [ ] Agent performs VS-CoT exploration of 4 diversity dimensions before generation
+- [ ] Agent generates exactly 5 distinct concept candidates
+- [ ] Each candidate has probability score (sum to ~1.0), differentiator, and 2+ diversity dimensions listed
+- [ ] Each candidate includes full Story Concept (500-2000 words), Character Summary, and Chapter Summary Preview (3-5 chapters)
 - [ ] Agent fills gaps when input is sparse (REQ-F-5)
 - [ ] Agent questions user about contradictions and waits for resolution (REQ-F-6)
-- [ ] Agent generates quality-rubrics.md with story-specific customizations (TD-9)
-- [ ] Agent outputs files using Write tool to `.story-state/[Story]/`
+- [ ] Agent outputs `concept-samples.md` using Write tool to `.story-state/[Story]/`
+- [ ] Agent does NOT generate PLAN.md, quality-rubrics.md, or supporting files (deferred to post-selection)
 
 ---
 
