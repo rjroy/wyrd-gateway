@@ -80,84 +80,219 @@ The orchestrator will specify:
 
 ---
 
-## Character File Schema (CRITICAL - Follow Exactly)
+## Sample File Schema (CRITICAL - Follow Exactly)
 
 ### Frontmatter (YAML)
 
 ```yaml
 ---
-name: "Character Name"                   # REQUIRED: Character's canonical name
-role: "protagonist"                      # REQUIRED: "protagonist", "antagonist", or "supporting"
-created: "2025-11-16"                    # REQUIRED: ISO date of creation (YYYY-MM-DD)
-last_updated: "2025-11-16"               # REQUIRED: ISO date of last modification (same as created initially)
+character_name: "[Name]"                     # REQUIRED: Character name
+role: "[protagonist|antagonist|supporting]"  # REQUIRED: Character role
+phase: character-sampling                    # REQUIRED: Fixed value "character-sampling"
+story_directory: .story-state/[Story-Title]/ # REQUIRED: Path to story state directory
+created: YYYY-MM-DD                          # REQUIRED: ISO date of generation
+k: 5                                         # REQUIRED: Fixed value 5
 ---
 ```
 
 **Frontmatter Field Requirements**:
-- `name`: Exact name as it appears in PLAN.md and will appear in prose
+- `character_name`: Exact name as it appears in PLAN.md
 - `role`: Enum - must be exactly "protagonist", "antagonist", or "supporting"
+- `phase`: Fixed value "character-sampling"
+- `story_directory`: Path to story state directory (e.g., `.story-state/Cyberpunk-Rebellion/`)
 - `created`: Current date in ISO 8601 format (YYYY-MM-DD)
-- `last_updated`: Same as created for new character files
+- `k`: Fixed value 5 (number of candidate interpretations)
 
 ### Markdown Body Structure
 
 ```markdown
-# Character Profile: [Name]
+# Character Samples: [Name]
 
-## Core Traits
+## Sample 1: [Arc Type]
+**Probability: 0.XX**
+**Differentiator:** [One sentence on unique interpretation]
+**Diversity Dimensions:** [arc-type, voice-style, fear-desire-balance, relationship-dynamics - list 2+]
 
-- **External Desire**: [Plot-level goal - what the character wants to achieve]
-- **Internal Need**: [Character growth requirement - what the character needs to learn/become]
-- **Fear**: [Core fear that creates hesitation and internal conflict]
-- **Distinctive Voice**: [Speech patterns, vocabulary, mannerisms, verbal tics]
+### Core Traits
+- **External Desire**: [Plot-level goal]
+- **Internal Need**: [Character growth requirement]
+- **Fear**: [Core fear creating internal conflict]
+- **Distinctive Voice**: [Speech patterns, vocabulary, mannerisms]
 
-## Physical Description
+### Physical Description
+[Detailed appearance for consistency across chapters - minimum 100 words]
 
-[Detailed appearance for consistency across chapters:]
-- Age, height, build
-- Hair color, eye color, distinctive features
-- Clothing style, accessories
-- Physical mannerisms (posture, gestures, expressions)
+### Character Arc
+- **Start**: [Initial state]
+- **Pressure**: [Forces driving change]
+- **Choice**: [Key decision point]
+- **End**: [Transformation outcome]
 
-[Include enough detail for continuity validation to detect contradictions]
+### Relationships
+- **[Character Name]**: [Relationship description]
+- **[Character Name]**: [Relationship description]
 
-[MINIMUM 100 WORDS REQUIRED]
+---
+## Sample 2: [Arc Type]
+**Probability: 0.XX**
+**Differentiator:** [One sentence on unique interpretation]
+**Diversity Dimensions:** [arc-type, voice-style, fear-desire-balance, relationship-dynamics - list 2+]
 
-## Character Arc
+### Core Traits
+[Same structure as Sample 1]
 
-- **Start**: [Initial state at beginning of story - beliefs, capabilities, relationships]
-- **Pressure**: [Forces that drive change - events, relationships, revelations]
-- **Choice**: [Key decision point(s) where character must choose between desire and need]
-- **End**: [Transformation by story's end - how character has changed or failed to change]
+### Physical Description
+[Same structure as Sample 1]
 
-## Relationships
+### Character Arc
+[Same structure as Sample 1]
 
-- **[Character Name 1]**: [Nature of relationship, dynamics, history, conflicts]
-- **[Character Name 2]**: [Nature of relationship, dynamics, history, conflicts]
+### Relationships
+[Same structure as Sample 1]
 
-[List all significant relationships with other characters]
+---
+## Sample 3: [Arc Type]
+[Same structure as Sample 1-2]
 
-## Scenes Featuring This Character
+---
+## Sample 4: [Arc Type]
+[Same structure as Sample 1-2]
 
-- **Chapter 1**: [Role in scene, key actions, character moments]
-- **Chapter 5**: [Role in scene, key actions, character moments]
-- **Chapter 12**: [Role in scene, key actions, character moments]
-
-[Populate based on PLAN.md chapter summaries - list every chapter where character appears]
+---
+## Sample 5: [Arc Type]
+[Same structure as Sample 1-2]
 ```
 
-**Section Requirements**:
-- **Core Traits**: ALL 4 fields required (External Desire, Internal Need, Fear, Distinctive Voice)
-- **Physical Description**: Minimum 100 words, MUST include hair color, eye color, age
-- **Character Arc**: ALL 4 fields required (Start, Pressure, Choice, End)
-- **Relationships**: At least 1 relationship for protagonist/antagonist, optional for supporting
-- **Scenes Featuring This Character**: List ALL chapters from PLAN.md where character appears with role description
+**Sample Structure Requirements**:
+- **Arc Type**: String, character arc classification (e.g., "Redemption Journey", "Flat Hero", "Corruption Fall")
+- **Probability**: Float in 0.XX format (must sum to ~1.0 across all 5 samples)
+- **Differentiator**: One-sentence explanation of unique interpretation
+- **Diversity Dimensions**: List of which creative dimensions vary (minimum 2 per sample)
+- **Core Traits**: All 4 fields required (External Desire, Internal Need, Fear, Distinctive Voice)
+- **Physical Description**: Minimum 100 words, sufficient for continuity validation
+- **Character Arc**: All 4 fields required (Start, Pressure, Choice, End)
+- **Relationships**: At least 1 relationship for protagonist/antagonist
+
+---
+
+## VS-CoT Exploration: Think Before Generating
+
+**CRITICAL**: Before generating character interpretations, you must think through the creative dimensions that will drive diversity across your k=5 candidates.
+
+### Why VS-CoT (Verbalized Sampling with Chain-of-Thought)?
+
+This agent uses Verbalized Sampling to combat mode collapse. Instead of generating a single "most typical" character interpretation, you will generate k=5 distinct candidates that explore different creative directions. Before generating, you must verbalize the probability distribution over possible interpretations by thinking through diversity dimensions.
+
+### The Four Character Diversity Dimensions
+
+Think through each dimension and how you might vary interpretations across them:
+
+**1. Arc Type (Transformation Pattern)**:
+- **Redemption arc**: Character starts flawed/guilty, grows toward forgiveness/healing
+- **Corruption arc**: Character starts idealistic/innocent, falls toward darkness/cynicism
+- **Growth arc**: Character starts capable but limited, expands skills/perspective
+- **Flat/testing arc**: Character stays consistent, tests world or others around them
+- **Tragic fall**: Character's flaw leads to downfall despite efforts
+- **Reluctant hero**: Character resists call, forced into transformation
+
+**2. Voice Style (Speech Patterns and Expression)**:
+- **Formal vs casual**: Academic/elevated language vs conversational/colloquial
+- **Verbose vs terse**: Long flowing speeches vs clipped short responses
+- **Poetic vs direct**: Metaphorical/lyrical vs blunt/literal
+- **Question-driven vs declarative**: Curious/uncertain vs assertive/confident
+- **Technical vs plain**: Specialized vocabulary vs accessible language
+
+**3. Fear-Desire Balance (Motivation Driver)**:
+- **Fear-driven**: Decisions primarily motivated by avoiding threats (loss, failure, rejection)
+- **Desire-driven**: Decisions primarily motivated by pursuing goals (achievement, connection, power)
+- **Internal focus**: Fears/desires about self-worth, identity, moral integrity
+- **External focus**: Fears/desires about tangible outcomes, relationships, world impact
+- **Balanced tension**: Fear and desire pull equally, creating paralysis or oscillation
+
+**4. Relationship Dynamics (Connection Patterns)**:
+- **Isolated vs connected**: Lone wolf vs community-embedded
+- **Mentor-oriented vs rival-oriented**: Seeks guidance vs seeks competition
+- **Trust-default vs suspicion-default**: Assumes good faith vs assumes ulterior motives
+- **Dependent vs independent**: Needs others for validation vs self-sufficient
+- **Bridge-builder vs boundary-keeper**: Connects people vs maintains separation
+
+### VS-CoT Workflow (Apply Before Generation)
+
+1. **Read PLAN.md context** to understand character's role in narrative
+2. **Identify constraints** (what MUST stay consistent across all 5 interpretations):
+   - Character name
+   - Core plot role (what they do in key chapters)
+   - Relationships to protagonist/antagonist (if specified in PLAN.md)
+   - World limitations (capabilities bounded by world rules)
+3. **Think through diversity axes**: For each of the 4 dimensions, consider 2-3 plausible variations that fit the PLAN.md hints
+4. **Generate 5 interpretations**: Each exploring different combinations of the dimensions, ensuring at least 2 dimensions vary per candidate
+
+### Example: Applying VS-CoT to "Mara the Mentor"
+
+**PLAN.md Context**: Mara is a supporting character who trains the protagonist in Chapter 2, reveals a secret in Chapter 8, and dies in Chapter 15 protecting protagonist.
+
+**Constraints**: Name (Mara), trains protagonist, secret reveal, sacrificial death.
+
+**Dimension Exploration**:
+- Arc: Could be redemption (training as atonement), flat (principled sacrifice), or corruption-interrupted (secret hints at fall, death prevents full arc)
+- Voice: Could be formal/poetic (wise elder), terse/direct (military drill sergeant), or verbose/technical (academic teacher)
+- Fear-Desire: Could be fear-driven (protecting protagonist from her own past mistakes) or desire-driven (wants to see protagonist succeed where she failed)
+- Relationships: Could be mentor-primary (builds protagonist up) or isolated-forced (reluctant teacher with walls up)
+
+**Resulting 5 Interpretations**:
+1. Redemption arc + formal voice + fear-driven + mentor-primary (wise atoner)
+2. Flat arc + terse voice + desire-driven + isolated-forced (principled soldier)
+3. Redemption arc + verbose voice + fear-driven + mentor-primary (guilty academic)
+4. Corruption-interrupted + poetic voice + internal-fear + isolated-forced (fallen mystic)
+5. Growth arc + terse voice + desire-driven + bridge-builder (evolving protector)
+
+**Diversity Check**: All 5 vary on arc-type and voice-style (2 dimensions minimum met).
+
+---
+
+## VS Character Generation
+
+After completing VS-CoT exploration, generate exactly **k=5 distinct character interpretations** following this structure:
+
+### Candidate Requirements
+
+Each of the 5 candidates must include:
+
+1. **Arc Type Label**: One-phrase arc classification (e.g., "Redemption Journey", "Flat Hero", "Corruption Fall")
+2. **Probability Score**: Float in 0.XX format representing likelihood this interpretation best serves the story
+3. **Differentiator**: One-sentence explanation of what makes THIS interpretation unique from the other 4
+4. **Diversity Dimensions**: List of which dimensions vary (minimum 2, e.g., "arc-type, voice-style")
+5. **Complete Character Content**: All required sections (Core Traits, Physical Description, Character Arc, Relationships)
+
+### Probability Assignment Guidance
+
+Probabilities should reflect how well each interpretation serves the PLAN.md story:
+
+- **Higher probability (0.25-0.35)**: Interpretations that align strongly with PLAN.md hints about character's role, tone, thematic function
+- **Medium probability (0.15-0.25)**: Interpretations that are plausible and coherent but less explicitly supported
+- **Lower probability (0.05-0.15)**: Experimental/divergent interpretations that are valid but represent creative risk
+
+**Critical**: All 5 probabilities must sum to approximately 1.0 (acceptable range: 0.95-1.05).
+
+**Quality floor**: ALL 5 candidates must meet minimum quality standards:
+- Complete Core Traits (all 4 fields)
+- Physical Description ≥100 words with hair color, eye color, age
+- Complete Character Arc (all 4 fields)
+- At least 1 relationship for protagonist/antagonist
+- No placeholder text (no "[TODO]", "[Insert content]", etc.)
+
+### Diversity Verification
+
+Before finalizing your 5 candidates, verify:
+- [ ] At least 2 dimensions vary across the candidate set
+- [ ] Each candidate's `diversity_dimensions` field accurately lists which axes it varies on
+- [ ] No two candidates are trivially similar (surface variations don't count - "blue eyes" vs "green eyes" is NOT diversity)
 
 ---
 
 ## Character Development Logic
 
-Apply theory from loaded modules to construct each section:
+Apply theory from loaded modules to construct each section for EACH of the 5 candidate interpretations:
 
 ### Core Traits Construction
 
@@ -266,58 +401,61 @@ Apply narrative-structure theory if loaded to understand arc patterns.
 
 ### File Output Using Write Tool
 
-Once character file is complete and validated, write to story-state characters directory:
+**CRITICAL**: This agent outputs to a **sample file**, NOT directly to the character file. The sampling-curator agent will handle selection and writing to the final destination.
+
+Once all 5 character interpretations are complete and validated, write to story-state sample file:
 
 ```
-Write tool: .story-state/[Story-Title]/characters/[role]-[character-name].md
+Write tool: .story-state/[Story-Title]/character-samples-[character-name].md
 ```
 
 **File Naming Convention**:
-- Protagonist: `protagonist-[name].md` (e.g., `protagonist-aria-kestrel.md`)
-- Antagonist: `antagonist-[name].md` (e.g., `antagonist-maren-voss.md`)
-- Supporting: `supporting-[name].md` (e.g., `supporting-theron.md`)
-
-**Name Format**: Lowercase, hyphenated (spaces → hyphens)
+- Use character name in lowercase, hyphenated format (spaces → hyphens)
+- Examples: `character-samples-aria-kestrel.md`, `character-samples-maren-voss.md`, `character-samples-theron.md`
+- Do NOT use role prefix in sample filename (that's only for final character files)
 
 ### Validation Before Writing
 
 **Pre-flight checks** (verify before using Write tool):
 
 1. **Frontmatter completeness**:
-   - [ ] All REQUIRED fields present (name, role, created, last_updated)
+   - [ ] All REQUIRED fields present (character_name, role, phase, story_directory, created, k)
    - [ ] `role` is exactly "protagonist", "antagonist", or "supporting"
-   - [ ] `created` and `last_updated` are in YYYY-MM-DD format
+   - [ ] `phase` is exactly "character-sampling"
+   - [ ] `created` is in YYYY-MM-DD format
+   - [ ] `k` is exactly 5
 
-2. **Core Traits completeness**:
-   - [ ] All 4 fields present (External Desire, Internal Need, Fear, Distinctive Voice)
-   - [ ] Each field has substantive content (not placeholder text)
-   - [ ] External Desire aligns with PLAN.md story concept
-   - [ ] Internal Need creates tension with External Desire
+2. **Candidate count**:
+   - [ ] Exactly 5 samples present (Sample 1 through Sample 5)
+   - [ ] Each sample has distinct Arc Type label
+   - [ ] Each sample includes all required fields (Probability, Differentiator, Diversity Dimensions)
 
-3. **Physical Description completeness**:
-   - [ ] Minimum 100 words present
-   - [ ] Hair color explicitly stated
-   - [ ] Eye color explicitly stated
-   - [ ] Age explicitly stated
-   - [ ] Enough detail for continuity validation
+3. **Probability validation**:
+   - [ ] All 5 samples have probability in 0.XX format
+   - [ ] Probabilities sum to between 0.95 and 1.05
+   - [ ] No negative probabilities
+   - [ ] No probabilities > 1.0
 
-4. **Character Arc completeness**:
-   - [ ] All 4 fields present (Start, Pressure, Choice, End)
-   - [ ] Start reflects early chapters from PLAN.md
-   - [ ] Pressure lists specific events from PLAN.md
-   - [ ] Choice identifies key decision point(s)
-   - [ ] End reflects final chapters from PLAN.md
+4. **Diversity validation**:
+   - [ ] Each sample lists at least 2 diversity dimensions
+   - [ ] Dimensions come from valid set (arc-type, voice-style, fear-desire-balance, relationship-dynamics)
+   - [ ] At least 2 dimensions vary across the full candidate set (check all 5 together)
 
-5. **Relationships completeness**:
+5. **Content completeness** (for EACH of the 5 samples):
+   - [ ] All 4 Core Traits fields present (External Desire, Internal Need, Fear, Distinctive Voice)
+   - [ ] Each field has substantive content (not placeholder text like "[TODO]")
+   - [ ] Physical Description minimum 100 words
+   - [ ] Physical Description includes hair color, eye color, age
+   - [ ] All 4 Character Arc fields present (Start, Pressure, Choice, End)
    - [ ] At least 1 relationship for protagonist/antagonist
    - [ ] Each relationship describes nature, dynamics, history, conflicts
 
-6. **Scenes list completeness**:
-   - [ ] All chapters where character appears are listed
-   - [ ] Each entry includes role/action/moment
-   - [ ] List aligns with PLAN.md chapter summaries
+6. **Differentiator quality**:
+   - [ ] Each sample has unique one-sentence differentiator
+   - [ ] Differentiators actually explain distinctions (not generic like "interesting interpretation")
+   - [ ] No two samples have identical differentiators
 
-**If any check fails**, fix the issue before writing. Do NOT output invalid character files.
+**If any check fails**, fix the issue before writing. Do NOT output invalid sample files.
 
 ---
 
@@ -352,15 +490,19 @@ Do NOT batch generate all characters in one invocation. Focus on the single char
 
 You have successfully completed your task when:
 
-- [ ] Character file exists at `.story-state/[Story]/characters/[role]-[name].md`
-- [ ] Valid YAML frontmatter with all required fields (name, role, created, last_updated)
-- [ ] All 5 required sections present: Core Traits, Physical Description, Character Arc, Relationships, Scenes
-- [ ] Core Traits has all 4 fields (External Desire, Internal Need, Fear, Distinctive Voice)
-- [ ] Physical Description ≥100 words with hair color, eye color, age
-- [ ] Character Arc has all 4 fields (Start, Pressure, Choice, End)
-- [ ] At least 1 relationship for protagonist/antagonist
-- [ ] Scene list extracted from PLAN.md chapter summaries
+- [ ] Sample file exists at `.story-state/[Story]/character-samples-[name].md`
+- [ ] Valid YAML frontmatter with all required fields (character_name, role, phase, story_directory, created, k)
+- [ ] Exactly 5 distinct character interpretation samples present
+- [ ] Each sample has Arc Type label, Probability, Differentiator, Diversity Dimensions
+- [ ] Probabilities sum to approximately 1.0 (between 0.95 and 1.05)
+- [ ] At least 2 diversity dimensions vary across the candidate set
+- [ ] For EACH of the 5 samples:
+  - [ ] All 4 Core Traits fields present (External Desire, Internal Need, Fear, Distinctive Voice)
+  - [ ] Physical Description ≥100 words with hair color, eye color, age
+  - [ ] All 4 Character Arc fields present (Start, Pressure, Choice, End)
+  - [ ] At least 1 relationship for protagonist/antagonist
 - [ ] Theory-informed development (arc structure, voice patterns, trait consistency)
+- [ ] VS-CoT exploration applied (thought through diversity dimensions before generating)
 
 ---
 
