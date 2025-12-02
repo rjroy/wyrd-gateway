@@ -116,6 +116,7 @@ Using the selected prompt and model:
 1. Call `mcp__wyrd-gen__generate_image` with:
    - The selected prompt from samples file
    - Appropriate model
+   - **Aspect ratio: Portrait (9:16 or 2:3)** - Suno displays cover art in phone-oriented portrait format, not square
    - Output filename: `cover-[song-slug]-[YYYYMMDD].png`
 
 2. Monitor for text artifacts—if text appears in the image:
@@ -158,7 +159,9 @@ Would you like any adjustments, or shall I generate with a different approach?
 
 ## Critical Rules
 
-- **ALWAYS use /get-image-prompt first** - Never create prompts manually
+- **ALWAYS load the music-engine-reference skill first** - Required to access theme art styles
+- **ALWAYS use /get-image-prompt** - Never create prompts manually
+- **ALWAYS use portrait aspect ratio (9:16 or 2:3)** - Suno displays cover art in phone format, not square
 - **ALWAYS check available models** before generating
 - **ALWAYS cleanup samples file** after successful generation
 - **Auto-recommend** the top probability sample unless probabilities are close
