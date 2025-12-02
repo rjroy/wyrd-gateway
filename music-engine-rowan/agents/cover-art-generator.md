@@ -113,11 +113,20 @@ Document your model choice briefly in the output.
 
 Using the selected prompt and model:
 
-1. Call `mcp__wyrd-gen__generate_image` with:
-   - The selected prompt from samples file
-   - Appropriate model
-   - **Aspect ratio: Portrait (9:16 or 2:3)** - Suno displays cover art in phone-oriented portrait format, not square
-   - Output filename: `cover-[song-slug]-[YYYYMMDD].png`
+1. Call `mcp__wyrd-gen-mcp_wyrd-gen__generate_image_replicate` with:
+   - `prompt`: The selected prompt from samples file
+   - `model`: The chosen model (e.g., "black-forest-labs/flux-2-pro")
+   - `output_file_name`: `cover-[song-slug]-[YYYYMMDD].png`
+   - `parameters`: **MUST include `{"aspect_ratio": "9:16"}`** - Suno displays cover art in portrait format, NOT square. The default is 1:1 which is WRONG for Suno.
+
+   Example call:
+   ```
+   mcp__wyrd-gen-mcp_wyrd-gen__generate_image_replicate
+     prompt: "..."
+     model: "black-forest-labs/flux-2-pro"
+     output_file_name: "cover-song-name-20241201.png"
+     parameters: {"aspect_ratio": "9:16", "output_format": "png"}
+   ```
 
 2. Monitor for text artifacts—if text appears in the image:
    - Note the issue
@@ -161,7 +170,7 @@ Would you like any adjustments, or shall I generate with a different approach?
 
 - **ALWAYS load the music-engine-reference skill first** - Required to access theme art styles
 - **ALWAYS use /get-image-prompt** - Never create prompts manually
-- **ALWAYS use portrait aspect ratio (9:16 or 2:3)** - Suno displays cover art in phone format, not square
+- **ALWAYS pass `parameters: {"aspect_ratio": "9:16"}` to the image generator** - Default is square (1:1) which is WRONG. Suno requires portrait format.
 - **ALWAYS check available models** before generating
 - **ALWAYS cleanup samples file** after successful generation
 - **Auto-recommend** the top probability sample unless probabilities are close
