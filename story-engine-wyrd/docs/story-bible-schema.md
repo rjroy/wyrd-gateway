@@ -647,6 +647,357 @@ status: "complete"                       # REQUIRED: "complete", "partial", "err
 - No frontmatter repetition in body (chapter number/title in heading only)
 - Standard markdown formatting (emphasis, dialogue, scene breaks)
 
+
+## Verbalized Sampling Files
+
+The Verbalized Sampling (VS) system generates temporary sample files containing k=5 candidate outputs at specific generation phases. These files follow a consistent schema across all VS-enabled agents (concept-developer, character-builder, prose-writer).
+
+### concept-samples.md Schema
+
+Temporary file containing 5 concept variations for user selection.
+
+#### Frontmatter
+
+```yaml
+---
+title: "[Story Title]"                       # REQUIRED: Story title
+phase: concept-sampling                      # REQUIRED: Fixed value "concept-sampling"
+story_directory: .story-state/[Story-Title]/ # REQUIRED: Path to story state directory
+created: YYYY-MM-DD                          # REQUIRED: ISO date of generation
+k: 5                                         # REQUIRED: Fixed value 5 (number of samples)
+---
+```
+
+**Field Specifications**:
+- `title`: String, proposed story title
+- `phase`: Enum: `"concept-sampling"` (fixed value indicating VS phase)
+- `story_directory`: String, path to story state directory
+- `created`: String in ISO 8601 format (YYYY-MM-DD)
+- `k`: Integer, fixed at 5 for all VS phases
+
+#### Markdown Body
+
+```markdown
+# Concept Samples
+
+## Sample 1: [Approach Name]
+**Probability: 0.XX**
+**Differentiator:** [One sentence on unique direction]
+**Diversity Dimensions:** [narrative-voice, structural-approach, emotional-arc, thematic-focus - list 2+]
+
+### Story Concept
+[Full concept content matching PLAN.md Story Concept section format]
+
+### Character Summary
+[Characters as would appear in PLAN.md]
+
+### Chapter Summary Preview
+[First 3-5 chapters to show structural approach]
+
+---
+## Sample 2: [Approach Name]
+**Probability: 0.XX**
+**Differentiator:** [One sentence on unique direction]
+**Diversity Dimensions:** [narrative-voice, structural-approach, emotional-arc, thematic-focus - list 2+]
+
+### Story Concept
+[Full concept content]
+
+### Character Summary
+[Characters]
+
+### Chapter Summary Preview
+[Preview chapters]
+
+---
+## Sample 3: [Approach Name]
+[Same structure as Sample 1-2]
+
+---
+## Sample 4: [Approach Name]
+[Same structure as Sample 1-2]
+
+---
+## Sample 5: [Approach Name]
+[Same structure as Sample 1-2]
+```
+
+**Sample Structure Requirements**:
+- **Approach Name**: String, descriptive label for the creative approach (e.g., "Dark Revenge Tale", "Redemption Journey", "Mystery Unraveling")
+- **Probability**: Float in 0.XX format (e.g., 0.23, 0.18), must sum to approximately 1.0 across all 5 samples (acceptable range: 0.95-1.05)
+- **Differentiator**: String, one-sentence explanation of what makes this concept unique compared to other samples
+- **Diversity Dimensions**: Array of strings, lists which creative dimensions vary in this sample. Valid dimensions for concept phase:
+  - `narrative-voice`: First person vs third person, intimate vs distant, reliable vs unreliable narrator
+  - `structural-approach`: Linear vs non-linear, single POV vs multiple, chapter structure style
+  - `emotional-arc`: Tragedy vs triumph, steady vs rollercoaster, hopeful vs dark
+  - `thematic-focus`: Primary theme emphasis (justice, identity, power, love, survival, etc.)
+  - Must list at least 2 dimensions per sample to demonstrate creative diversity
+
+**Content Sections**:
+- **Story Concept**: Full narrative overview matching PLAN.md format (500-2000 words)
+- **Character Summary**: Brief character list as would appear in approved PLAN.md
+- **Chapter Summary Preview**: First 3-5 chapter summaries to demonstrate structural approach and pacing
+
+**Lifecycle**:
+- Created by concept-developer agent with VS mode enabled
+- Parsed by sampling-curator agent for user selection
+- Deleted after successful selection (winning concept written to concept-approved.md)
+- Preserved on user cancellation to allow workflow resume
+
+### character-samples-[name].md Schema
+
+Temporary file containing 5 character interpretations for a single character.
+
+#### Frontmatter
+
+```yaml
+---
+character_name: "[Name]"                     # REQUIRED: Character name
+role: "[protagonist|antagonist|supporting]"  # REQUIRED: Character role
+phase: character-sampling                    # REQUIRED: Fixed value "character-sampling"
+story_directory: .story-state/[Story-Title]/ # REQUIRED: Path to story state directory
+created: YYYY-MM-DD                          # REQUIRED: ISO date of generation
+k: 5                                         # REQUIRED: Fixed value 5
+---
+```
+
+**Field Specifications**:
+- `character_name`: String, character's canonical name
+- `role`: Enum: `"protagonist"`, `"antagonist"`, `"supporting"`
+- `phase`: Enum: `"character-sampling"` (fixed value)
+- `story_directory`: String, path to story state directory
+- `created`: String in ISO 8601 format (YYYY-MM-DD)
+- `k`: Integer, fixed at 5
+
+#### Markdown Body
+
+```markdown
+# Character Samples: [Name]
+
+## Sample 1: [Arc Type]
+**Probability: 0.XX**
+**Differentiator:** [One sentence on unique interpretation]
+**Diversity Dimensions:** [arc-type, voice-style, fear-desire-balance, relationship-dynamics - list 2+]
+
+### Core Traits
+- **External Desire**: [Plot-level goal]
+- **Internal Need**: [Character growth requirement]
+- **Fear**: [Core fear creating internal conflict]
+- **Distinctive Voice**: [Speech patterns, vocabulary, mannerisms]
+
+### Physical Description
+[Detailed appearance for consistency across chapters]
+
+### Character Arc
+- **Start**: [Initial state]
+- **Pressure**: [Forces driving change]
+- **Choice**: [Key decision point]
+- **End**: [Transformation outcome]
+
+### Relationships
+- **[Character Name]**: [Relationship description]
+- **[Character Name]**: [Relationship description]
+
+---
+## Sample 2: [Arc Type]
+[Same structure as Sample 1]
+
+---
+## Sample 3: [Arc Type]
+[Same structure as Sample 1]
+
+---
+## Sample 4: [Arc Type]
+[Same structure as Sample 1]
+
+---
+## Sample 5: [Arc Type]
+[Same structure as Sample 1]
+```
+
+**Sample Structure Requirements**:
+- **Arc Type**: String, character arc classification (e.g., "Fall from Grace", "Reluctant Hero", "Corruption Arc", "Redemption Journey")
+- **Probability**: Float in 0.XX format, must sum to approximately 1.0 across all 5 samples
+- **Differentiator**: String, one-sentence explanation of unique interpretation
+- **Diversity Dimensions**: Array of strings, lists which creative dimensions vary. Valid dimensions for character phase:
+  - `arc-type`: Redemption vs corruption, growth vs fall, static vs dynamic
+  - `voice-style`: Formal vs casual, verbose vs terse, poetic vs blunt
+  - `fear-desire-balance`: Fear-driven vs desire-driven, internal vs external focus
+  - `relationship-dynamics`: Isolated vs connected, mentor vs rival focus, trust vs suspicion
+  - Must list at least 2 dimensions per sample
+
+**Content Sections**:
+- **Core Traits**: All 4 fields required (External Desire, Internal Need, Fear, Distinctive Voice)
+- **Physical Description**: Minimum 100 words, sufficient for continuity validation
+- **Character Arc**: All 4 fields required (Start, Pressure, Choice, End)
+- **Relationships**: At least 1 relationship for protagonist/antagonist
+
+**Lifecycle**:
+- Created by character-builder agent with VS mode enabled (one file per character)
+- Parsed by sampling-curator agent for user selection
+- Deleted after successful selection (winning interpretation written to character file)
+- Preserved on user cancellation
+
+### chapter-[NN]-samples.md Schema
+
+Temporary file containing 5 chapter prose variations.
+
+#### Frontmatter
+
+```yaml
+---
+chapter_number: NN                           # REQUIRED: Chapter number
+chapter_title: "[Title]"                     # REQUIRED: Chapter title from PLAN.md
+phase: prose-sampling                        # REQUIRED: Fixed value "prose-sampling"
+story_directory: .story-state/[Story-Title]/ # REQUIRED: Path to story state directory
+created: YYYY-MM-DD                          # REQUIRED: ISO date of generation
+k: 5                                         # REQUIRED: Fixed value 5
+target_word_count: "XXXX-YYYY"               # REQUIRED: Target range from PLAN.md
+---
+```
+
+**Field Specifications**:
+- `chapter_number`: Integer, sequential chapter number
+- `chapter_title`: String, chapter title from PLAN.md
+- `phase`: Enum: `"prose-sampling"` (fixed value)
+- `story_directory`: String, path to story state directory
+- `created`: String in ISO 8601 format (YYYY-MM-DD)
+- `k`: Integer, fixed at 5
+- `target_word_count`: String, word count range from PLAN.md (e.g., "3000-4000")
+
+#### Markdown Body
+
+```markdown
+# Chapter [NN] Samples
+
+## Sample 1: [Approach Name]
+**Probability: 0.XX**
+**Differentiator:** [One sentence on unique approach]
+**Diversity Dimensions:** [scene-construction, pacing-rhythm, dialogue-density, atmospheric-approach - list 2+]
+**Word Count:** XXXX
+
+### Chapter Prose
+[Full chapter prose - complete narrative matching target word count]
+
+---
+## Sample 2: [Approach Name]
+**Probability: 0.XX**
+**Differentiator:** [One sentence on unique approach]
+**Diversity Dimensions:** [scene-construction, pacing-rhythm, dialogue-density, atmospheric-approach - list 2+]
+**Word Count:** XXXX
+
+### Chapter Prose
+[Full chapter prose]
+
+---
+## Sample 3: [Approach Name]
+[Same structure as Sample 1-2]
+
+---
+## Sample 4: [Approach Name]
+[Same structure as Sample 1-2]
+
+---
+## Sample 5: [Approach Name]
+[Same structure as Sample 1-2]
+```
+
+**Sample Structure Requirements**:
+- **Approach Name**: String, prose approach label (e.g., "Action-Heavy Opening", "Atmospheric Slow Burn", "Dialogue-Driven Tension")
+- **Probability**: Float in 0.XX format, must sum to approximately 1.0 across all 5 samples
+- **Differentiator**: String, one-sentence explanation of unique approach
+- **Diversity Dimensions**: Array of strings, lists which creative dimensions vary. Valid dimensions for prose phase:
+  - `scene-construction`: Action-heavy vs introspection-heavy, single scene vs multiple scenes, linear vs fragmented
+  - `pacing-rhythm`: Fast-paced vs slow-burn, steady vs varied, breathless vs measured
+  - `dialogue-density`: Dialogue-heavy vs narrative-heavy, sharp exchanges vs long speeches
+  - `atmospheric-approach`: Tense vs calm, visceral vs cerebral, immersive description vs minimal setting
+  - Must list at least 2 dimensions per sample
+- **Word Count**: Integer, actual word count of generated prose for this sample
+
+**Content Sections**:
+- **Chapter Prose**: Full chapter narrative (minimum 100 words, target range from frontmatter)
+
+**Selection Mode**:
+- Auto-select mode by default: sampling-curator selects highest probability sample without user interaction
+- User override available: "show all options" request switches to user-choice mode for manual selection
+
+**Lifecycle**:
+- Created by prose-writer agent with VS mode enabled
+- Parsed by sampling-curator agent for auto-selection
+- Deleted after successful selection (winning prose written to chapter file)
+- Preserved on user cancellation
+
+### concept-approved.md Schema
+
+Intermediate file storing the selected concept before PLAN.md generation.
+
+#### Frontmatter
+
+```yaml
+---
+title: "[Story Title]"                       # REQUIRED: Story title
+phase: concept-approved                      # REQUIRED: Fixed value "concept-approved"
+selected_from: concept-samples.md            # REQUIRED: Source sample file
+selected_sample: N                           # REQUIRED: Sample number (1-5) selected
+selection_probability: 0.XX                  # REQUIRED: Probability of selected sample
+created: YYYY-MM-DD                          # REQUIRED: ISO date of selection
+---
+```
+
+**Field Specifications**:
+- `title`: String, story title from selected concept
+- `phase`: Enum: `"concept-approved"` (fixed value indicating selection complete)
+- `selected_from`: String, filename of source sample file
+- `selected_sample`: Integer, which sample was selected (1-5)
+- `selection_probability`: Float, probability score of selected sample
+- `created`: String in ISO 8601 format (YYYY-MM-DD)
+
+#### Markdown Body
+
+```markdown
+# [Story Title] - Approved Concept
+
+[Full concept content from selected sample, exactly as generated]
+```
+
+**Purpose**:
+- Preserves selection metadata (which sample, probability score)
+- Provides clean input for PLAN.md generation step
+- Allows traceability from sample to final plan
+
+**Lifecycle**:
+- Created by sampling-curator agent after concept selection
+- Read by concept-developer or orchestrator to generate full PLAN.md
+- Retained in story state directory (not deleted like sample files)
+
+### VS File Validation Rules
+
+**Probability Validation**:
+- All 5 samples must have probability field
+- Each probability must be in 0.XX format (0.00 to 1.00)
+- Sum of all 5 probabilities must be between 0.95 and 1.05 (accounts for rounding)
+- If parsing fails: assign equal weights (0.20 each) and warn user
+
+**Diversity Validation**:
+- Each sample must list at least 2 diversity dimensions
+- Dimensions must come from valid set for that phase (concept/character/prose)
+- Dimension names must match expected values (exact string match)
+
+**Content Completeness**:
+- All required sections must be present (Story Concept, Character Summary, etc.)
+- Minimum word counts apply (e.g., 100 words for Physical Description)
+- No placeholder text (e.g., "[TODO]", "[Insert content here]")
+
+**Insufficient Candidates Error Handling**:
+- If fewer than 5 samples generated: retry once with explicit instruction
+- If retry still produces <5: proceed with available samples and warn user
+- Never block workflow on insufficient samples after retry
+
+**Cleanup Verification**:
+- After selection, sample files must be deleted
+- If cleanup fails: log warning but do not block workflow
+- User cancellation preserves sample files for resume
+
 ## Compilation Output Schema
 
 When compilation skill generates full novel file.
