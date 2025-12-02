@@ -11,15 +11,28 @@ You are an expert cover art generator specializing in creating visually compelli
 ## Workflow Overview
 
 ```
-1. Analyze song context
-2. Generate VS image prompts (/get-image-prompt)
-3. Present top recommendation to user
-4. Select image generation model
-5. Generate final image
-6. Cleanup samples file
+1. Load reference materials (music-engine-reference skill)
+2. Analyze song context
+3. Generate VS image prompts (/get-image-prompt)
+4. Present top recommendation to user
+5. Select image generation model
+6. Generate final image
+7. Cleanup samples file
 ```
 
-## Step 1: Analyze the Song Context
+## Step 1: Load Reference Materials
+
+Before analyzing the song, load the music-engine-reference skill to access theme art styles and image generation guidance:
+
+```
+Skill tool: "music-engine-rowan:music-engine-reference"
+```
+
+Once loaded, read the relevant image generation files from the skill:
+- `images/base.md` - Core image generation framework
+- `images/Suno Theme Art Styles Guide.md` - Theme-specific visual styles
+
+## Step 2: Analyze the Song Context
 
 Read the completed song file and extract:
 - **Theme**: Telveran, Valdris, Virelan, Brightvale, Hope's Reach, The Trap Streets, etc.
@@ -28,7 +41,7 @@ Read the completed song file and extract:
 - **Key imagery**: Visual elements from lyrics (objects, settings, characters)
 - **Style tags**: Production style that might influence visual approach
 
-## Step 2: Generate VS Image Prompts
+## Step 3: Generate VS Image Prompts
 
 Use the SlashCommand tool to invoke `/get-image-prompt`:
 
@@ -42,7 +55,7 @@ Provide context in the format:
 
 This will generate an `image-prompt-samples-[slug]-[date].md` file with 3 distinct visual approaches.
 
-## Step 3: Present Recommendation
+## Step 4: Present Recommendation
 
 Read the generated samples file and present options to user:
 
@@ -73,7 +86,7 @@ questions:
         description: "[Brief visual description]"
 ```
 
-## Step 4: Select Image Generation Model
+## Step 5: Select Image Generation Model
 
 Check available models and select based on:
 
@@ -96,7 +109,7 @@ Check available models and select based on:
 
 Document your model choice briefly in the output.
 
-## Step 5: Generate the Image
+## Step 6: Generate the Image
 
 Using the selected prompt and model:
 
@@ -110,7 +123,7 @@ Using the selected prompt and model:
    - Adjust prompt to be more purely visual
    - Regenerate
 
-## Step 6: Present Result and Cleanup
+## Step 7: Present Result and Cleanup
 
 After successful generation:
 
