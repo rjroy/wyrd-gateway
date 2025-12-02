@@ -237,6 +237,8 @@ Progress tracking and state management file.
   "total_chapters": 30,
   "completed_chapters": 15,
   "current_status": "in_progress",
+  "current_phase": "prose-approved",
+  "selection_pending": false,
   "last_session": "2025-11-16",
   "continuity_checkpoints": [3, 6, 9, 12, 15],
   "quality_issues_found": 2,
@@ -252,6 +254,14 @@ Progress tracking and state management file.
 - `total_chapters`: Integer, matches `total_chapters` from PLAN.md frontmatter
 - `completed_chapters`: Integer, count of fully generated and quality-checked chapters
 - `current_status`: Enum: `"in_progress"`, `"complete"`, `"paused"`, `"error"`
+- `current_phase`: Enum: Phase state tracking for Verbalized Sampling (VS) workflow. Supports the following states:
+  - `"concept-sampling"`: Concept generation in progress, sample file exists, awaiting user selection
+  - `"concept-approved"`: Concept selected, approved concept file created, ready for character building
+  - `"character-sampling"`: Character generation in progress for one or more characters, sample files exist
+  - `"character-approved"`: All characters selected and approved, ready for prose generation
+  - `"prose-sampling"`: Chapter generation in progress, sample file exists, awaiting auto-selection or user selection
+  - `"prose-approved"`: Chapter selected and approved, ready for next chapter or completion
+- `selection_pending`: Boolean, true if user cancelled selection during user-choice phases (concept/character), preserves sample file and allows workflow resume from selection step (per REQ-F-27)
 - `last_session`: String in ISO 8601 format (YYYY-MM-DD), date of last generation session
 - `continuity_checkpoints`: Array of integers, chapter numbers where continuity validation ran
 - `quality_issues_found`: Integer, cumulative count of issues flagged by quality-checker
@@ -262,11 +272,71 @@ Progress tracking and state management file.
 **Update Triggers**:
 - `completed_chapters`: Incremented after each successful chapter generation + quality check
 - `current_status`: Set to "complete" when `completed_chapters == total_chapters`
+- `current_phase`: Updated after each VS workflow step:
+  - Set to `"concept-sampling"` when concept-developer begins generating samples
+  - Set to `"concept-approved"` when user selects concept and concept-approved.md is created
+  - Set to `"character-sampling"` when character-builder begins generating samples for a character
+  - Set to `"character-approved"` when all character selections are complete
+  - Set to `"prose-sampling"` when prose-writer begins generating chapter samples
+  - Set to `"prose-approved"` when chapter selection (auto or manual) is complete
+- `selection_pending`: Set to `true` when user cancels selection during user-choice phases (concept/character), set to `false` when selection completes
 - `last_session`: Updated at start of each `/write-story` or resume session
 - `continuity_checkpoints`: Appended after each continuity validation run
 - `quality_issues_found`: Incremented when quality-checker flags issues
 - `quality_issues_resolved`: Incremented when issues are fixed (regeneration or user approval)
 - `incomplete_chapters`: Chapters added when generation produces empty/error output
+
+**VS Workflow State Transitions**:
+
+The `current_phase` field tracks progress through the Verbalized Sampling (VS) workflow. VS is a prompting technique that generates k=5 candidate outputs at key decision points, allowing users to select from creative variations instead of accepting a single "most typical" output.
+
+Phase states use `-sampling` and `-approved` suffixes to distinguish between generation and selection steps:
+
+```
+Story Creation Flow:
+┌─────────────────────┐
+│  concept-sampling   │  ← concept-developer generates 5 concept variations
+└──────────┬──────────┘
+           │ (user selects one)
+           ▼
+┌─────────────────────┐
+│  concept-approved   │  ← selected concept written to concept-approved.md
+└──────────┬──────────┘
+           │ (PLAN.md generated from approved concept)
+           ▼
+┌─────────────────────┐
+│ character-sampling  │  ← character-builder generates 5 variations per character
+└──────────┬──────────┘
+           │ (user selects each character)
+           ▼
+┌─────────────────────┐
+│ character-approved  │  ← all characters selected, written to character files
+└──────────┬──────────┘
+           │ (prose generation begins)
+           ▼
+┌─────────────────────┐
+│   prose-sampling    │  ← prose-writer generates 5 chapter variations
+└──────────┬──────────┘
+           │ (auto-select highest probability, or user override)
+           ▼
+┌─────────────────────┐
+│   prose-approved    │  ← chapter written, ready for next chapter
+└─────────────────────┘
+           │ (repeat prose cycle for each chapter)
+           ▼
+        (complete)
+```
+
+**Resume from Interrupted Sampling**:
+
+The `-sampling` and `-approved` states enable workflow resume from interrupted VS phases:
+
+1. If `current_phase` is `"concept-sampling"` and `concept-samples.md` exists but `concept-approved.md` does not, resume workflow spawns sampling-curator to complete selection
+2. If `current_phase` is `"character-sampling"` and `character-samples-[name].md` exists, resume workflow spawns sampling-curator for that character
+3. If `current_phase` is `"prose-sampling"` and `chapter-[NN]-samples.md` exists, resume workflow spawns sampling-curator for that chapter
+4. If `selection_pending` is `true`, user cancelled during selection - sample file is preserved for manual selection on resume
+
+This state tracking prevents re-running generation when only selection is needed, improving resume efficiency and preserving user progress.
 
 ### quality-rubrics.md Schema
 
