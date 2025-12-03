@@ -74,7 +74,10 @@ Both plugins follow the standard Claude Code plugin structure:
 **Skills**:
 - `music-engine-reference` - Reference library providing access to all themes, theory modules, lenses, and image generation resources. Commands invoke this skill to load reference materials.
 
-**Agents**:
+**Agents** (Phase 2 sub-agents for `/write-lyrics`):
+- `lyric-writer` - Writes lyrics from approved concept, applies lyrical craft theory
+- `production-designer` - Designs production/atmosphere, selects genre and instrumentation
+- `suno-formatter` - Formats final output for Suno Custom Mode input
 - `cover-art-generator` - Creates cover art for completed songs using wyrd-gen MCP
 
 **Reference Architecture** (within music-engine-reference skill):

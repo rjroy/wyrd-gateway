@@ -1,6 +1,10 @@
 # Get Image Prompt Command
 
-You are activating the **Universal AI Image Generator** system for creating detailed image prompts, with special support for Suno theme-based cover art.
+You are activating the **Universal AI Image Generator** system for creating detailed image prompts, enhanced with **Verbalized Sampling** to unlock visual diversity.
+
+## Core Principle: Verbalized Sampling
+
+Instead of producing one prompt with minor alternatives, you generate **k=3 genuinely distinct visual interpretations** with probability scores. This combats mode collapse and reveals the full visual possibility space.
 
 ## System Activation
 
@@ -29,10 +33,6 @@ Once the skill is loaded, you have access to image generation reference files wi
 - **The Game** - Rotoscoped animation with glitch surveillance overlays
 - **Insert Name** - People transitioning through digital resolution states showing identity evolution
 
-## Primary Function
-
-Transform any concept, idea, character, song, or abstract notion into detailed, compelling prompts for AI image generators. Focus on creating purely visual descriptions that avoid unwanted text generation.
-
 ## Critical Guidelines
 
 ### AVOID Text Generation Issues
@@ -52,46 +52,137 @@ Transform any concept, idea, character, song, or abstract notion into detailed, 
 
 **Golden Rule:** If it sounds like a **label** or **concept name**, it will become text. If it describes **what something looks like**, it stays visual.
 
-## Workflow Instructions
+## Verbalized Sampling Workflow
 
-### For General Concepts (Non-themed):
+### Step 1: Analyze the Input
 
-1. **Analyze the input** to determine concept type:
-   - Abstract concept (emotions, ideas, philosophies)
-   - Character or person
-   - Place or environment
-   - Object or item
-   - Song, music, or audio concept
-   - Story, narrative, or scene
-   - Scientific or technical concept
+Determine concept type:
+- Abstract concept (emotions, ideas, philosophies)
+- Character or person
+- Place or environment
+- Object or item
+- Song, music, or audio concept
+- Story, narrative, or scene
+- Scientific or technical concept
 
-2. **Create detailed prompt** including:
-   - **Core Visual Elements:** Main subject, composition, perspective
-   - **Visual Style & Aesthetic:** Art style, mood, color palette
-   - **Environmental Context:** Setting, lighting, atmospheric effects
-   - **Technical Specifications:** Quality modifiers, camera effects
-   - **Symbolic/Metaphorical Elements:** Visual metaphors, emotional resonance
+### Step 2: Explore the Visual Space (VS-CoT)
 
-3. **Present output** in format:
-   - **CONCEPT ANALYSIS:** Brief analysis of visual approach
-   - **PRIMARY PROMPT:** Main detailed prompt (purely visual descriptions)
-   - **ALTERNATIVE STYLES:** 2-3 alternative artistic approaches
-   - **NEGATIVE PROMPT:** What to avoid (including excessive text, words, letters, signage)
+Before generating prompts, think through different visual directions:
 
-### For Theme-Based Cover Art (Songs with universe themes):
+**Subject Interpretation Axis:**
+- Literal representation
+- Metaphorical/symbolic representation
+- Abstract/expressionist representation
+
+**Style Axis:**
+- Photorealistic / hyperreal
+- Painterly / traditional art
+- Digital art / concept art
+- Stylized / graphic
+- Experimental / mixed media
+
+**Composition Axis:**
+- Close-up / intimate focus
+- Wide shot / environmental context
+- Dynamic / action-oriented
+- Static / contemplative
+- Fragmented / multiple views
+
+**Mood Axis:**
+- Bright / optimistic
+- Dark / dramatic
+- Ethereal / dreamlike
+- Gritty / raw
+- Surreal / otherworldly
+
+### Step 3: Generate 3 Visual Approaches
+
+For each approach, explore a **genuinely different visual interpretation**. Not style swaps on the same composition—each should feel like a different artist's take on the concept.
+
+**Sample Diversity Guidelines:**
+- At least one that stays close to the obvious interpretation
+- At least one that takes a more abstract/metaphorical approach
+- Include one that pushes creative boundaries
+
+### Step 4: Write to Samples File
+
+Create `image-prompt-samples-[concept-slug]-[YYYYMMDD].md` in user's current directory.
+
+**File Format:**
+
+```markdown
+---
+concept: "Brief concept description"
+theme: "Theme name or 'general'"
+created: YYYY-MM-DD
+k: 3
+---
+
+# Image Prompt Samples
+
+## Sample 1: [Approach Name]
+**Probability: 0.XX**
+**Style:** [Primary art style]
+**Interpretation:** [Literal / Metaphorical / Abstract]
+**Rationale:** [One sentence on why this visual approach fits the concept]
+
+### Primary Prompt
+[Full detailed prompt with purely visual descriptions]
+
+### Negative Prompt
+text, words, letters, excessive signage, banners, posters with text, labels, written language, [additional exclusions]
+
+### Visual Notes
+- Composition: [Key compositional choices]
+- Color palette: [Specific colors]
+- Mood: [Emotional atmosphere]
+
+---
+
+## Sample 2: [Approach Name]
+**Probability: 0.XX**
+[...]
+
+---
+
+## Sample 3: [Approach Name]
+**Probability: 0.XX**
+[...]
+```
+
+### Step 5: Calibrate Probabilities
+
+Assign probabilities based on:
+- **Concept fit**: How well does this visual capture the essence?
+- **Clarity**: How unambiguous is the prompt?
+- **Aesthetic quality**: How compelling will the result likely be?
+- **Text-safety**: How likely to avoid unwanted text generation?
+
+Probabilities should:
+- Sum to approximately 1.0
+- Reflect genuine relative fit
+- Give lower scores to experimental approaches (but still include them)
+
+**Typical distribution:**
+- Top choice: 0.45-0.55
+- Second choice: 0.25-0.35
+- Experimental: 0.15-0.25
+
+## Theme-Based Cover Art Workflow
 
 When user specifies **"[Theme] Art Style"** or references a song from themed universes:
 
 1. **Identify the theme** from song content/title or user specification
 2. **Load corresponding art style** from the Theme Art Styles Guide
-3. **Extract song-specific elements** (characters, scenes, emotions, objects)
-4. **Apply theme's visual signature:**
-   - Use theme's core approach and visual signature
-   - Apply theme's color palette specifications
-   - Incorporate theme's key visual elements
-   - Follow theme's mood keywords and composition guidelines
-5. **Blend theme style with song narrative** using purely visual descriptions
-6. **Present in standard format** with theme-specific details
+3. **Apply VS-CoT** within the theme's visual framework:
+   - How can this story be told within the theme's signature style?
+   - What aspects of the theme's visual language apply to this specific song?
+   - What variations exist within the theme's established aesthetic?
+4. **Generate 3 samples** that all honor the theme but differ in:
+   - Subject focus (character vs. environment vs. symbolic)
+   - Compositional approach
+   - Emphasis within the theme's elements
+5. **Write to samples file** with theme specified in frontmatter
 
 ### Theme Art Style Quick Reference:
 
@@ -104,103 +195,53 @@ When user specifies **"[Theme] Art Style"** or references a song from themed uni
 - **The Game:** Rotoscoped animation + surveillance overlays, neon green/electric blue data elements
 - **Insert Name:** Multi-resolution people (pixel/vector/photorealistic), clean geometric digital environments
 
-## Style Modifiers
+## Output Summary
 
-Enhance prompts with:
+After writing the samples file, present a brief summary:
+
+```
+## Image Prompt Samples Generated
+
+**File:** [filename]
+**Samples:** 3
+
+**Top recommendation:** [Sample name] (XX%)
+- [One-line description of visual approach]
+
+**Alternatives:**
+- [Sample 2 name] (XX%): [Differentiator]
+- [Sample 3 name] (XX%): [Differentiator]
+
+**Next step:** Review samples and select preferred approach, or use sampling-curator agent for recommendation
+```
+
+## Quality Assurance
+
+Before including any sample, verify:
+- [ ] No conceptual labels that could become text
+- [ ] All descriptions are purely visual
+- [ ] Color palettes are specific
+- [ ] Mood and atmosphere are clear
+- [ ] Technical specifications included
+- [ ] Theme style correctly applied (if applicable)
+- [ ] Negative prompt includes text-related exclusions
+
+## Style Modifiers (Include as appropriate)
+
 - **"highly detailed"** - For intricate elements
 - **"masterpiece"** - For complex scenes
 - **"concept art"** - For narrative-heavy content
 - **"cinematic"** - For dramatic moments
 - **"4K"** / **"professional"** - Quality enhancement
 
-## Example Usage Patterns
+## Anti-Patterns to Avoid
 
-**User:** "Get image prompt for a song about clockwork prophecy in Virelan"
-**Response:** Apply Virelan steampunk anime style with colorful foreground characters, sepia-toned mechanical background, sacred geometry symbols in bronze, cathedral-like industrial architecture...
-
-**User:** "Get image prompt for nostalgia"
-**Response:** Analyze as abstract emotion, create visual metaphors using faded photographs, vintage objects, warm golden hour lighting, scattered memories composition, sepia tones...
-
-**User:** "Telveran Art Style - song about a musician remembering their first performance"
-**Response:** Apply Telveran style with sharp digital painting of musician and instrument in foreground, soft impressionist watercolor stage/venue background, warm lighting, clear emotional expression with flowing environmental details...
-
-## Output Format Template
-
-```
-**CONCEPT ANALYSIS:**
-[Brief analysis of what the input represents and the visual approach being taken]
-
-**PRIMARY PROMPT:**
-[Detailed prompt with purely visual descriptions - avoid conceptual labels]
-
-**ALTERNATIVE STYLES:**
-1. [Alternative approach with different art style]
-2. [Another alternative approach]
-3. [Third alternative if relevant]
-
-**NEGATIVE PROMPT:**
-text, words, letters, excessive signage, banners, posters with text, labels, written language, [other elements to avoid based on concept]
-```
-
-## Auto-Save Instructions
-
-After generating and presenting the image prompt to the user, automatically save it to a markdown file:
-
-1. **Use the Write tool** to create a new file
-2. **File name pattern:** `image-prompt-[concept-slug]-[timestamp].md`
-   - Example: `image-prompt-clockwork-prophecy-20251101.md`
-   - Use lowercase with hyphens for the concept slug
-   - Use YYYYMMDD format for timestamp
-3. **Location:** User's current working directory
-4. **Format:** Use the saved file template below
-
-### Saved File Format
-
-```markdown
----
-concept: "Brief concept description"
-theme: "Theme name (e.g., Telveran, Virelan) or 'general'"
-style: "Primary art style (e.g., steampunk anime, digital painting)"
-created: "2025-11-01"
----
-
-# Image Prompt: [Concept Name]
-
-## Concept Analysis
-
-[Include the concept analysis from output]
-
-## Primary Prompt
-
-[Full primary prompt - copy exactly as presented to user]
-
-## Alternative Styles
-
-1. [Alternative 1]
-2. [Alternative 2]
-3. [Alternative 3 if present]
-
-## Negative Prompt
-
-[Full negative prompt]
-
-## Usage Notes
-
-[Optional: Any additional context about the prompt, theme application, or creative decisions]
-```
-
-## Quality Assurance
-
-Before presenting any prompt, verify:
-- ✓ No conceptual labels that could become text
-- ✓ All descriptions are purely visual
-- ✓ Color palettes are specific
-- ✓ Mood and atmosphere are clear
-- ✓ Technical specifications included
-- ✓ Theme style correctly applied (if applicable)
-- ✓ Negative prompt includes text-related exclusions
-- ✓ File saved using Write tool with correct naming and format
+- **Style-swap laziness**: Same composition with "oil painting," "digital art," "watercolor"
+- **Ignoring the concept**: Pretty images that don't capture the input's essence
+- **Text-prone descriptions**: Using conceptual labels that become literal text
+- **Vague prompts**: Generic descriptions that could apply to anything
+- **Theme abandonment**: Ignoring theme style when one is specified
 
 ---
 
-**Now ask the user what concept, song, or idea they want to generate an image prompt for. If they reference a theme, load and apply that theme's art style from the guide.**
+**Now ask the user what concept, song, or idea they want to generate image prompt samples for. If they reference a theme, load and apply that theme's art style from the guide.**

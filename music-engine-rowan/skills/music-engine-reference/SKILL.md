@@ -54,6 +54,13 @@ Skill tool with command: "music-engine-rowan:music-engine-reference"
 - Timeline coordination
 - Load during: Phase 2C (Technical Implementation)
 
+**`music/theory/theory-genre-reference.md`**
+- Comprehensive genre, style, and structural tag reference
+- 300+ genres organized by category and alphabetically
+- Style descriptors for modifying genre feel
+- Structural tags for song sections
+- Load during: Phase 2B (Production Design) or Genre exploration
+
 ### Themed Universes
 
 **`music/themes/theme-telveran.md`**
@@ -81,8 +88,12 @@ Skill tool with command: "music-engine-rowan:music-engine-reference"
 - Musical signature: Urban folk, street poetry, underground sounds
 
 **`music/themes/theme-shattered-worlds.md`**
-- Additional themed universe
-- (Load file for details)
+- Apocalyptic exploration of the meaning of the mundane
+- Musical signature: Post-rock, ambient decay, reflective soundscapes
+
+**`music/themes/theme-insert-name.md`**
+- Cyber world exploration of personal development
+- Musical signature: Synthwave, electronic, introspective beats
 
 **`music/themes/instrument-bank.md`**
 - Comprehensive instrument reference for production design
@@ -146,7 +157,8 @@ music-engine-reference/
 │   │   ├── theory-story-and-representation.md
 │   │   ├── theory-lyrical-craft.md
 │   │   ├── theory-production-atmosphere.md
-│   │   └── theory-suno-formatting.md
+│   │   ├── theory-suno-formatting.md
+│   │   └── theory-genre-reference.md
 │   ├── themes/                    # Themed universes
 │   │   ├── theme-telveran.md
 │   │   ├── theme-valdris.md
@@ -155,6 +167,7 @@ music-engine-reference/
 │   │   ├── theme-hope_s-reach.md
 │   │   ├── theme-the-trap-streets.md
 │   │   ├── theme-shattered-worlds.md
+│   │   ├── theme-insert-name.md
 │   │   └── instrument-bank.md
 │   ├── lens/                      # Lens transformations
 │   │   ├── lens-work-empowerment.md
@@ -209,7 +222,6 @@ Load theory modules:
 
 ## External Resources
 
-- **Suno AI Genre Reference**: https://howtopromptsuno.com/genre-list
 - **wyrd-gen MCP**: Used by cover-art-generator agent for image generation
 
 ---
