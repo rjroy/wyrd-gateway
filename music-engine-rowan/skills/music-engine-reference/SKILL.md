@@ -1,6 +1,6 @@
 # Music Engine Reference
 
-Repository of reference materials for the Suno AI 4.5+ songwriting system. This skill provides access to themed universes, lens transformations, theory modules, and image generation guidance for the music-engine-rowan plugin.
+Repository of reference materials for the Suno AI 5.0 songwriting system. This skill provides access to themed universes, lens transformations, theory modules, and image generation guidance for the music-engine-rowan plugin.
 
 ## Purpose
 
@@ -20,7 +20,7 @@ Skill tool with command: "music-engine-rowan:music-engine-reference"
 ### Core System Architecture
 
 **`music/base.md`** - Master system architecture and two-phase workflow
-- Unified Suno 4.5+ songwriting system
+- Unified Suno 5.0 songwriting system
 - Two-phase creation workflow (Concept Development → Song Execution)
 - Core requirements and quality standards
 - Quick start commands and error prevention

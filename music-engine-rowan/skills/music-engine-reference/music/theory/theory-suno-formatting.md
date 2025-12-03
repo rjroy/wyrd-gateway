@@ -1,4 +1,4 @@
-# Suno 4.5 Technical Formatting
+# Suno 5.0 Technical Formatting
 
 ## Core Requirements
 
@@ -32,7 +32,7 @@ Use **single narrative descriptions** that combine multiple elements into flowin
 ```
 
 **Why Single Narrative Tags:**
-- Each bracket creates a separate musical moment/pause in Suno 4.5
+- Each bracket creates a separate musical moment/pause in Suno
 - Multiple tags cause processing gaps and extended intros
 - Narrative format provides clearer direction than fragmented multi-tags
 - Creates cohesive musical instructions Suno can process smoothly
@@ -49,60 +49,74 @@ Use **single narrative descriptions** that combine multiple elements into flowin
 ✓ [Cold digital processing with robotic precision] ← Narrative flow
 ```
 
-### Processing Instructions
-Vocal processing on separate lines with colons:
+### Voice Style Instructions
+Voice/vocal processing using double brackets:
 ```
-(Voice with warm analog processing):
+[[Warm analog voice]]
 Lyrical content here
 
-(Vocals processed through bronze resonance):
+[[Bronze resonance vocals]]
 More lyrics here
 ```
 
-### Vocal Additions
-Inline additions without colons:
-```
-Our love will always grow
-(Forever will I love)
-The battle cry rings out
-(We stand as one!)
-```
+**Note:** The `(Voice style):` format from Suno 4.5 no longer works reliably. Use `[[voice style]]` instead.
+
+### Parentheses Warning
+In Suno 5.0, `(words)` behavior is inconsistent - sometimes read as lyrics, sometimes as style/processing. For reliable results:
+- Use `[[voice style]]` for voice processing (not `(voice):`)
+- Use `call // response` for call-and-response (not multi-line with parentheses)
+- Only use `(repeated phrase)` for emphasis echoes where inconsistency is acceptable
 
 ## Style Field Blueprint
 
+### Top-Anchor Approach
+Suno V5 gives more weight to what appears first in the style field. **Front-load your most important creative intent** to lock in the style before the model processes the rest.
+
+**Anchor with vocal character first, then genre, then instrumentation:**
+```
+Female vocalist, breathy and intimate, 90s R&B groove at 85 BPM. Opens with...
+```
+
+**What to include in the anchor (first 20-30 words):**
+- Voice type and texture (female, raspy, warm, airy)
+- Core mood (intimate, anthemic, wistful, defiant)
+- Genre and era (90s R&B, folk-rock, 80s synthwave)
+- BPM
+
+**Why this works:** V5 responds best to "crisp, directive language" and tags are most impactful in the first 20-30 words. By anchoring your core sound at the start, subsequent instrumentation and arrangement details build on a solid foundation.
+
 ### Template Format
 ```
-[Genre] at [BPM] opening with [instrumentation and vocals], [development through middle], [climactic resolution]. [Atmosphere throughout]. [Emotional progression metaphor].
+[Vocal character], [mood], [genre] at [BPM]. Opens with [instrumentation], [development through middle], [climactic resolution]. [Atmosphere]. [Emotional metaphor].
 ```
 
 ### Example
 ```
-Folk ballad at 85 BPM opening with fingerpicked acoustic guitar and vulnerable vocals, adding warm string section at verse 2, building to full folk arrangement with layered harmonies and church reverb at final chorus. Progression feels like personal confession becoming universal truth.
+Female vocals with warm intimacy, wistful and yearning, folk ballad at 85 BPM. Opens with fingerpicked acoustic guitar, adding warm string section at verse 2, building to full folk arrangement with layered harmonies and church reverb at final chorus. Progression feels like personal confession becoming universal truth.
 ```
 
-### Style Field Character Limits & Techniques
+### Style Field: Order = Priority
 
-**Target: 800-1000 Characters**
-Must include ALL of:
-- Genre and musical character
-- Single BPM tempo marking with consistency emphasis
-- Complete instrumentation list
-- Arrangement progression timeline (complexity building, not tempo)
-- Vocal characteristics
-- Atmospheric elements
-- Progression logic explanation
-- Emotional journey metaphors
+**Maximum: 1,000 characters.** Detail is rewarded when purposeful.
 
-**Efficient Description Techniques:**
-- **Arrangement Timeline:** "Opens with X at steady 85 BPM, builds through Y to Z arrangement"
-- **Instrumentation Clusters:** "Folk trio (guitar, fiddle, bodhrán) building to full orchestra"
-- **Atmospheric Shortcuts:** "Church reverb with vintage warmth"
-- **Consistency Emphasis:** "Maintaining heartbeat rhythm throughout"
-- **Metaphor Integration:** "Feels like walking from village to cathedral at steady ceremonial pace"
+In Suno 5.0, the order of elements in your style field indicates **priority** (what matters most), not timeline. The Top-Anchor approach puts your most important creative decisions first. Timeline information (when things change) comes after.
+
+**Focus detail on:**
+- Vocal character and how it evolves through the song
+- Key arrangement transitions (when instruments enter/exit)
+- Moments where the song's emotional arc shifts
+- Genre blending and how styles interact
+
+**Avoid filler phrases** that don't guide specific musical choices (e.g., "with professional production quality", "maintaining energy throughout").
+
+**Structure your style field:**
+1. **Anchor:** Vocal character + mood + genre + BPM + emotional metaphor
+2. **Timeline:** When instruments/styles enter, exit, or transform
+3. **Key moments:** Where cracks, shifts, or blends occur
 
 **Integration Example:**
 ```
-"Intimate folk ballad at 85 BPM with steady contemplative energy. Opens with solo acoustic guitar and vulnerable vocals, adds string section at verse 2, builds to full folk arrangement with harmonies at final chorus. Vocals with warm analog processing over progressive folk instrumentation. Church reverb expanding to cathedral acoustics. The progression feels like a personal confession becoming a universal truth while maintaining consistent heartbeat rhythm."
+Female vocals with practiced warmth which transitions to emotional understanding. Polished Christmas electropop at 98 BPM intermixed with traditional acoustic carol music. Progression feels like watching a professional mask shatter mid-performance. Opens with synth pads, programmed sleigh bells, modern pop drums. Verse 2 introduces acoustic guitar. Then strings are added. Pre-chorus synth layers lightly mixed with acoustic instruments. Chorus has stadium-ready pop with layered harmonies, but the lead will crack at points. Bridge strips to solo piano and raw breaking vocals. Final chorus blends both electropop and acoustic carol music.
 ```
 
 ## Tempo Guidelines
@@ -140,16 +154,19 @@ Use purposefully, not habitually. Most lines should have NO echo.
 The power will grow until the end (until the end)
 ```
 
-**Call-and-Response:** `(different phrase)`
+**Call-and-Response:** `call // response`
 ```
-Our love will always grow
-(Forever will I love)
+Our love will always grow // Forever will I love
+The battle cry rings out // We stand as one!
 ```
 
-**Fragmented:** `word // other word`
+**Fragmented/Glitch:** `word // other word`
 ```
 Gears go click // but data flows
+Crown corrupts // while server grows
 ```
+
+**Note:** The multi-line call-and-response format from Suno 4.5 no longer works reliably. Use `//` on a single line instead.
 
 ## Field Coordination
 
@@ -194,8 +211,10 @@ Customize for each theme to prevent atmosphere-breaking genres.
 
 ### Before Generating:
 - ✓ Custom Mode with separated fields
+- ✓ Style field uses Top-Anchor (vocal + mood + genre first)
 - ✓ Single narrative tags (no multiple brackets)
-- ✓ Processing instructions on separate lines with colons
+- ✓ Voice styles use `[[voice style]]` format
+- ✓ Call-and-response uses `call // response` format
 - ✓ Style field schedules all instruments used in lyrics
 - ✓ Single BPM unless narratively justified
 - ✓ Echo usage is purposeful and minimal
@@ -209,10 +228,12 @@ Customize for each theme to prevent atmosphere-breaking genres.
 
 ## Quick Fix Reference
 
+**Top-Anchor:** Start style field with vocal + mood + genre + BPM
 **Structure Headers:** Keep clean, no mixed content
 **Performance Tags:** Single narrative descriptions only
-**Processing:** Separate lines with colons
+**Voice Styles:** Use `[[voice style]]` format
+**Call-and-Response:** Use `call // response` on single line
 **Tempo:** Single BPM as default, justified changes only
 **Coordination:** Style field plans, lyrics field triggers
 
-Remember: These rules maximize Suno 4.5's capabilities. Single narrative tags eliminate processing gaps, consistent tempo provides musical stability, and proper field coordination ensures your vision translates accurately.
+Remember: These rules maximize Suno 5.0's capabilities. Single narrative tags eliminate processing gaps, `[[voice style]]` provides reliable voice processing, `//` format handles call-and-response correctly, consistent tempo provides musical stability, and proper field coordination ensures your vision translates accurately.
