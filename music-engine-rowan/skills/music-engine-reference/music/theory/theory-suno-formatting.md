@@ -69,39 +69,54 @@ In Suno 5.0, `(words)` behavior is inconsistent - sometimes read as lyrics, some
 
 ## Style Field Blueprint
 
+### Top-Anchor Approach
+Suno V5 gives more weight to what appears first in the style field. **Front-load your most important creative intent** to lock in the style before the model processes the rest.
+
+**Anchor with vocal character first, then genre, then instrumentation:**
+```
+Female vocalist, breathy and intimate, 90s R&B groove at 85 BPM. Opens with...
+```
+
+**What to include in the anchor (first 20-30 words):**
+- Voice type and texture (female, raspy, warm, airy)
+- Core mood (intimate, anthemic, wistful, defiant)
+- Genre and era (90s R&B, folk-rock, 80s synthwave)
+- BPM
+
+**Why this works:** V5 responds best to "crisp, directive language" and tags are most impactful in the first 20-30 words. By anchoring your core sound at the start, subsequent instrumentation and arrangement details build on a solid foundation.
+
 ### Template Format
 ```
-[Genre] at [BPM] opening with [instrumentation and vocals], [development through middle], [climactic resolution]. [Atmosphere throughout]. [Emotional progression metaphor].
+[Vocal character], [mood], [genre] at [BPM]. Opens with [instrumentation], [development through middle], [climactic resolution]. [Atmosphere]. [Emotional metaphor].
 ```
 
 ### Example
 ```
-Folk ballad at 85 BPM opening with fingerpicked acoustic guitar and vulnerable vocals, adding warm string section at verse 2, building to full folk arrangement with layered harmonies and church reverb at final chorus. Progression feels like personal confession becoming universal truth.
+Female vocals with warm intimacy, wistful and yearning, folk ballad at 85 BPM. Opens with fingerpicked acoustic guitar, adding warm string section at verse 2, building to full folk arrangement with layered harmonies and church reverb at final chorus. Progression feels like personal confession becoming universal truth.
 ```
 
-### Style Field Character Limits & Techniques
+### Style Field: Order = Priority
 
-**Target: 800-1000 Characters**
-Must include ALL of:
-- Genre and musical character
-- Single BPM tempo marking with consistency emphasis
-- Complete instrumentation list
-- Arrangement progression timeline (complexity building, not tempo)
-- Vocal characteristics
-- Atmospheric elements
-- Progression logic explanation
-- Emotional journey metaphors
+**Maximum: 1,000 characters.** Detail is rewarded when purposeful.
 
-**Efficient Description Techniques:**
-- **Arrangement Timeline:** "Opens with X at steady 85 BPM, builds through Y to Z arrangement"
-- **Instrumentation Clusters:** "Folk trio (guitar, fiddle, bodhrán) building to full orchestra"
-- **Atmospheric Shortcuts:** "Church reverb with vintage warmth"
-- **Consistency Emphasis:** "Maintaining heartbeat rhythm throughout"
-- **Metaphor Integration:** "Feels like walking from village to cathedral at steady ceremonial pace"
+In Suno 5.0, the order of elements in your style field indicates **priority** (what matters most), not timeline. The Top-Anchor approach puts your most important creative decisions first. Timeline information (when things change) comes after.
+
+**Focus detail on:**
+- Vocal character and how it evolves through the song
+- Key arrangement transitions (when instruments enter/exit)
+- Moments where the song's emotional arc shifts
+- Genre blending and how styles interact
+
+**Avoid filler phrases** that don't guide specific musical choices (e.g., "with professional production quality", "maintaining energy throughout").
+
+**Structure your style field:**
+1. **Anchor:** Vocal character + mood + genre + BPM + emotional metaphor
+2. **Timeline:** When instruments/styles enter, exit, or transform
+3. **Key moments:** Where cracks, shifts, or blends occur
 
 **Integration Example:**
 ```
-"Intimate folk ballad at 85 BPM with steady contemplative energy. Opens with solo acoustic guitar and vulnerable vocals, adds string section at verse 2, builds to full folk arrangement with harmonies at final chorus. Vocals with warm analog processing over progressive folk instrumentation. Church reverb expanding to cathedral acoustics. The progression feels like a personal confession becoming a universal truth while maintaining consistent heartbeat rhythm."
+Female vocals with practiced warmth which transitions to emotional understanding. Polished Christmas electropop at 98 BPM intermixed with traditional acoustic carol music. Progression feels like watching a professional mask shatter mid-performance. Opens with synth pads, programmed sleigh bells, modern pop drums. Verse 2 introduces acoustic guitar. Then strings are added. Pre-chorus synth layers lightly mixed with acoustic instruments. Chorus has stadium-ready pop with layered harmonies, but the lead will crack at points. Bridge strips to solo piano and raw breaking vocals. Final chorus blends both electropop and acoustic carol music.
 ```
 
 ## Tempo Guidelines
@@ -196,6 +211,7 @@ Customize for each theme to prevent atmosphere-breaking genres.
 
 ### Before Generating:
 - ✓ Custom Mode with separated fields
+- ✓ Style field uses Top-Anchor (vocal + mood + genre first)
 - ✓ Single narrative tags (no multiple brackets)
 - ✓ Voice styles use `[[voice style]]` format
 - ✓ Call-and-response uses `call // response` format
@@ -212,6 +228,7 @@ Customize for each theme to prevent atmosphere-breaking genres.
 
 ## Quick Fix Reference
 
+**Top-Anchor:** Start style field with vocal + mood + genre + BPM
 **Structure Headers:** Keep clean, no mixed content
 **Performance Tags:** Single narrative descriptions only
 **Voice Styles:** Use `[[voice style]]` format
