@@ -4,7 +4,7 @@
 
 Structure should serve story, not constrain it. We provide a comprehensive toolkit of structural elements that can be combined in whatever way best serves the narrative and emotional journey. Modern music frequently blends classical poetic patterns with natural speech flow across innovative structural frameworks.
 
-## Tempo Control in Suno 4.5
+## Tempo Control in Suno 5.0
 
 ### Core Principle: Single BPM Default
 
@@ -230,21 +230,24 @@ The power will grow until the end (until the end)
 Lost in the shadows of time (shadows of time)
 ```
 
-### Call-and-Response: `(different phrase)`
-For dual voices, choir responses, or conversational elements:
+### Call-and-Response: `call // response`
+For dual voices, choir responses, or conversational elements (single line with `//`):
 ```
-Our love will always grow
-(Forever will I love)
-The battle cry rings out
-(We stand as one!)
+Our love will always grow // Forever will I love
+The battle cry rings out // We stand as one!
 ```
 
-### Fragmented Mimicry: `word // other word`
+### Fragmented/Glitch: `word // other word`
 For glitch effects, memory corruption, or broken transmission:
 ```
 Gears go click // but data flows
 Crown corrupts // while server grows
 ```
+
+**Suno 5.0 Notes:**
+- `(repeated phrase)` for emphasis may have inconsistent behavior - parentheses sometimes read as style
+- The multi-line call-and-response format from 4.5 no longer works; use `//` on single line
+- Use `[[voice style]]` for voice processing instead of `(voice style):`
 
 **Usage Principle:** Only use echoes when they serve specific narrative, emotional, or thematic purposes. Most lines should have NO echo.
 

@@ -1,4 +1,4 @@
-# Suno 4.5 Technical Formatting
+# Suno 5.0 Technical Formatting
 
 ## Core Requirements
 
@@ -32,7 +32,7 @@ Use **single narrative descriptions** that combine multiple elements into flowin
 ```
 
 **Why Single Narrative Tags:**
-- Each bracket creates a separate musical moment/pause in Suno 4.5
+- Each bracket creates a separate musical moment/pause in Suno
 - Multiple tags cause processing gaps and extended intros
 - Narrative format provides clearer direction than fragmented multi-tags
 - Creates cohesive musical instructions Suno can process smoothly
@@ -49,24 +49,23 @@ Use **single narrative descriptions** that combine multiple elements into flowin
 ✓ [Cold digital processing with robotic precision] ← Narrative flow
 ```
 
-### Processing Instructions
-Vocal processing on separate lines with colons:
+### Voice Style Instructions
+Voice/vocal processing using double brackets:
 ```
-(Voice with warm analog processing):
+[[Warm analog voice]]
 Lyrical content here
 
-(Vocals processed through bronze resonance):
+[[Bronze resonance vocals]]
 More lyrics here
 ```
 
-### Vocal Additions
-Inline additions without colons:
-```
-Our love will always grow
-(Forever will I love)
-The battle cry rings out
-(We stand as one!)
-```
+**Note:** The `(Voice style):` format from Suno 4.5 no longer works reliably. Use `[[voice style]]` instead.
+
+### Parentheses Warning
+In Suno 5.0, `(words)` behavior is inconsistent - sometimes read as lyrics, sometimes as style/processing. For reliable results:
+- Use `[[voice style]]` for voice processing (not `(voice):`)
+- Use `call // response` for call-and-response (not multi-line with parentheses)
+- Only use `(repeated phrase)` for emphasis echoes where inconsistency is acceptable
 
 ## Style Field Blueprint
 
@@ -140,16 +139,19 @@ Use purposefully, not habitually. Most lines should have NO echo.
 The power will grow until the end (until the end)
 ```
 
-**Call-and-Response:** `(different phrase)`
+**Call-and-Response:** `call // response`
 ```
-Our love will always grow
-(Forever will I love)
+Our love will always grow // Forever will I love
+The battle cry rings out // We stand as one!
 ```
 
-**Fragmented:** `word // other word`
+**Fragmented/Glitch:** `word // other word`
 ```
 Gears go click // but data flows
+Crown corrupts // while server grows
 ```
+
+**Note:** The multi-line call-and-response format from Suno 4.5 no longer works reliably. Use `//` on a single line instead.
 
 ## Field Coordination
 
@@ -195,7 +197,8 @@ Customize for each theme to prevent atmosphere-breaking genres.
 ### Before Generating:
 - ✓ Custom Mode with separated fields
 - ✓ Single narrative tags (no multiple brackets)
-- ✓ Processing instructions on separate lines with colons
+- ✓ Voice styles use `[[voice style]]` format
+- ✓ Call-and-response uses `call // response` format
 - ✓ Style field schedules all instruments used in lyrics
 - ✓ Single BPM unless narratively justified
 - ✓ Echo usage is purposeful and minimal
@@ -211,8 +214,9 @@ Customize for each theme to prevent atmosphere-breaking genres.
 
 **Structure Headers:** Keep clean, no mixed content
 **Performance Tags:** Single narrative descriptions only
-**Processing:** Separate lines with colons
+**Voice Styles:** Use `[[voice style]]` format
+**Call-and-Response:** Use `call // response` on single line
 **Tempo:** Single BPM as default, justified changes only
 **Coordination:** Style field plans, lyrics field triggers
 
-Remember: These rules maximize Suno 4.5's capabilities. Single narrative tags eliminate processing gaps, consistent tempo provides musical stability, and proper field coordination ensures your vision translates accurately.
+Remember: These rules maximize Suno 5.0's capabilities. Single narrative tags eliminate processing gaps, `[[voice style]]` provides reliable voice processing, `//` format handles call-and-response correctly, consistent tempo provides musical stability, and proper field coordination ensures your vision translates accurately.
