@@ -85,26 +85,6 @@ Songs emerge from different voices - village storytellers, tavern keepers, wande
 - Tempo changes when memory realizes this was a different celebration entirely
 - Festive percussion with overlapping but mismatched parts
 
-## Echo Usage for Telveran
-
-Use echoes purposefully, not habitually... Only use echoes when they serve specific narrative, emotional, or thematic purposes. Most lines should have NO echo.
-
-**Memory Echo Pattern:** Use end-of-line echoes to represent competing memories
-```
-We won the battle by the river (by the lake)
-The victory was sweet and pure (bitter and strange)
-```
-
-**Uncertainty Echoes:** Use call-and-response for internal doubt
-```
-I remember how it really was
-(But the world says differently)
-The truth burns bright in my heart
-(Though none believe me)
-```
-
-**Use echoes sparingly** - only for memory conflicts or emotional emphasis. Most lines should have no echo.
-
 ## Atmospheric Requirements
 - **Tavern Atmosphere:** For pub songs and group settings
 - **Intimate Space:** For personal memory conflicts

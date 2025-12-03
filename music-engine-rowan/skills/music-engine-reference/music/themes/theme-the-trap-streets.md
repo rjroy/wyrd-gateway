@@ -21,7 +21,7 @@ Raw, authentic music born from the margins - trap beats, punk defiance, and rap 
 - **Punk's DIY ethics** - Create with what you have, not what you wish you had
 - **Rap storytelling** - Giving voice to experiences the map doesn't show
 - **Lo-fi production** - Intentional roughness that becomes sonic signature
-- **Call-and-response community** - Voices supporting voices in shared experience
+- **Voices lifting voices** - Shared experience finding collective expression
 - **Genre fusion** - Blending styles because authenticity doesn't fit categories
 
 **The key rule:** The more real the emotion, the rawer the sound. Polish is for people who have something to hide.
@@ -63,24 +63,6 @@ Minimal beats, focus on lyrical flow and narrative. Best for truth-telling and c
 
 ### Lo-Fi Cypher Energy:
 Multiple voices, passed-around mic energy, basement session feel. Perfect for collective community and shared experience themes. Analog warmth with intentional imperfection.
-
-## Echo Usage for Trap Streets
-
-Use echoes purposefully, not habitually... Only use echoes when they serve specific narrative, emotional, or thematic purposes. Most lines should have NO echo.
-
-**Community Response Echoes:** End-of-line support from the collective
-```
-We build our own when they shut us out (shut us out)
-This is what real community's about (what it's about)
-```
-
-**Truth Acknowledgment:** Call-and-response for shared experience
-```
-You know what it's like to be forgotten
-(Yeah, we know, we been there)
-But in the Trap Streets, we stay solid
-(Always solid, always there)
-```
 
 ## Atmospheric Requirements
 - **Basement Session Energy:** Intimate, underground, community-focused
