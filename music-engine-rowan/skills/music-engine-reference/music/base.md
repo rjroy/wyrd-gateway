@@ -108,7 +108,6 @@ Generate k=5 lyrical approaches exploring:
 - Craft method (Classical Poetic vs Natural Speech vs Hybrid)
 - Structure variations (traditional, through-composed, cyclical)
 - Emotional emphasis variations
-- Echo system approaches
 
 Save to `lyrics-samples.md`, await curator selection.
 

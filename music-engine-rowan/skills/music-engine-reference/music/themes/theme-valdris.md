@@ -24,7 +24,7 @@ Valdris songs may feature **two distinct musical voices/styles** within the same
 This can manifest as:
 - Different vocal characteristics in different sections
 - Contrasting instrumentation between verses and choruses
-- Call-and-response between living and dead perspectives
+- Dialogue or tension between living and dead perspectives
 - Harmonic tension representing the veil between worlds
 
 ## Poetic Conventions

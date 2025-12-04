@@ -57,12 +57,6 @@ Before writing, think through the different directions these lyrics could take:
 - Lead with mystery/ambiguity
 - Lead with nostalgia/reflection
 
-**Echo System Axis:**
-- Emphasis echoes (key phrases repeat for power)
-- Call-response echoes (conversational)
-- Fragmented echoes (broken repetition)
-- Minimal echoes (sparse, each word earns its place)
-
 ### Step 3: Generate 5 Lyrical Approaches
 
 For each approach, explore a **genuinely different combination** of creative choices. Not just surface variations—each should feel like a different song serving the same concept.
@@ -110,7 +104,6 @@ lens: [lens name or "none"]
 [Continue with full song structure...]
 
 ### Craft Notes
-- Echo system: [What repeats and why]
 - Rhyme approach: [Scheme and density]
 - Key decisions: [Notable creative choices]
 
@@ -178,7 +171,6 @@ Before including a sample, verify:
 - [ ] Lyrics serve the emotional arc from concept
 - [ ] Character voice is consistent throughout
 - [ ] Structure headers are properly formatted (`## Verse 1`, etc.)
-- [ ] Echo system is intentional, not accidental
 - [ ] Craft method is clearly executed
 - [ ] Would work as a complete, singable song
 

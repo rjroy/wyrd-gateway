@@ -88,7 +88,7 @@ Use **Suno-compatible generic terms** in musical descriptions, then provide **sp
 - **Voices supporting voices** - One crew, one sound when they need it
 - **Music that serves immediate emotional needs** - Comfort, courage, unity, processing trauma
 - **Natural blending because survival requires it** - Not cultural fusion, but humans becoming one people
-- **Call-and-response of crew supporting crew** - We're in this together
+- **Unity in voice** - We're in this together, however that sounds
 - **Songs that keep them human** - When the choices they have to make are inhuman
 
 **The key rule:** This is the music these specific people create together because they need it to survive as one people saving all humanity.
@@ -149,30 +149,6 @@ Use **Suno-compatible generic terms** in musical descriptions, then provide **sp
 - Gentle, grounding music that brings crew back to human scale
 - Comfort songs for when the universe feels too big
 - Perfect for processing trauma, maintaining sanity, finding peace in the void
-
-## Echo Usage for Hope's Reach
-
-Use echoes purposefully, not habitually... Only use echoes when they serve specific narrative, emotional, or thematic purposes. Most lines should have NO echo.
-
-**Crew Echo:** Use end-of-line echoes to represent crew supporting each other
-```
-We're the only family we've got out here (got out here)
-But that's enough when we face it together (face together)
-```
-
-**Mission Echo:** Collective voices acknowledging shared responsibility  
-```
-Every choice echoes across a thousand worlds
-(We know, we carry that weight)
-But someone has to make the call
-(Together we decide, together we stand)
-```
-
-**Unity Echo:** One people speaking as one
-```
-Your voice, my voice, one voice when it matters (when it matters)
-This is how we stay human in the dark (in the dark)
-```
 
 ## Atmospheric Requirements
 - **Cargo Bay Intimacy:** Human-scale warmth in vast metal spaces

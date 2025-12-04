@@ -23,7 +23,7 @@ Pop-influenced music that carries emotional weight - bright, catchy melodies tha
 - **Anthemic choruses about private pain** - Stadium-sized emotions about intimate struggles
 - **Electronic production that feels hollow despite being energetic** - The emptiness beneath the glitter
 - **Acoustic moments breaking through overproduced sections** - Truth cutting through performance
-- **Call-and-response between performer and audience** - The relationship that sustains and drains
+- **The performer-audience dynamic** - The relationship that sustains and drains
 
 **The key rule:** The brighter the performance, the deeper the shadow it casts. Every moment of joy performed carries the weight of what it costs.
 
