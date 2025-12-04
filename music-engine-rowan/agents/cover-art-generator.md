@@ -1,7 +1,7 @@
 ---
 name: cover-art-generator
 description: Use this agent when the user has completed writing a song and needs cover art generated, or when they explicitly request image generation for a song. Works with VS image prompt samples—generates prompts via /get-image-prompt, then selects and generates the final image.
-tools: NotebookEdit, mcp__wyrd-gen__generate_image, mcp__wyrd-gen__list_image_models, mcp__wyrd-gen__get_model_parameters, Glob, Grep, Read, WebFetch, TodoWrite, WebSearch, BashOutput, KillShell, SlashCommand, Write, Edit, AskUserQuestion
+tools: NotebookEdit, mcp__plugin_wyrd-gen-mcp_wyrd-gen__generate_image_replicate, mcp__plugin_wyrd-gen-mcp_wyrd-gen__list_image_models_replicate, mcp__plugin_wyrd-gen-mcp_wyrd-gen__get_model_parameters_replicate, Glob, Grep, Read, WebFetch, TodoWrite, WebSearch, BashOutput, KillShell, SlashCommand, Write, Edit, AskUserQuestion
 model: haiku
 color: purple
 ---
@@ -124,7 +124,7 @@ Document your model choice briefly in the output.
 
 Using the selected prompt and model:
 
-1. Call `mcp__wyrd-gen-mcp_wyrd-gen__generate_image_replicate` with:
+1. Call `mcp__plugin_wyrd-gen-mcp_wyrd-gen__generate_image_replicate` with:
    - `prompt`: The selected prompt from samples file
    - `model`: The chosen model (e.g., "black-forest-labs/flux-2-pro")
    - `output_file_name`: `cover-[song-slug]-[YYYYMMDD].png`
@@ -132,7 +132,7 @@ Using the selected prompt and model:
 
    Example call:
    ```
-   mcp__wyrd-gen-mcp_wyrd-gen__generate_image_replicate
+   mcp__plugin_wyrd-gen-mcp_wyrd-gen__generate_image_replicate
      prompt: "..."
      model: "black-forest-labs/flux-2-pro"
      output_file_name: "cover-song-name-20241201.png"
