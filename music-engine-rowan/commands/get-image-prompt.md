@@ -35,6 +35,23 @@ Once the skill is loaded, you have access to image generation reference files wi
 
 ## Critical Guidelines
 
+### AVOID Photorealistic Styles
+
+**Cover art should never look like a photograph.** Always push toward illustrated, painterly, or stylized aesthetics.
+
+**DO NOT USE:**
+- "photorealistic," "hyperrealistic," "photo," "photography"
+- "4K photo," "DSLR," "camera," "lens"
+- Styles that mimic photography (even "oil painting" can look photographic with modern models)
+
+**DO USE:**
+- "illustration," "illustrated," "digital painting," "concept art"
+- "stylized," "painterly," "visible brushstrokes," "artistic"
+- Style-specific terms: "anime," "watercolor," "art nouveau," "graphic novel"
+- "hand-drawn," "sketch-like qualities," "artistic interpretation"
+
+**Golden Rule:** If it could be mistaken for a photograph at a glance, it's wrong for cover art. Push for obvious artistic stylization.
+
 ### AVOID Text Generation Issues
 
 **DO NOT USE (these become literal text in images):**
@@ -75,11 +92,12 @@ Before generating prompts, think through different visual directions:
 - Abstract/expressionist representation
 
 **Style Axis:**
-- Photorealistic / hyperreal
-- Painterly / traditional art
-- Digital art / concept art
-- Stylized / graphic
+- Illustrated / concept art (DEFAULT - always start here)
+- Painterly / traditional art (visible brushwork)
+- Stylized / graphic (bold shapes, clear outlines)
+- Anime / manga influenced
 - Experimental / mixed media
+- ~~Photorealistic~~ (NEVER use for cover art)
 
 **Composition Axis:**
 - Close-up / intimate focus
@@ -130,7 +148,7 @@ k: 3
 [Full detailed prompt with purely visual descriptions]
 
 ### Negative Prompt
-text, words, letters, excessive signage, banners, posters with text, labels, written language, [additional exclusions]
+photorealistic, hyperrealistic, photo, photograph, photography, DSLR, camera shot, 4K photo, text, words, letters, excessive signage, banners, posters with text, labels, written language, [additional exclusions]
 
 ### Visual Notes
 - Composition: [Key compositional choices]
@@ -218,21 +236,34 @@ After writing the samples file, present a brief summary:
 ## Quality Assurance
 
 Before including any sample, verify:
+- [ ] Style is clearly illustrated/stylized (NOT photorealistic)
 - [ ] No conceptual labels that could become text
 - [ ] All descriptions are purely visual
 - [ ] Color palettes are specific
 - [ ] Mood and atmosphere are clear
 - [ ] Technical specifications included
 - [ ] Theme style correctly applied (if applicable)
-- [ ] Negative prompt includes text-related exclusions
+- [ ] Negative prompt includes photorealism AND text exclusions
 
 ## Style Modifiers (Include as appropriate)
 
-- **"highly detailed"** - For intricate elements
-- **"masterpiece"** - For complex scenes
+**Stylization (use liberally):**
+- **"illustration"** / **"illustrated"** - Reinforces non-photographic style
 - **"concept art"** - For narrative-heavy content
-- **"cinematic"** - For dramatic moments
-- **"4K"** / **"professional"** - Quality enhancement
+- **"digital painting"** - Painterly but modern
+- **"visible brushstrokes"** - Ensures artistic texture
+- **"stylized"** - Pushes away from realism
+- **"hand-painted aesthetic"** - Traditional art feel
+
+**Quality (use carefully):**
+- **"highly detailed"** - For intricate elements (pair with stylization terms)
+- **"masterpiece"** - For complex scenes
+- **"cinematic lighting"** - Dramatic lighting without photorealism (specify "lighting" not just "cinematic")
+
+**AVOID these modifiers (they push toward photorealism):**
+- ~~"4K"~~ / ~~"8K"~~ - Use "highly detailed" instead
+- ~~"professional"~~ - Too vague, often triggers photo-style
+- ~~"realistic"~~ - Obvious but worth stating
 
 ## Anti-Patterns to Avoid
 
