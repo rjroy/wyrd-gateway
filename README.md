@@ -4,7 +4,7 @@ A collection of Claude Code plugins that extend Claude's capabilities with speci
 
 ## Overview
 
-**Wyrd Gateway** provides two powerful plugins for Claude Code:
+**Wyrd Gateway** provides three creative plugins for Claude Code:
 
 ### 🜇 Judgment Engine of Virelan
 
@@ -26,7 +26,18 @@ A creative songwriting and image prompt generation system for Suno AI 4.5, featu
 - **Themes**: Telveran, Valdris, Virelan, Brightvale, Hope's Reach, The Trap Streets
 - **Lenses**: Work empowerment, epic, lo-fi, comedy, universal resonance
 - **Commands**: `/write-lyrics`, `/get-image-prompt`
-- **Agents**: Cover art generator
+- **Agents**: Cover art generator, lyric writer, production designer, sampling curator
+
+### 📖 Story Engine of Wyrd
+
+A prose fiction system for crafting coherent narratives with character depth, plot structure, and continuity validation.
+
+**Philosophy**: Story-first creation with verbalized sampling to surface genuine creative alternatives.
+
+- **Worlds**: Virelan, Valdris, Telveran, Brightvale, Hope's Reach, The Trap Streets, Shattered Worlds
+- **Formats**: Short story, flash fiction, serialized, epic
+- **Commands**: `/write-story`, `/develop-character`, `/plan-plot`, `/review-story`
+- **Agents**: Concept developer, character builder, prose writer, quality checker, continuity validator
 
 ## Installation
 
@@ -55,6 +66,10 @@ ln -s /path/to/wyrd-gateway/judgment-engine-virelan judgment-engine-virelan
 # Or install only Music Engine
 cd ~/.claude/plugins
 ln -s /path/to/wyrd-gateway/music-engine-rowan music-engine-rowan
+
+# Or install only Story Engine
+cd ~/.claude/plugins
+ln -s /path/to/wyrd-gateway/story-engine-wyrd story-engine-wyrd
 ```
 
 ### Verify Installation
@@ -65,7 +80,7 @@ Start Claude Code and check that the plugins are loaded:
 claude --debug
 ```
 
-You should see both plugins listed in the loaded plugins section.
+You should see all three plugins listed in the loaded plugins section.
 
 ## Quick Start
 
@@ -117,6 +132,29 @@ This activates the two-phase songwriting workflow:
 
 Or let Claude automatically invoke the `cover-art-generator` agent after completing a song.
 
+### Story Engine
+
+**Write a story:**
+```
+/story-engine-wyrd:write-story
+```
+
+This activates the story creation workflow:
+1. **Concept**: Develop premise, characters, and narrative arc
+2. **Character Building**: Deep character development with desire/fear frameworks
+3. **Prose Writing**: Draft scenes with POV differentiation and voice consistency
+4. **Quality Review**: Continuity validation and craft assessment
+
+**Develop a character:**
+```
+/story-engine-wyrd:develop-character
+```
+
+**Plan a plot:**
+```
+/story-engine-wyrd:plan-plot
+```
+
 ## Features
 
 ### Judgment Engine
@@ -166,6 +204,34 @@ Or let Claude automatically invoke the `cover-art-generator` agent after complet
 - Suno AI 4.5 Custom Mode (lyrics, style, excluded tags)
 - Cover art image prompts
 - Genre-specific formatting and production guidance
+
+### Story Engine
+
+**Workflow**:
+- Verbalized Sampling at each creative stage (k=5 alternatives with probabilities)
+- Concept approval before prose drafting
+- Character sheets with desire/fear/inversion frameworks
+- POV differentiation and voice consistency
+- Continuity validation across scenes
+
+**Agents**:
+- `concept-developer` - Develops story premises with VS alternatives
+- `character-builder` - Creates deep character profiles
+- `prose-writer` - Drafts scenes with voice differentiation
+- `quality-checker` - Assesses craft and coherence
+- `continuity-validator` - Validates consistency across narrative
+- `sampling-curator` - Manages VS selection workflow
+
+**Commands**:
+- `/write-story` - Full story creation workflow
+- `/develop-character` - Character development focus
+- `/plan-plot` - Plot structure and scene breakdown
+- `/review-story` - Quality and continuity assessment
+
+**Shared Worlds** (with Music Engine):
+- Stories and songs can inhabit the same fictional universes
+- Consistent theming enables cross-media narratives
+- Character arcs can span prose and music
 
 ## Documentation
 
@@ -217,6 +283,15 @@ Each plugin follows the standard Claude Code plugin structure:
 - **Cover art creation**: Generate matching visuals for songs
 - **Musical storytelling**: Craft narratives with authentic characters
 - **Atmospheric design**: Coordinate production elements for thematic coherence
+
+### Story Engine
+
+- **Short fiction**: Craft complete short stories with coherent narrative arcs
+- **Character development**: Build deep character profiles with psychological frameworks
+- **World exploration**: Write prose within the shared fictional universes
+- **Cross-media projects**: Create stories that pair with Music Engine albums
+- **Scene crafting**: Develop individual scenes with voice differentiation
+- **Series development**: Plan and write serialized fiction with continuity tracking
 
 ## Development
 
@@ -288,3 +363,6 @@ Built for Claude Code, leveraging the power of:
 
 > _"Story-first songwriting where musical decisions serve narrative needs."_
 > — Music Engine philosophy
+
+> _"Genuine alternatives surface when you ask for distributions, not instances."_
+> — Story Engine philosophy
