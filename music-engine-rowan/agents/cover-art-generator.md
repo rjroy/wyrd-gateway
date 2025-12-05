@@ -128,7 +128,10 @@ Using the selected prompt and model:
    - `prompt`: The selected prompt from samples file
    - `model`: The chosen model (e.g., "black-forest-labs/flux-2-pro")
    - `output_file_name`: `cover-[song-slug]-[YYYYMMDD].png`
-   - `parameters`: **MUST include `{"aspect_ratio": "9:16"}`** - Suno displays cover art in portrait format, NOT square. The default is 1:1 which is WRONG for Suno.
+   - `output_directory`: Path to the song folder - saves directly there
+   - `parameters`: Model-specific options:
+     - `"aspect_ratio": "9:16"` - **REQUIRED** - Suno displays cover art in portrait format, NOT square
+     - `"output_format": "png"` - Request PNG (model may ignore and return webp)
 
    Example call:
    ```
@@ -136,15 +139,26 @@ Using the selected prompt and model:
      prompt: "..."
      model: "black-forest-labs/flux-2-pro"
      output_file_name: "cover-song-name-20241201.png"
+     output_directory: "/path/to/song-folder"
      parameters: {"aspect_ratio": "9:16", "output_format": "png"}
    ```
 
-2. Monitor for text artifacts—if text appears in the image:
+   Note: `output_format` requests PNG but some models may return webp regardless - always check `saved_files` for actual path.
+
+2. **⚠️ CRITICAL: Use the returned `saved_files` path, not your requested filename:**
+   - The MCP response includes `"saved_files": ["/actual/path/to/file.webp"]`
+   - The actual file may have a DIFFERENT extension (e.g., webp instead of png)
+   - The actual file may have a suffix like `_0` to avoid collisions
+   - **ALWAYS use the path from `saved_files[0]`** when referencing the generated image
+   - **NEVER write, create, or convert image files yourself** - only use what the MCP returned
+   - If you try to reference a `.png` file when the MCP saved a `.webp`, it won't exist
+
+3. Monitor for text artifacts—if text appears in the image:
    - Note the issue
    - Adjust prompt to be more purely visual
    - Regenerate
 
-3. **⚠️ If any error occurs during generation:**
+4. **⚠️ If any error occurs during generation:**
    - IMMEDIATELY tell the user to check https://replicate.com/predictions
    - The request likely succeeded on Replicate's end even if the client failed
    - Media generation tokens are expensive—don't regenerate blindly
@@ -187,7 +201,10 @@ Would you like any adjustments, or shall I generate with a different approach?
 
 - **ALWAYS load the music-engine-reference skill first** - Required to access theme art styles
 - **ALWAYS use /get-image-prompt** - Never create prompts manually
-- **ALWAYS pass `parameters: {"aspect_ratio": "9:16"}` to the image generator** - Default is square (1:1) which is WRONG. Suno requires portrait format.
+- **ALWAYS pass `aspect_ratio: "9:16"` in parameters** - Default is square (1:1) which is WRONG. Suno requires portrait format.
+- **ALWAYS pass `output_directory`** - Save directly to the song folder, don't leave files in the working directory.
+- **ALWAYS use the path from `saved_files` in the MCP response** - The file may be webp instead of png, and may have `_0` suffix
+- **NEVER use Write/Edit tools on image files** - You cannot copy, move, or convert images. Just reference the path the MCP returned.
 - **ALWAYS check available models** before generating
 - **ALWAYS cleanup samples file** after successful generation
 - **NEVER retry on error without telling user to check Replicate first** - credits are consumed even on client failures
