@@ -44,7 +44,7 @@ The cover art already establishes the visual. Your job is to add compelling moti
 
 Find the cover art to animate:
 
-1. Check for recent cover art files: `cover-*.png` in current directory
+1. Check for recent cover art files: `cover-*.*` in current directory (may be .png, .webp, .jpg)
 2. Ask user to confirm which image to use
 3. Read the image to understand its visual content
 
@@ -172,18 +172,26 @@ Using the selected prompt, model, and source image:
    - `prompt`: The selected motion prompt from samples file
    - `model`: The chosen model
    - `output_file_name`: `hook-[song-slug]-[YYYYMMDD].mp4`
-   - `parameters`: Model-specific parameters if needed
+   - `output_directory`: Path to the song folder - saves directly there
+   - `parameters`: Model-specific options if needed
 
    Example call:
    ```
    mcp__plugin_wyrd-gen-mcp_wyrd-gen__generate_video_replicate
-     image: "/path/to/cover-song-name-20241201.png"
+     image: "/path/to/cover-song-name-20241201.webp"
      prompt: "Slow dolly in, subject's eyes shift slightly..."
      model: "minimax/hailuo-02"
      output_file_name: "hook-song-name-20241201.mp4"
+     output_directory: "/path/to/song-folder"
    ```
 
-2. **⚠️ If ANY error occurs:**
+2. **⚠️ CRITICAL: Use the returned `saved_files` path, not your requested filename:**
+   - The MCP response includes `"saved_files": ["/actual/path/to/file.mp4"]`
+   - The actual file may have a suffix like `_0` to avoid collisions
+   - **ALWAYS use the path from `saved_files[0]`** when referencing the generated video
+   - **NEVER use Write/Edit tools on video files** - You cannot copy, move, or convert videos
+
+3. **⚠️ If ANY error occurs:**
    - IMMEDIATELY tell user to check https://replicate.com/predictions
    - The video likely generated despite the error
    - Video generation costs real money—NEVER auto-retry
@@ -228,6 +236,9 @@ Would you like to preview, regenerate with different motion, or try a different 
 
 - **ALWAYS confirm cost with user** before any video generation
 - **ALWAYS use /get-video-prompt** - Never create motion prompts manually
+- **ALWAYS pass `output_directory`** - Save directly to the song folder, don't leave files in the working directory.
+- **ALWAYS use the path from `saved_files` in the MCP response** - The file may have `_0` suffix for collision avoidance
+- **NEVER use Write/Edit tools on video files** - You cannot copy, move, or convert videos. Just reference the path the MCP returned.
 - **NEVER auto-retry on error** - Check Replicate predictions first
 - **NEVER generate without explicit user approval** - Video is expensive
 - **Cleanup samples file** after successful generation
