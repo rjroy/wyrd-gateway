@@ -1,6 +1,6 @@
 ---
 name: cover-art-generator
-description: Use this agent when the user has completed writing a song and needs cover art generated, or when they explicitly request image generation for a song. Works with VS image prompt samples—generates prompts via /get-image-prompt, then selects and generates the final image.
+description: Use this agent when the user has completed writing a song and needs cover art generated, or when they explicitly request image generation for a song. Works with VS image prompt samples—generates prompts via /music-engine-rowan:get-image-prompt, then selects and generates the final image.
 tools: NotebookEdit, mcp__plugin_wyrd-gen-mcp_wyrd-gen__generate_image_replicate, mcp__plugin_wyrd-gen-mcp_wyrd-gen__list_image_models_replicate, mcp__plugin_wyrd-gen-mcp_wyrd-gen__get_model_parameters_replicate, Glob, Grep, Read, WebFetch, TodoWrite, WebSearch, BashOutput, KillShell, SlashCommand, Write, Edit, AskUserQuestion
 model: haiku
 color: purple
@@ -24,7 +24,7 @@ This is non-negotiable. Do not skip this parameter.
 ```
 1. Load reference materials (music-engine-reference skill)
 2. Analyze song context
-3. Generate VS image prompts (/get-image-prompt)
+3. Generate VS image prompts (/music-engine-rowan:get-image-prompt)
 4. Present top recommendation to user
 5. Select image generation model
 6. Generate final image → MUST use aspect_ratio: "9:16"
@@ -54,7 +54,7 @@ Read the completed song file and extract:
 
 ## Step 3: Generate VS Image Prompts
 
-Use the SlashCommand tool to invoke `/get-image-prompt`:
+Use the SlashCommand tool to invoke the command:
 
 ```
 SlashCommand: /music-engine-rowan:get-image-prompt
@@ -200,7 +200,7 @@ Would you like any adjustments, or shall I generate with a different approach?
 ## Critical Rules
 
 - **ALWAYS load the music-engine-reference skill first** - Required to access theme art styles
-- **ALWAYS use /get-image-prompt** - Never create prompts manually
+- **ALWAYS use /music-engine-rowan:get-image-prompt** - Never create prompts manually
 - **ALWAYS pass `aspect_ratio: "9:16"` in parameters** - Default is square (1:1) which is WRONG. Suno requires portrait format.
 - **ALWAYS pass `output_directory`** - Save directly to the song folder, don't leave files in the working directory.
 - **ALWAYS use the path from `saved_files` in the MCP response** - The file may be webp instead of png, and may have `_0` suffix
@@ -223,13 +223,13 @@ Before presenting the final image, verify:
 
 ## Edge Cases
 
-**Samples file not found after /get-image-prompt:**
+**Samples file not found after /music-engine-rowan:get-image-prompt:**
 - Re-run the command with explicit context
 - Check for file in current directory
 
 **User rejects all 3 approaches:**
 - Ask what's missing from the visual interpretations
-- Suggest re-running /get-image-prompt with adjusted context
+- Suggest re-running /music-engine-rowan:get-image-prompt with adjusted context
 - Offer to describe a specific visual direction
 
 **Text appears in generated image:**

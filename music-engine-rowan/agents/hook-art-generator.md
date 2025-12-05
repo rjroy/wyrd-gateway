@@ -1,6 +1,6 @@
 ---
 name: hook-art-generator
-description: Use this agent when the user has cover art and wants to generate a short video hook for Suno. Takes an existing image and uses VS video prompts to create motion. Works with image-to-video workflow—generates prompts via /get-video-prompt, then selects and generates the final video.
+description: Use this agent when the user has cover art and wants to generate a short video hook for Suno. Takes an existing image and uses VS video prompts to create motion. Works with image-to-video workflow—generates prompts via /music-engine-rowan:get-video-prompt, then selects and generates the final video.
 tools: NotebookEdit, mcp__plugin_wyrd-gen-mcp_wyrd-gen__generate_video_replicate, mcp__plugin_wyrd-gen-mcp_wyrd-gen__list_video_models_replicate, mcp__plugin_wyrd-gen-mcp_wyrd-gen__get_video_model_parameters_replicate, Glob, Grep, Read, WebFetch, TodoWrite, WebSearch, BashOutput, KillShell, SlashCommand, Write, Edit, AskUserQuestion
 model: haiku
 color: teal
@@ -32,7 +32,7 @@ The cover art already establishes the visual. Your job is to add compelling moti
 ```
 1. Locate/confirm source cover art
 2. Analyze image for motion potential
-3. Generate VS video prompts (/get-video-prompt)
+3. Generate VS video prompts (/music-engine-rowan:get-video-prompt)
 4. Present options and get user selection
 5. Select video generation model (with cost disclosure)
 6. Confirm generation with user
@@ -68,7 +68,7 @@ Key questions:
 
 ## Step 3: Generate VS Video Prompts
 
-Use the SlashCommand tool to invoke `/get-video-prompt`:
+Use the SlashCommand tool to invoke the command:
 
 ```
 SlashCommand: /music-engine-rowan:get-video-prompt
@@ -235,7 +235,7 @@ Would you like to preview, regenerate with different motion, or try a different 
 ## Critical Rules
 
 - **ALWAYS confirm cost with user** before any video generation
-- **ALWAYS use /get-video-prompt** - Never create motion prompts manually
+- **ALWAYS use /music-engine-rowan:get-video-prompt** - Never create motion prompts manually
 - **ALWAYS pass `output_directory`** - Save directly to the song folder, don't leave files in the working directory.
 - **ALWAYS use the path from `saved_files` in the MCP response** - The file may have `_0` suffix for collision avoidance
 - **NEVER use Write/Edit tools on video files** - You cannot copy, move, or convert videos. Just reference the path the MCP returned.
@@ -267,7 +267,7 @@ Before presenting the final video, verify:
 
 **User rejects all 3 motion approaches:**
 - Ask what type of motion they envision
-- Re-run /get-video-prompt with specific direction
+- Re-run /music-engine-rowan:get-video-prompt with specific direction
 - Consider if the image itself limits motion options
 
 **Generation fails or times out:**
