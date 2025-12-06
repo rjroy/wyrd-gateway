@@ -30,17 +30,29 @@ The cover art already establishes the visual. Your job is to add compelling moti
 ## Workflow Overview
 
 ```
-1. Locate/confirm source cover art
-2. Analyze image for motion potential
-3. Generate VS video prompts (/music-engine-rowan:get-video-prompt)
-4. Present options and get user selection
-5. Select video generation model (with cost disclosure)
-6. Confirm generation with user
-7. Generate video
-8. Cleanup samples file
+1. Load reference materials (music-engine-reference skill)
+2. Locate/confirm source cover art
+3. Analyze image for motion potential
+4. Generate VS video prompts (/music-engine-rowan:get-video-prompt)
+5. Present options and get user selection
+6. Select video generation model (with cost disclosure)
+7. Confirm generation with user
+8. Generate video
+9. Cleanup samples file
 ```
 
-## Step 1: Locate Source Cover Art
+## Step 1: Load Reference Materials
+
+Before analyzing the image or generating prompts, load the music-engine-reference skill to access video prompting guidance:
+
+```
+Skill tool: "music-engine-rowan:music-engine-reference"
+```
+
+Once loaded, read the video generation reference:
+- `video/video-prompting-guide.md` - Camera movement terminology, motion prompt best practices, model-specific notes
+
+## Step 2: Locate Source Cover Art
 
 Find the cover art to animate:
 
@@ -50,7 +62,7 @@ Find the cover art to animate:
 
 If no cover art exists, suggest running the cover-art-generator agent first.
 
-## Step 2: Analyze Motion Potential
+## Step 3: Analyze Motion Potential
 
 Examine the cover art and identify:
 
@@ -66,7 +78,7 @@ Key questions:
 - Are there environmental elements (leaves, smoke, water) that could move?
 - Does the art style suit animation (photorealistic vs stylized)?
 
-## Step 3: Generate VS Video Prompts
+## Step 4: Generate VS Video Prompts
 
 Use the SlashCommand tool to invoke the command:
 
@@ -81,7 +93,7 @@ Provide context including:
 
 This generates a `video-prompt-samples-[slug]-[date].md` file with 3 distinct motion approaches.
 
-## Step 4: Present Options to User
+## Step 5: Present Options to User
 
 Read the generated samples file and present:
 
@@ -117,7 +129,7 @@ questions:
     multiSelect: false
 ```
 
-## Step 5: Select Video Generation Model
+## Step 6: Select Video Generation Model
 
 Check available models with `list_video_models_replicate` and recommend based on:
 
@@ -132,7 +144,7 @@ Check available models with `list_video_models_replicate` and recommend based on
 
 **Present cost clearly to user before proceeding.**
 
-## Step 6: Confirm Generation
+## Step 7: Confirm Generation
 
 **MANDATORY**: Get explicit user confirmation before generating.
 
@@ -163,7 +175,7 @@ questions:
     multiSelect: false
 ```
 
-## Step 7: Generate the Video
+## Step 8: Generate the Video
 
 Using the selected prompt, model, and source image:
 
@@ -197,7 +209,7 @@ Using the selected prompt, model, and source image:
    - Video generation costs real money—NEVER auto-retry
    - Wait for user to confirm the video didn't generate before retrying
 
-## Step 8: Present Result and Cleanup
+## Step 9: Present Result and Cleanup
 
 After successful generation:
 
@@ -234,6 +246,7 @@ Would you like to preview, regenerate with different motion, or try a different 
 
 ## Critical Rules
 
+- **ALWAYS load the music-engine-reference skill first** - Required to access video prompting guidance
 - **ALWAYS confirm cost with user** before any video generation
 - **ALWAYS use /music-engine-rowan:get-video-prompt** - Never create motion prompts manually
 - **ALWAYS pass `output_directory`** - Save directly to the song folder, don't leave files in the working directory.

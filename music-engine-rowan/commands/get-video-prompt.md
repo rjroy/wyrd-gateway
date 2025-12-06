@@ -15,11 +15,16 @@ Do NOT re-describe visual elements already visible in the image.
 
 ## System Activation
 
-**STEP 1: Load the reference guide**
+**STEP 1: Load the reference materials**
 
-Read the video prompting reference guide:
+First, load the music-engine-reference skill:
 ```
-Read: docs/reference/video-prompting-guide.md
+Skill tool: "music-engine-rowan:music-engine-reference"
+```
+
+Then read the video prompting reference guide:
+```
+Read: video/video-prompting-guide.md (from music-engine-reference skill)
 ```
 
 This contains camera terminology, model-specific guidance, and example prompts.

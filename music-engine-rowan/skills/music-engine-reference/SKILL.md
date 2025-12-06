@@ -147,6 +147,15 @@ Skill tool with command: "music-engine-rowan:music-engine-reference"
 - Art direction for cover art generation
 - Thematic visual elements
 
+### Video Generation Resources
+
+**`video/video-prompting-guide.md`**
+- Best practices for AI video generation prompts
+- Image-to-video workflow guidance
+- Camera movement terminology and techniques
+- Model-specific notes (Minimax, Kling, PixVerse, WAN)
+- Motion prompt construction guidelines
+
 ## File Organization
 
 ```
@@ -179,9 +188,11 @@ music-engine-reference/
 │   │   └── framework-saga.md
 │   └── songwriters/               # Songwriter personas
 │       └── songwriter-lyra.md
-└── images/                        # Image generation
-    ├── base.md
-    └── Suno Theme Art Styles Guide.md
+├── images/                        # Image generation
+│   ├── base.md
+│   └── Suno Theme Art Styles Guide.md
+└── video/                         # Video generation
+    └── video-prompting-guide.md
 ```
 
 ## Usage Pattern
