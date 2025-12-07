@@ -123,6 +123,35 @@ Common voices in Shattered Worlds stories:
 - **Displaced Melancholy:** Homesick-for-impossible-place reverb
 - **Survivor Testimony Processing:** Documentary authenticity with cosmic weight
 
+### Suno Voice and Phase Translations
+When writing for Suno, translate reality-breaking concepts into concrete descriptors by phase:
+
+**Reality-Breaking Progression Phases:**
+| Phase | Concept | Suno Translation |
+|-------|---------|------------------|
+| Mundane | Documentary normalcy | `spoken word`, `lo-fi ambient`, `minimal acoustic`, `calm narrative vocals` |
+| Breaking | Physics collapse | `chaotic percussion`, `glitchy transitions`, `building orchestral intensity`, `accelerating tempo` |
+| Displaced | Wrong-normal | `ethereal drone`, `spacey ambient`, `alien atmospheric textures`, `reverb-heavy calm` |
+
+**Vocal Progression Translations:**
+| Concept | Suno Translation |
+|---------|------------------|
+| `Documentary vocals` | `spoken word narration`, `calm male/female storytelling vocals` |
+| `Panic vocals` | `urgent desperate vocals`, `shouted delivery`, `breathless vocals` |
+| `Acceptance vocals` | `ethereal resigned vocals`, `soft atmospheric vocals`, `distant reverb vocals` |
+| `Survivor testimony` | `documentary spoken word with reverb`, `narrative vocals with weight` |
+
+**Arrangement Translations:**
+| Concept | Suno Translation |
+|---------|------------------|
+| `Reality-Breaking Progression` | `progressive build from ambient to orchestral chaos to ethereal drone` |
+| `Acoustic foundation dissolving` | `acoustic intro building to distorted climax` |
+| `Orchestral chaos` | `cinematic crescendo with chaotic percussion` |
+| `Otherworldly ambient` | `spacey synths`, `alien drone textures`, `ethereal atmospheric pads` |
+| `Wrong-normal atmosphere` | `unsettling ambient`, `slightly dissonant pads`, `eerie calm` |
+
+**Never output conceptual phase descriptions directly in Suno style fields** - always translate to concrete vocal, tempo, and arrangement descriptors.
+
 ## Musical Transition Preferences
 Shattered Worlds transitions should mirror reality breakdown:
 - **Normal → Questioning** (something's wrong but what?)

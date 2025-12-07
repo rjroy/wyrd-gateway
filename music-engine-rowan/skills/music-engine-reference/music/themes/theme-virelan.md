@@ -79,6 +79,20 @@ Sacred epithets representing gods/spirits speaking through Virelan's machinery:
 - **The Scribe** - Steady strength with sustained power
 - **The Forgemaster** - Hammering rhythms with fiery intensity
 
+### Suno Voice Translations
+When writing for Suno, translate Divine Voice epithets into concrete vocal descriptors:
+
+| Epithet | Suno Translation | When to Use |
+|---------|------------------|-------------|
+| The Doubter | `hesitant tenor with questioning phrasing` | Uncertainty, moral questioning, seeking truth |
+| The Blade | `sharp staccato vocals with precise diction` | Decisive moments, cutting through doubt, swift judgment |
+| The Oracle | `ethereal soprano with sustained reverb` | Prophecy, mystical revelation, divine wisdom |
+| The Weaver | `flowing legato vocals with melodic transitions` | Connection, unity, weaving fates together |
+| The Scribe | `steady baritone with deliberate pacing` | Recording truth, witnessing, documentation |
+| The Forgemaster | `powerful bass with percussive delivery` | Creation, transformation, soul-shaping under pressure |
+
+**Never output epithet names directly in Suno style fields** - always translate to the concrete vocal descriptors above.
+
 ### Glitch-Hop Prophecy Stuttering:
 For broken divine transmissions, incorporate deliberate st-st-stuttering:
 ```

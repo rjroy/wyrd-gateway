@@ -88,6 +88,37 @@ Pop-influenced music that carries emotional weight - bright, catchy melodies tha
 - Often appears as bridges or breakdowns in larger arrangements
 - Perfect for moments of authentic connection piercing through performance
 
+### Suno Voice Translations
+When writing for Suno, translate Performance/Authentic mode concepts into concrete descriptors:
+
+**Performance Voice → Concrete Options:**
+| Vocal Style | When to Use |
+|-------------|-------------|
+| `polished pop vocals with stadium reverb` | Full performance mode, crowd-pleasing moments |
+| `bright female vocals with electronic shimmer` | Glamorous facade, spotlight energy |
+| `powerful belted vocals with arena presence` | Anthemic choruses, peak performance |
+| `auto-tuned vocals with synthetic warmth` | Artificial perfection, manufactured persona |
+| `energetic dance-pop vocals` | High-energy performance, hiding exhaustion |
+
+**Authentic Voice → Concrete Options:**
+| Vocal Style | When to Use |
+|-------------|-------------|
+| `intimate acoustic vocals, close-mic'd` | Backstage vulnerability, real self |
+| `raw breathy vocals with minimal processing` | Truth-telling moments, breaking through |
+| `soft piano ballad vocals` | Family sacrifice, private pain |
+| `stripped-down whispered vocals` | Internal monologue, what they really think |
+| `vulnerable cracked vocals` | Exhaustion showing through, facade slipping |
+
+**Energy Mode Translations:**
+| Mode | Suno Translation |
+|------|------------------|
+| Performance Mode Energy | `stadium pop with electronic production and driving synths` |
+| Authentic Mode Energy | `intimate acoustic with piano and raw vocals` |
+| Nostalgic Performance Energy | `80s synthwave pop with retro electronic textures` |
+| Truth-Breaking Energy | `stripped acoustic breakdown with vulnerable vocals` |
+
+**Never output "Performance Voice" or "Authentic Voice" directly in Suno style fields** - always translate to concrete vocal and production descriptors.
+
 ## Brightvale Proper Noun
 **Brightvale** - The world name, use occasionally in lyrics: "In Brightvale, the brightest lights cast the deepest shadows" or "Another night in Brightvale's endless show"
 
