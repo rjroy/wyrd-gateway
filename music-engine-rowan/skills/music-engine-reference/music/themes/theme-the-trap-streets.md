@@ -131,6 +131,44 @@ Common voices in Trap Streets stories:
 - Community voices should feel like they're in the same underground space
 - Raw emotional truth over technical perfection
 
+### Suno Voice Translations
+When writing for Suno, translate processing concepts into concrete descriptors:
+
+**Raw Trap Voice → Concrete Options:**
+| Vocal Style | When to Use |
+|-------------|-------------|
+| `gritty male rap vocals with lo-fi warmth` | Street storytelling, survival narratives |
+| `raw female rap vocals with tape saturation` | Authentic resistance, truth-telling |
+| `aggressive rap delivery with analog distortion` | Defiant anthems, fighting back |
+| `conversational rap flow with basement reverb` | Community stories, shared experience |
+
+**Punk Voice → Concrete Options:**
+| Vocal Style | When to Use |
+|-------------|-------------|
+| `shouty punk vocals with distorted edges` | Anti-establishment energy, raw defiance |
+| `raw female punk vocals with garage reverb` | DIY authenticity, unpolished truth |
+| `aggressive punk delivery with lo-fi crunch` | Explosive resistance, breaking through |
+| `spoken punk vocals with analog grit` | Manifesto moments, declarations |
+
+**Community Voice → Concrete Options:**
+| Vocal Style | When to Use |
+|-------------|-------------|
+| `group vocals with basement room reverb` | Collective anthems, shared struggle |
+| `call-and-response vocals with lo-fi processing` | Community building, mutual support |
+| `layered rough harmonies with tape warmth` | Unity moments, voices lifting voices |
+| `crowd chant vocals with underground acoustics` | Protest energy, collective power |
+
+**Processing Term Translations:**
+| Concept | Suno Translation |
+|---------|------------------|
+| `street credibility` | `gritty rap vocals`, `raw delivery` |
+| `analog saturation` | `tape warmth`, `lo-fi processing` |
+| `DIY punk attitude` | `garage punk vocals`, `rough distortion` |
+| `basement reverb` | `room reverb`, `underground acoustics` |
+| `underground energy` | `lo-fi`, `raw`, `unpolished` |
+
+**Never output conceptual processing terms directly in Suno style fields** - always translate to concrete vocal descriptors.
+
 ## Cultural Sensitivity Notes
 
 **The Trap Streets theme draws inspiration from:**

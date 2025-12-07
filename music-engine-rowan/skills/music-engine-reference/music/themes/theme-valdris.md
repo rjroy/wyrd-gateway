@@ -27,6 +27,39 @@ This can manifest as:
 - Dialogue or tension between living and dead perspectives
 - Harmonic tension representing the veil between worlds
 
+### Suno Voice Translations
+When writing for Suno, translate conceptual voices into concrete descriptors. Choose based on the song's specific character and emotional needs:
+
+**Voice of the Living → Concrete Options:**
+| Vocal Style | When to Use |
+|-------------|-------------|
+| `warm female vocals` | Nurturing, maternal, grounded presence |
+| `hopeful tenor` | Yearning, seeking, journeying protagonist |
+| `breathy intimate vocals` | Personal confession, vulnerability |
+| `melodic alto` | Grounded wisdom, calm strength |
+| `clear soprano` | Innocent, pure, untouched by darkness |
+| `passionate baritone` | Determined, protective, fighting back |
+
+**Voice of the Dead → Concrete Options:**
+| Vocal Style | When to Use |
+|-------------|-------------|
+| `ethereal soprano` | Ghostly presence, otherworldly beauty |
+| `whispered vocals with heavy reverb` | Secrets from beyond, intimate dread |
+| `spectral choir` | Collective dead, ancient chorus |
+| `hollow reverb vocals` | Emptiness, loss of humanity |
+| `distant falsetto` | Fading memory, unreachable spirit |
+| `deep spoken word` | Prophetic pronouncement, ancient authority |
+
+**Instrumentation Translations:**
+| Living Realm | Dead Realm |
+|--------------|------------|
+| acoustic guitar, warm strings | church organ, cold synth pads |
+| gentle piano, folk harp | distant bells, music box |
+| warm cello, violin | theremin, bowed glass |
+| natural reverb | cathedral reverb, ghostly delay |
+
+**Never output "Living Voice" or "Dead Voice" directly in Suno style fields** - always translate to concrete vocal and instrumental descriptors.
+
 ## Poetic Conventions
 
 ### Valdris-Specific Voice Patterns:
