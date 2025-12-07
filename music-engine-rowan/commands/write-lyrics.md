@@ -19,7 +19,8 @@ Phase 2: VS-Song Execution (sub-agents + curator)
     │   ↓ sampling-curator → user selects → update song file
     ├── production-designer → production-samples.md (k=5)
     │   ↓ sampling-curator → user selects → update song file
-    └── suno-formatter → Final formatted output (deterministic)
+    └── song-reviewer → Fresh-eyes quality review (phase: reviewed)
+        ↓ suno-formatter → Final formatted output (deterministic)
 
 Present completed song to user
     ↓ Optional: cover-art-generator (with VS image prompts)
@@ -216,9 +217,24 @@ Task tool:
            Cleanup: Delete production-samples.md after selection."
 ```
 
-### Step 12: Format for Suno
+### Step 12: Review the Song
 
-After production is selected:
+After production is selected, spawn the reviewer for fresh-eyes quality check:
+
+```
+Task tool:
+  subagent_type: music-engine-rowan:song-reviewer
+  prompt: "Review the song in [song-directory]/concept-approved.md for quality issues.
+           Check concept alignment, lyrical quality, production coherence, and Suno compatibility.
+           Present findings to user and apply fixes if requested.
+           Update phase to reviewed when complete."
+```
+
+The reviewer comes in with fresh context—no memory of the creative process—which helps catch issues the creative agents missed while too close to the work.
+
+### Step 13: Format for Suno
+
+After review is complete (phase: reviewed):
 
 ```
 Task tool:
@@ -228,7 +244,7 @@ Task tool:
            Update phase to complete."
 ```
 
-### Step 13: Present Results
+### Step 14: Present Results
 
 After all agents complete:
 1. Read the final song file
@@ -237,6 +253,7 @@ After all agents complete:
    - Which concept was selected (from k=5)
    - Which lyrical approach was selected (from k=5)
    - Which production approach was selected (from k=5)
+   - What the review found and any fixes applied
 4. Offer to generate cover art using the `cover-art-generator` agent
 
 ## Revision Flow
@@ -316,6 +333,7 @@ The music-engine-reference skill provides:
 | Concept Development | 5 | Auto-recommend, user confirms |
 | Lyric Writing | 5 | Auto-recommend via curator |
 | Production Design | 5 | Auto-recommend via curator |
+| Song Review | - | Fresh-eyes quality check, user approves fixes |
 | Cover Art (optional) | 3 | Auto-recommend via curator |
 
 ---
