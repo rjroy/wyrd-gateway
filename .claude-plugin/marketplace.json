@@ -24,6 +24,13 @@
       "description": "Story creation system with multiple fictional worlds, genre lenses, and format support for flash fiction through epic narratives",
       "repository": "https://github.com/rjroy/wyrd-gateway.git",
       "license": "MIT"
+    },
+    {
+      "name": "wyrd-gen-mcp",
+      "source": "./wyrd-gen-mcp",
+      "description": "MCP server for AI image and video generation via Replicate, supporting multiple models and generation parameters.",
+      "repository": "https://github.com/rjroy/wyrd-gateway.git",
+      "license": "MIT"
     }
   ]
 }
