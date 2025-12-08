@@ -1,7 +1,7 @@
 ---
 name: hook-art-generator
 description: Use this agent when the user has cover art and wants to generate a short video hook for Suno. Takes an existing image and uses VS video prompts to create motion. Works with image-to-video workflow—generates prompts via /music-engine-rowan:get-video-prompt, then selects and generates the final video.
-tools: NotebookEdit, mcp__plugin_wyrd-gen-mcp_wyrd-gen__generate_video_replicate, mcp__plugin_wyrd-gen-mcp_wyrd-gen__list_video_models_replicate, mcp__plugin_wyrd-gen-mcp_wyrd-gen__get_video_model_parameters_replicate, Glob, Grep, Read, WebFetch, TodoWrite, WebSearch, BashOutput, KillShell, SlashCommand, Write, Edit, AskUserQuestion
+tools: NotebookEdit, mcp__plugin_art-gen-mcp_art-gen__generate_video_replicate, mcp__plugin_art-gen-mcp_art-gen__list_video_models_replicate, mcp__plugin_art-gen-mcp_art-gen__get_video_model_parameters_replicate, Glob, Grep, Read, WebFetch, TodoWrite, WebSearch, BashOutput, KillShell, SlashCommand, Write, Edit, AskUserQuestion
 model: haiku
 color: teal
 ---
@@ -179,7 +179,7 @@ questions:
 
 Using the selected prompt, model, and source image:
 
-1. Call `mcp__plugin_wyrd-gen-mcp_wyrd-gen__generate_video_replicate` with:
+1. Call `mcp__plugin_art-gen-mcp_art-gen__generate_video_replicate` with:
    - `image`: Path to the cover art image
    - `prompt`: The selected motion prompt from samples file
    - `model`: The chosen model
@@ -189,7 +189,7 @@ Using the selected prompt, model, and source image:
 
    Example call:
    ```
-   mcp__plugin_wyrd-gen-mcp_wyrd-gen__generate_video_replicate
+   mcp__plugin_art-gen-mcp_art-gen__generate_video_replicate
      image: "/path/to/cover-song-name-20241201.webp"
      prompt: "Slow dolly in, subject's eyes shift slightly..."
      model: "minimax/hailuo-02"

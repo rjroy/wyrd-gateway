@@ -248,7 +248,7 @@ a193f07 - Rjroy/sub agents (#3)
 - **production-designer** — Designs k=5 production/atmosphere approaches
 - **suno-formatter** — Transforms lyrics + production into Suno Custom Mode format
 - **sampling-curator** — Manages selection from VS sample outputs
-- **cover-art-generator** — Creates cover art images via wyrd-gen MCP
+- **cover-art-generator** — Creates cover art images via art-gen MCP
 
 The main `/write-lyrics` command orchestrates:
 1. Concept development (main agent)
