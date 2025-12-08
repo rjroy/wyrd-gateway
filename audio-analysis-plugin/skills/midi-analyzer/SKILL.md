@@ -1,85 +1,189 @@
 ---
 name: midi-analyzer
-description: [TODO: Complete and informative explanation of what the skill does and when to use it. Include WHEN to use this skill - specific scenarios, file types, or tasks that trigger it.]
+description: Use this skill when the user asks about analyzing MIDI files for musical characteristics like key, chords, melody patterns, rhythm, structure, or composition metrics. Triggers on questions about MIDI key detection, chord progressions, Roman numeral analysis, melodic motifs, rhythmic patterns, time signatures, song form (A-B-A), or composition complexity metrics.
 ---
 
-# Midi Analyzer
+# MIDI Analyzer
 
 ## Overview
 
-[TODO: 1-2 sentences explaining what this skill enables]
+This skill provides capabilities for extracting musical information from MIDI files (.mid, .midi). Each analysis script uses music21 for parsing and outputs structured JSON to stdout via the Bash tool.
 
-## Structuring This Skill
+## Decision Guidance
 
-[TODO: Choose the structure that best fits this skill's purpose. Common patterns:
+**Map user requests to scripts:**
 
-**1. Workflow-Based** (best for sequential processes)
-- Works well when there are clear step-by-step procedures
-- Example: DOCX skill with "Workflow Decision Tree" → "Reading" → "Creating" → "Editing"
-- Structure: ## Overview → ## Workflow Decision Tree → ## Step 1 → ## Step 2...
+| User Question | Script to Use |
+|--------------|---------------|
+| "What key is this MIDI in?" | `analyze_midi_key.py` |
+| "Show me the chord progression" | `analyze_midi_chords.py` |
+| "Find melodic patterns/motifs" | `analyze_midi_melody.py` |
+| "Analyze the rhythm/time signature" | `analyze_midi_rhythm.py` |
+| "What's the song structure/form?" | `analyze_midi_structure.py` |
+| "How complex is this piece?" | `analyze_midi_metrics.py` |
 
-**2. Task-Based** (best for tool collections)
-- Works well when the skill offers different operations/capabilities
-- Example: PDF skill with "Quick Start" → "Merge PDFs" → "Split PDFs" → "Extract Text"
-- Structure: ## Overview → ## Quick Start → ## Task Category 1 → ## Task Category 2...
+## Quick Reference
 
-**3. Reference/Guidelines** (best for standards or specifications)
-- Works well for brand guidelines, coding standards, or requirements
-- Example: Brand styling with "Brand Guidelines" → "Colors" → "Typography" → "Features"
-- Structure: ## Overview → ## Guidelines → ## Specifications → ## Usage...
+All scripts are located in `audio-analysis-plugin/scripts/midi/` and follow this pattern:
 
-**4. Capabilities-Based** (best for integrated systems)
-- Works well when the skill provides multiple interrelated features
-- Example: Product Management with "Core Capabilities" → numbered capability list
-- Structure: ## Overview → ## Core Capabilities → ### 1. Feature → ### 2. Feature...
+```bash
+python scripts/midi/<script_name>.py <file_path>
+```
 
-Patterns can be mixed and matched as needed. Most skills combine patterns (e.g., start with task-based, add workflow for complex operations).
+### 1. Key Detection (`analyze_midi_key.py`)
 
-Delete this entire "Structuring This Skill" section when done - it's just guidance.]
+Identifies key/mode using Krumhansl-Schmuckler algorithm with modulation tracking.
 
-## [TODO: Replace with the first main section based on chosen structure]
+```bash
+python scripts/midi/analyze_midi_key.py /path/to/file.mid
+```
 
-[TODO: Add content here. See examples in existing skills:
-- Code samples for technical skills
-- Decision trees for complex workflows
-- Concrete examples with realistic user requests
-- References to scripts/templates/references as needed]
+**Output Fields:**
+- `key`: Primary key (C, C#, D, etc.)
+- `mode`: major or minor
+- `confidence`: Detection confidence (0-1)
+- `modulations`: Array of key changes with measure numbers
 
-## Resources
+### 2. Chord Analysis (`analyze_midi_chords.py`)
 
-This skill includes example resource directories that demonstrate how to organize different types of bundled resources:
+Extracts chord progression with Roman numeral notation.
 
-### scripts/
-Executable code (Python/Bash/etc.) that can be run directly to perform specific operations.
+```bash
+python scripts/midi/analyze_midi_chords.py /path/to/file.mid
+```
 
-**Examples from other skills:**
-- PDF skill: `fill_fillable_fields.py`, `extract_form_field_info.py` - utilities for PDF manipulation
-- DOCX skill: `document.py`, `utilities.py` - Python modules for document processing
+**Output Fields:**
+- `key_context`: Key used for Roman numeral analysis
+- `chord_progression`: Array of chord objects with:
+  - `chord_symbol`: e.g., "Cmaj", "Dm", "G7"
+  - `roman_numeral`: e.g., "I", "ii", "V7"
+  - `root`: Root note name
+  - `quality`: major, minor, diminished, augmented, dominant7
+  - `measure`: Measure number
+  - `beat`: Beat position within measure
 
-**Appropriate for:** Python scripts, shell scripts, or any executable code that performs automation, data processing, or specific operations.
+### 3. Melody Analysis (`analyze_midi_melody.py`)
 
-**Note:** Scripts may be executed without loading into context, but can still be read by Claude for patching or environment adjustments.
+Identifies recurring melodic motifs and patterns.
 
-### references/
-Documentation and reference material intended to be loaded into context to inform Claude's process and thinking.
+```bash
+python scripts/midi/analyze_midi_melody.py /path/to/file.mid
+```
 
-**Examples from other skills:**
-- Product management: `communication.md`, `context_building.md` - detailed workflow guides
-- BigQuery: API reference documentation and query examples
-- Finance: Schema documentation, company policies
+**Output Fields:**
+- `motifs`: Array of motif objects with:
+  - `pattern`: Interval sequence (e.g., [2, -2, 3])
+  - `occurrences`: Number of times the pattern appears
+  - `first_occurrence`: Starting measure/beat
+  - `notes`: Example note names
 
-**Appropriate for:** In-depth documentation, API references, database schemas, comprehensive guides, or any detailed information that Claude should reference while working.
+### 4. Rhythm Analysis (`analyze_midi_rhythm.py`)
 
-### assets/
-Files not intended to be loaded into context, but rather used within the output Claude produces.
+Analyzes time signature, tempo, durations, and syncopation.
 
-**Examples from other skills:**
-- Brand styling: PowerPoint template files (.pptx), logo files
-- Frontend builder: HTML/React boilerplate project directories
-- Typography: Font files (.ttf, .woff2)
+```bash
+python scripts/midi/analyze_midi_rhythm.py /path/to/file.mid
+```
 
-**Appropriate for:** Templates, boilerplate code, document templates, images, icons, fonts, or any files meant to be copied or used in the final output.
+**Output Fields:**
+- `time_signature`: e.g., "4/4", "3/4", "6/8"
+- `tempo_bpm`: Tempo in beats per minute
+- `note_durations`: Distribution of note lengths (whole, half, quarter, etc.)
+- `syncopation_score`: Measure of rhythmic complexity (0-1)
+- `total_measures`: Number of measures in the piece
 
----
+### 5. Structure Analysis (`analyze_midi_structure.py`)
 
-**Any unneeded directories can be deleted.** Not every skill requires all three types of resources.
+Identifies formal structure (A-B-A form, verse/chorus sections).
+
+```bash
+python scripts/midi/analyze_midi_structure.py /path/to/file.mid
+```
+
+**Output Fields:**
+- `sections`: Array of section objects with:
+  - `label`: Section identifier (A, B, C, etc.)
+  - `start_measure`: Starting measure number
+  - `end_measure`: Ending measure number
+  - `start_time_seconds`: Start time in seconds
+  - `end_time_seconds`: End time in seconds
+- `detected_form`: Overall form description (e.g., "A-B-A (Ternary Form)")
+- `section_sequence`: Array of labels in order (e.g., ["A", "B", "A"])
+
+### 6. Complexity Metrics (`analyze_midi_metrics.py`)
+
+Calculates composition complexity statistics.
+
+```bash
+python scripts/midi/analyze_midi_metrics.py /path/to/file.mid
+```
+
+**Output Fields:**
+- `note_count`: Total notes in the piece
+- `track_count`: Number of MIDI tracks
+- `pitch_range`: Object with `lowest`, `highest`, `span` (in semitones)
+- `note_density`: Notes per measure
+- `voice_leading`: Object with:
+  - `stepwise_motion_percentage`: Proportion of intervals <= 2 semitones
+  - `average_interval`: Mean interval size in semitones
+  - `total_intervals`: Number of melodic intervals analyzed
+
+## Common Output Envelope
+
+All scripts return JSON with this structure:
+
+```json
+{
+  "status": "success",
+  "file": "/path/to/input.mid",
+  "analysis_type": "midi_key",
+  "data": { ... },
+  "duration_seconds": 180.5,
+  "truncated": false,
+  "warnings": []
+}
+```
+
+**Error responses:**
+```json
+{
+  "status": "error",
+  "file": "/path/to/input.mid",
+  "analysis_type": "midi_key",
+  "error": {
+    "code": "CORRUPT_FILE",
+    "message": "Failed to load MIDI file",
+    "details": "..."
+  }
+}
+```
+
+## Constraints
+
+- **File size limit**: 100MB maximum
+- **Supported formats**: .mid, .midi
+- **Motif detection**: 3-8 notes, minimum 2 occurrences
+- **Section detection**: 4-measure minimum segments
+
+## Example Workflow
+
+To analyze a MIDI composition comprehensively:
+
+```bash
+# Detect key (including modulations)
+python scripts/midi/analyze_midi_key.py composition.mid
+
+# Extract chord progression
+python scripts/midi/analyze_midi_chords.py composition.mid
+
+# Find recurring melodic patterns
+python scripts/midi/analyze_midi_melody.py composition.mid
+
+# Analyze formal structure
+python scripts/midi/analyze_midi_structure.py composition.mid
+
+# Get complexity metrics
+python scripts/midi/analyze_midi_metrics.py composition.mid
+```
+
+For detailed script documentation, see @midi-script-guide.md
