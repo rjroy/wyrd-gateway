@@ -16,6 +16,9 @@ numpy>=1.20,<3
 # Scientific computing - scipy for advanced signal processing
 scipy>=1.7,<2
 
+# Visualization - matplotlib for spectrogram generation
+matplotlib>=3.5,<4
+
 # Machine learning - scikit-learn for clustering in structure analysis
 scikit-learn>=1.0,<2
 
