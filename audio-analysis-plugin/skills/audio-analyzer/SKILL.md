@@ -1,85 +1,204 @@
 ---
 name: audio-analyzer
-description: [TODO: Complete and informative explanation of what the skill does and when to use it. Include WHEN to use this skill - specific scenarios, file types, or tasks that trigger it.]
+description: Use this skill when the user asks about analyzing audio files for musical characteristics like tempo, key, beats, structure, or when comparing two audio files. Triggers on questions about BPM detection, key/mode detection, beat tracking, song structure analysis, chromagram analysis, spectrogram generation, harmonic-percussive separation, or audio file similarity.
 ---
 
 # Audio Analyzer
 
 ## Overview
 
-[TODO: 1-2 sentences explaining what this skill enables]
+This skill provides capabilities for extracting musical information from audio files (WAV, MP3, FLAC, OGG, M4A). Each analysis script outputs structured JSON to stdout and can be invoked via the Bash tool.
 
-## Structuring This Skill
+## Decision Guidance
 
-[TODO: Choose the structure that best fits this skill's purpose. Common patterns:
+**Map user requests to scripts:**
 
-**1. Workflow-Based** (best for sequential processes)
-- Works well when there are clear step-by-step procedures
-- Example: DOCX skill with "Workflow Decision Tree" → "Reading" → "Creating" → "Editing"
-- Structure: ## Overview → ## Workflow Decision Tree → ## Step 1 → ## Step 2...
+| User Question | Script to Use |
+|--------------|---------------|
+| "What's the tempo/BPM?" | `analyze_tempo.py` |
+| "What key is this in?" | `analyze_key.py` |
+| "Where are the beats?" | `analyze_beats.py` |
+| "What's the song structure?" | `analyze_structure.py` |
+| "Show me the pitch distribution" | `analyze_chroma.py` |
+| "Generate a spectrogram" | `generate_spectrogram.py` |
+| "Is this more harmonic or percussive?" | `analyze_hpss.py` |
+| "How similar are these two songs?" | `compare_audio.py` |
 
-**2. Task-Based** (best for tool collections)
-- Works well when the skill offers different operations/capabilities
-- Example: PDF skill with "Quick Start" → "Merge PDFs" → "Split PDFs" → "Extract Text"
-- Structure: ## Overview → ## Quick Start → ## Task Category 1 → ## Task Category 2...
+## Quick Reference
 
-**3. Reference/Guidelines** (best for standards or specifications)
-- Works well for brand guidelines, coding standards, or requirements
-- Example: Brand styling with "Brand Guidelines" → "Colors" → "Typography" → "Features"
-- Structure: ## Overview → ## Guidelines → ## Specifications → ## Usage...
+All scripts are located in `audio-analysis-plugin/scripts/audio/` and follow this pattern:
 
-**4. Capabilities-Based** (best for integrated systems)
-- Works well when the skill provides multiple interrelated features
-- Example: Product Management with "Core Capabilities" → numbered capability list
-- Structure: ## Overview → ## Core Capabilities → ### 1. Feature → ### 2. Feature...
+```bash
+python scripts/audio/<script_name>.py <file_path> [options]
+```
 
-Patterns can be mixed and matched as needed. Most skills combine patterns (e.g., start with task-based, add workflow for complex operations).
+### 1. Tempo Analysis (`analyze_tempo.py`)
 
-Delete this entire "Structuring This Skill" section when done - it's just guidance.]
+Extracts BPM and beat positions using librosa's beat tracker.
 
-## [TODO: Replace with the first main section based on chosen structure]
+```bash
+python scripts/audio/analyze_tempo.py /path/to/audio.wav
+```
 
-[TODO: Add content here. See examples in existing skills:
-- Code samples for technical skills
-- Decision trees for complex workflows
-- Concrete examples with realistic user requests
-- References to scripts/templates/references as needed]
+**Output Fields:**
+- `tempo_bpm`: Detected tempo in beats per minute
+- `confidence`: Detection confidence (0-1)
+- `beat_frames`: Array of frame indices where beats occur
+- `beat_times`: Array of beat timestamps in seconds
 
-## Resources
+### 2. Key Detection (`analyze_key.py`)
 
-This skill includes example resource directories that demonstrate how to organize different types of bundled resources:
+Identifies musical key and mode using Krumhansl-Schmuckler algorithm.
 
-### scripts/
-Executable code (Python/Bash/etc.) that can be run directly to perform specific operations.
+```bash
+python scripts/audio/analyze_key.py /path/to/audio.mp3
+```
 
-**Examples from other skills:**
-- PDF skill: `fill_fillable_fields.py`, `extract_form_field_info.py` - utilities for PDF manipulation
-- DOCX skill: `document.py`, `utilities.py` - Python modules for document processing
+**Output Fields:**
+- `key`: Detected key (C, C#, D, etc.)
+- `mode`: major or minor
+- `confidence`: Detection confidence (0-1)
+- `alternative`: Secondary key/mode when confidence < 0.5
 
-**Appropriate for:** Python scripts, shell scripts, or any executable code that performs automation, data processing, or specific operations.
+### 3. Beat Detection (`analyze_beats.py`)
 
-**Note:** Scripts may be executed without loading into context, but can still be read by Claude for patching or environment adjustments.
+Returns precise beat timestamp array for rhythm analysis.
 
-### references/
-Documentation and reference material intended to be loaded into context to inform Claude's process and thinking.
+```bash
+python scripts/audio/analyze_beats.py /path/to/audio.flac
+```
 
-**Examples from other skills:**
-- Product management: `communication.md`, `context_building.md` - detailed workflow guides
-- BigQuery: API reference documentation and query examples
-- Finance: Schema documentation, company policies
+**Output Fields:**
+- `beat_times`: Array of beat timestamps in seconds
+- `beat_count`: Total number of detected beats
+- `mean_beat_interval`: Average time between beats
+- `tempo_estimate`: Estimated tempo from beat intervals
 
-**Appropriate for:** In-depth documentation, API references, database schemas, comprehensive guides, or any detailed information that Claude should reference while working.
+### 4. Structure Analysis (`analyze_structure.py`)
 
-### assets/
-Files not intended to be loaded into context, but rather used within the output Claude produces.
+Identifies song sections (intro, verse, chorus, etc.) using feature similarity.
 
-**Examples from other skills:**
-- Brand styling: PowerPoint template files (.pptx), logo files
-- Frontend builder: HTML/React boilerplate project directories
-- Typography: Font files (.ttf, .woff2)
+```bash
+python scripts/audio/analyze_structure.py /path/to/audio.ogg
+```
 
-**Appropriate for:** Templates, boilerplate code, document templates, images, icons, fonts, or any files meant to be copied or used in the final output.
+**Output Fields:**
+- `sections`: Array of section objects with:
+  - `label`: Section identifier (A, B, C, etc.)
+  - `start_time`: Section start in seconds
+  - `end_time`: Section end in seconds
+- `num_sections`: Total sections detected
 
----
+### 5. Chromagram Analysis (`analyze_chroma.py`)
 
-**Any unneeded directories can be deleted.** Not every skill requires all three types of resources.
+Extracts pitch class distribution over time (limited to 200 time points).
+
+```bash
+python scripts/audio/analyze_chroma.py /path/to/audio.m4a
+```
+
+**Output Fields:**
+- `time_points`: Array of timestamps for each frame
+- `pitch_classes`: ["C", "C#", "D", ..., "B"]
+- `chroma_matrix`: 12 x N matrix of pitch class energy values
+
+### 6. Spectrogram Generation (`generate_spectrogram.py`)
+
+Creates mel spectrogram visualization as PNG image.
+
+```bash
+python scripts/audio/generate_spectrogram.py /path/to/audio.wav --output /path/to/output.png
+```
+
+**Options:**
+- `--output`: Output PNG path (defaults to temp directory)
+
+**Output Fields:**
+- `output_path`: Path to generated PNG file
+- `n_mels`: Number of mel frequency bins
+- `fmax`: Maximum frequency in Hz
+
+### 7. HPSS Analysis (`analyze_hpss.py`)
+
+Separates harmonic and percussive components, reports energy ratios.
+
+```bash
+python scripts/audio/analyze_hpss.py /path/to/audio.wav
+```
+
+**Output Fields:**
+- `harmonic_ratio`: Proportion of harmonic energy (0-1)
+- `percussive_ratio`: Proportion of percussive energy (0-1)
+- `harmonic_rms`: RMS energy of harmonic component
+- `percussive_rms`: RMS energy of percussive component
+
+### 8. Audio Comparison (`compare_audio.py`)
+
+Compares two audio files across tempo, key, and chroma dimensions.
+
+```bash
+python scripts/audio/compare_audio.py /path/to/audio1.wav /path/to/audio2.wav
+```
+
+**Output Fields:**
+- `overall_similarity`: Weighted average similarity (0-1)
+- `tempo_similarity`: How close the tempos are (0-1)
+- `key_similarity`: Key/mode match score (0-1)
+- `chroma_similarity`: Pitch distribution similarity (0-1)
+
+## Common Output Envelope
+
+All scripts return JSON with this structure:
+
+```json
+{
+  "status": "success",
+  "file": "/path/to/input.wav",
+  "analysis_type": "tempo",
+  "data": { ... },
+  "duration_seconds": 180.5,
+  "truncated": false,
+  "warnings": []
+}
+```
+
+**Error responses:**
+```json
+{
+  "status": "error",
+  "file": "/path/to/input.wav",
+  "analysis_type": "tempo",
+  "error": {
+    "code": "CORRUPT_FILE",
+    "message": "Failed to load audio file",
+    "details": "..."
+  }
+}
+```
+
+## Constraints
+
+- **File size limit**: 100MB maximum
+- **Duration limit**: Files >10 minutes are truncated with warning
+- **Supported formats**: WAV, MP3, FLAC, OGG, M4A
+- **Chromagram limit**: Output limited to 200 time points
+
+## Example Workflow
+
+To analyze a song comprehensively:
+
+```bash
+# Get tempo and beats
+python scripts/audio/analyze_tempo.py song.wav
+
+# Detect key
+python scripts/audio/analyze_key.py song.wav
+
+# Find song structure
+python scripts/audio/analyze_structure.py song.wav
+
+# Generate visualization
+python scripts/audio/generate_spectrogram.py song.wav --output song_spectrogram.png
+```
+
+For detailed script documentation, see @audio-script-guide.md
