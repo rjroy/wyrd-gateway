@@ -235,7 +235,7 @@ def segment_by_measures(score, segment_length_measures: int, time_signature: str
     return segments
 
 
-def label_sections(segment_similarities: List[Tuple[int, int, float]]) -> List[Tuple[int, int, str]]:
+def label_sections(segment_similarities: List[Tuple[int, int, float]]) -> Dict[int, str]:
     """
     Assign section labels (A, B, C, etc.) based on segment similarities.
 
@@ -243,7 +243,7 @@ def label_sections(segment_similarities: List[Tuple[int, int, float]]) -> List[T
         segment_similarities: List of (seg1_idx, seg2_idx, similarity) tuples
 
     Returns:
-        List of (segment_idx, measure_start, measure_end, label) tuples
+        Dictionary mapping segment index to label (e.g., {0: 'A', 1: 'B', 2: 'A'})
     """
     # Build similarity matrix
     num_segments = max(max(s[0], s[1]) for s in segment_similarities) + 1 if segment_similarities else 0
