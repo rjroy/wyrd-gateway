@@ -26,8 +26,8 @@
       "license": "MIT"
     },
     {
-      "name": "wyrd-gen-mcp",
-      "source": "./wyrd-gen-mcp",
+      "name": "art-gen-mcp",
+      "source": "./art-gen-mcp",
       "description": "MCP server for AI image and video generation via Replicate, supporting multiple models and generation parameters.",
       "repository": "https://github.com/rjroy/wyrd-gateway.git",
       "license": "MIT"

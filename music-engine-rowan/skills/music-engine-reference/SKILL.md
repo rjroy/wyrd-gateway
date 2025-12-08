@@ -139,7 +139,7 @@ Skill tool with command: "music-engine-rowan:music-engine-reference"
 
 **`images/base.md`**
 - Core image generation guidance for song cover art
-- Integration with wyrd-gen MCP
+- Integration with art-gen MCP
 - Prompt construction guidelines
 
 **`images/Suno Theme Art Styles Guide.md`**
@@ -233,7 +233,7 @@ Load theory modules:
 
 ## External Resources
 
-- **wyrd-gen MCP**: Used by cover-art-generator agent for image generation
+- **art-gen MCP**: Used by cover-art-generator agent for image generation
 
 ---
 

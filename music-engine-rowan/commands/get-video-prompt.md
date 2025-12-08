@@ -184,7 +184,7 @@ Assign probabilities based on:
 
 ## Model Recommendations
 
-Based on available models via wyrd-gen:
+Based on available models via art-gen:
 
 | Use Case | Model | Notes |
 |----------|-------|-------|
