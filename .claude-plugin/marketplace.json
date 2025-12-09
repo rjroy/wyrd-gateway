@@ -31,6 +31,13 @@
       "description": "MCP server for AI image and video generation via Replicate, supporting multiple models and generation parameters.",
       "repository": "https://github.com/rjroy/wyrd-gateway.git",
       "license": "MIT"
+    },
+    {
+      "name": "audio-analysis",
+      "source": "./audio-analysis",
+      "description": "Audio and MIDI file analysis capabilities for Claude Code. Provides scripts for extracting tempo, key, chords, structure, and other musical information from audio files (WAV, MP3, FLAC, OGG, M4A) and MIDI files.",
+      "repository": "https://github.com/rjroy/wyrd-gateway.git",
+      "license": "MIT"
     }
   ]
 }

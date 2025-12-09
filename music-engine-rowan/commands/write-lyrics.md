@@ -44,6 +44,22 @@ Ask the user about:
 - Which theme universe appeals to them (or none)
 - Whether they want a lens transformation applied
 - Any musical preferences or constraints
+- **Whether they have a MIDI file** they want to match lyrics to
+
+### Step 2b: MIDI Analysis (If Applicable)
+
+If the user has a MIDI file they want lyrics to match:
+
+1. **Invoke the midi-lyric-analyzer skill:**
+   ```
+   Skill: music-engine-rowan:midi-lyric-analyzer
+   ```
+
+2. **Run the analysis** following the skill's workflow to generate a Lyrical Blueprint
+
+3. **Include the blueprint in the concept file** (see Step 7 format)
+
+The Lyrical Blueprint provides syllable counts, phrase structures, and rhythmic constraints that the lyric-writer agent will use to ensure lyrics fit the melody naturally.
 
 ### Step 3: Read Relevant Files
 
@@ -140,6 +156,7 @@ title: "Working Title"
 phase: concept-approved
 theme: theme-name
 lens: lens-name | none
+midi_source: path/to/file.mid | none
 created: YYYY-MM-DD
 selected_from: 5  # VS metadata
 selection_probability: 0.XX
@@ -163,6 +180,13 @@ selection_probability: 0.XX
 
 ### Preferences & Constraints
 [What user explicitly wanted/rejected during dialog]
+
+### Lyrical Blueprint (if MIDI source)
+[Include full blueprint from midi-lyric-analyzer if applicable]
+- Primary phrase structure
+- Rhythmic constraints
+- Section mapping
+- Repetition design
 ```
 
 ## Phase 2: VS-Song Execution
