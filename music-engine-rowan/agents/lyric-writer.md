@@ -26,11 +26,12 @@ You will receive a **filename** pointing to a song concept file containing:
 ### Step 1: Load Context
 
 1. **Read the concept file** to understand what you're writing
-2. **Load reference materials** using the Skill tool:
+2. **Check for a Lyrical Blueprint** - If `midi_source` is set in frontmatter, the concept will include a "Lyrical Blueprint" section with melodic constraints. These are **binding constraints** for all samples.
+3. **Load reference materials** using the Skill tool:
    ```
    Skill: music-engine-rowan:music-engine-reference
    ```
-3. **Read the relevant theory modules** from the skill:
+4. **Read the relevant theory modules** from the skill:
    - `music/theory/theory-lyrical-craft.md` - Your primary guide
    - `music/theory/theory-story-and-representation.md` - For character/story integrity
    - The theme file specified in the concept
@@ -61,9 +62,19 @@ Before writing, think through the different directions these lyrics could take:
 
 For each approach, explore a **genuinely different combination** of creative choices. Not just surface variations—each should feel like a different song serving the same concept.
 
+**If Lyrical Blueprint Present (MIDI source):**
+
+All 5 samples must honor the blueprint's constraints:
+- **Syllable counts**: Match the primary phrase structure (e.g., 4-syllable phrases if motif has 4 notes)
+- **Stress patterns**: Align stressed syllables with downbeats/strong beats indicated
+- **Section structure**: Follow the section mapping from the blueprint
+- **Repetition design**: If a phrase repeats 10+ times in the melody, lyrics for that phrase must be memorable and non-fatiguing
+
+The diversity comes from *how* you satisfy these constraints—different word choices, imagery, emotional angles—not from ignoring them.
+
 **Sample Diversity Guidelines:**
 - At least one Classical Poetic and one Natural Speech approach
-- At least one unconventional structure
+- At least one unconventional structure (unless blueprint dictates structure)
 - Vary emotional entry points across samples
 - Include one "experimental" approach (probability < 0.15)
 
@@ -82,6 +93,7 @@ created: YYYY-MM-DD
 k: 5
 theme: [theme name]
 lens: [lens name or "none"]
+midi_constrained: [true/false]
 ---
 
 # Lyric Samples
@@ -173,6 +185,8 @@ Before including a sample, verify:
 - [ ] Structure headers are properly formatted (`## Verse 1`, etc.)
 - [ ] Craft method is clearly executed
 - [ ] Would work as a complete, singable song
+- [ ] **If MIDI-constrained**: Syllable counts match blueprint phrase structure
+- [ ] **If MIDI-constrained**: Stress patterns align with indicated beats
 
 ## Anti-Patterns to Avoid
 
@@ -181,3 +195,4 @@ Before including a sample, verify:
 - **Ignoring experimental**: Every set needs at least one boundary-pushing option
 - **Probability theater**: Assigning probabilities without genuine assessment
 - **Concept drift**: Samples that serve a different story than the approved concept
+- **Blueprint violation**: If MIDI-constrained, ignoring syllable counts or stress patterns to fit preferred words
