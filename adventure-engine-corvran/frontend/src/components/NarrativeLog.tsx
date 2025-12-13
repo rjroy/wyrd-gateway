@@ -8,9 +8,10 @@ interface NarrativeLogProps {
     messageId: string;
     text: string;
   };
+  isStreaming?: boolean;
 }
 
-export function NarrativeLog({ entries, streamingContent }: NarrativeLogProps) {
+export function NarrativeLog({ entries, streamingContent, isStreaming }: NarrativeLogProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const previousEntriesLengthRef = useRef(entries.length);
   const previousStreamingTextRef = useRef(streamingContent?.text);
@@ -35,6 +36,7 @@ export function NarrativeLog({ entries, streamingContent }: NarrativeLogProps) {
   return (
     <div
       ref={scrollContainerRef}
+      data-testid="narrative-log"
       style={{
         minHeight: "400px",
         maxHeight: "600px",
@@ -44,6 +46,7 @@ export function NarrativeLog({ entries, streamingContent }: NarrativeLogProps) {
         border: "1px solid #e0e0e0",
         borderRadius: "8px",
         scrollBehavior: "smooth",
+        flex: 1,
       }}
     >
       {entries.length === 0 && !streamingContent ? (

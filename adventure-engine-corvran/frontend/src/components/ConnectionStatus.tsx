@@ -27,6 +27,7 @@ export function ConnectionStatus({ status }: ConnectionStatusProps) {
 
   return (
     <div
+      data-testid="connection-status"
       style={{
         display: "inline-flex",
         alignItems: "center",

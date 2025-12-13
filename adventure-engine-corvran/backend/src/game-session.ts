@@ -16,6 +16,10 @@ import {
   createErrorPayload,
   type ErrorDetails,
 } from "./error-handler";
+import { mockQuery } from "./mock-sdk";
+
+// Check if we're in mock mode (for E2E testing)
+const USE_MOCK_SDK = process.env.MOCK_SDK === "true";
 
 /**
  * Custom error class for Claude Agent SDK errors
@@ -209,6 +213,26 @@ export class GameSession {
 
     // Build system prompt from current adventure state
     const systemPrompt = buildGMSystemPrompt(state);
+
+    // Use mock SDK for E2E testing
+    if (USE_MOCK_SDK) {
+      console.log("[MOCK_SDK] Using mock query for input:", input);
+      const mockQueryResult = mockQuery({
+        prompt: input,
+        options: { systemPrompt },
+      });
+
+      for await (const message of mockQueryResult) {
+        if (message.type === "stream_event") {
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+          if (message.event?.delta?.text) {
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+            yield message.event.delta.text as string;
+          }
+        }
+      }
+      return;
+    }
 
     // Query Claude Agent SDK with resume for conversation continuity
     const sdkQuery = query({

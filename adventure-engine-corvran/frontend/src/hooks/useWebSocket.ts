@@ -88,7 +88,9 @@ export function useWebSocket(options: UseWebSocketOptions): UseWebSocketReturn {
       wsRef.current = null;
     }
 
-    const url = `ws://localhost:3001/ws?token=${encodeURIComponent(sessionToken)}&adventureId=${encodeURIComponent(adventureId)}`;
+    // Use relative URL to go through Vite proxy in dev, or construct full URL for production
+    const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const url = `${wsProtocol}//${window.location.host}/ws?token=${encodeURIComponent(sessionToken)}&adventureId=${encodeURIComponent(adventureId)}`;
 
     try {
       const ws = new WebSocket(url);

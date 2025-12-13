@@ -1,6 +1,7 @@
 node_modules/
 dist/
 build/
+adventures/
 *.lock
 package-lock.json
 bun.lockb

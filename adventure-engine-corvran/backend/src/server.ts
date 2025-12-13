@@ -5,6 +5,7 @@ import { Hono } from "hono";
 import { createBunWebSocket } from "hono/bun";
 import type { WSContext } from "hono/ws";
 import { AdventureStateManager } from "./adventure-state";
+import { GameSession } from "./game-session";
 import type { ClientMessage, ServerMessage } from "./types/protocol";
 import {
   mapStateError,
@@ -18,6 +19,7 @@ interface WSConnection {
   adventureId: string;
   sessionToken: string;
   lastPing: number;
+  gameSession: GameSession | null;
 }
 
 const connections = new Map<WSContext, WSConnection>();
@@ -171,15 +173,16 @@ app.get(
           return;
         }
 
-        // Store connection info
+        // Store connection info with null game session (will be initialized after validation)
         connections.set(ws, {
           ws,
           adventureId,
           sessionToken: token,
           lastPing: Date.now(),
+          gameSession: null,
         });
 
-        // Validate adventure and token asynchronously
+        // Validate adventure and token asynchronously, then initialize GameSession
         // Note: We do this in the background to avoid blocking onOpen
         void validateAndLoadAdventure(ws, adventureId, token);
       },
@@ -232,11 +235,31 @@ app.get(
             break;
           }
 
-          case "player_input":
+          case "player_input": {
+            // Handle player input through GameSession
+            if (!conn.gameSession) {
+              console.warn("Player input received before GameSession initialized");
+              const errorMsg: ServerMessage = {
+                type: "error",
+                payload: {
+                  code: "GM_ERROR",
+                  message: "Session not ready. Please wait a moment and try again.",
+                  retryable: true,
+                },
+              };
+              ws.send(JSON.stringify(errorMsg));
+              break;
+            }
+
+            // Process input through game session (async, don't await)
+            void conn.gameSession.handleInput(message.payload.text);
+            break;
+          }
+
           case "start_adventure":
-            // These will be handled by GameSession in TASK-005
-            // For now, just log them
-            console.log("Received message (not yet handled):", message.type);
+            // Adventure is already started via validateAndLoadAdventure
+            // This message type can be used for restarting or other future functionality
+            console.log("Received start_adventure (adventure already loaded)");
             break;
 
           default:
@@ -304,6 +327,19 @@ async function validateAndLoadAdventure(
     ws.close(1008, "Authentication failed");
     connections.delete(ws);
     return;
+  }
+
+  // Initialize GameSession for this connection
+  const conn = connections.get(ws);
+  if (conn) {
+    const gameSession = new GameSession(ws);
+    const initResult = await gameSession.initialize(adventureId, token);
+    if (initResult.success) {
+      conn.gameSession = gameSession;
+      console.log("GameSession initialized for adventure:", adventureId);
+    } else {
+      console.error("Failed to initialize GameSession:", initResult.error);
+    }
   }
 
   // Send adventure loaded confirmation with history
