@@ -4,8 +4,21 @@
 
 import type { WSContext } from "hono/ws";
 import { randomUUID } from "node:crypto";
+import { query } from "@anthropic-ai/claude-agent-sdk";
+import type { SDKAssistantMessageError } from "@anthropic-ai/claude-agent-sdk";
 import { AdventureStateManager } from "./adventure-state";
 import type { ServerMessage, NarrativeEntry } from "./types/protocol";
+import { buildGMSystemPrompt } from "./gm-prompt";
+
+/**
+ * Custom error class for Claude Agent SDK errors
+ */
+class AgentSDKError extends Error {
+  constructor(public code: SDKAssistantMessageError) {
+    super(`Agent SDK error: ${code}`);
+    this.name = "AgentSDKError";
+  }
+}
 
 /**
  * GameSession manages a single player's adventure session
@@ -16,6 +29,7 @@ export class GameSession {
   private stateManager: AdventureStateManager;
   private inputQueue: string[] = [];
   private isProcessing = false;
+  private adventureDirectory: string | null = null;
 
   constructor(ws: WSContext) {
     this.ws = ws;
@@ -39,6 +53,9 @@ export class GameSession {
         error: result.error.message,
       };
     }
+
+    // Store adventure directory for SDK sandbox
+    this.adventureDirectory = `./adventures/${adventureId}`;
 
     return { success: true };
   }
@@ -107,9 +124,9 @@ export class GameSession {
         payload: { messageId },
       });
 
-      // Generate and stream GM response
+      // Generate and stream GM response using Claude Agent SDK
       let fullResponse = "";
-      const responseGenerator = this.generateMockResponse(input);
+      const responseGenerator = this.generateGMResponse(input);
 
       for await (const chunk of responseGenerator) {
         fullResponse += chunk;
@@ -136,10 +153,11 @@ export class GameSession {
       };
       await this.stateManager.appendHistory(gmEntry);
 
-      // Update scene description (simple mock for now)
-      // In real implementation, this would be extracted from GM response
+      // Update scene description (extract from full response)
+      // Take first paragraph as scene description
+      const sceneUpdate = fullResponse.split("\n\n")[0] || fullResponse;
       await this.stateManager.updateScene(
-        fullResponse.substring(0, 200) + "..."
+        sceneUpdate.substring(0, 500)
       );
     } catch (error) {
       console.error("Error processing input:", error);
@@ -157,20 +175,118 @@ export class GameSession {
   }
 
   /**
-   * Generate mock GM response (to be replaced with Claude Agent SDK in TASK-006)
-   * Simulates streaming with character-by-character delays
+   * Generate GM response using Claude Agent SDK
+   * Streams tokens as they arrive from the API
    * @param input Player input
    */
-  private async *generateMockResponse(
+  private async *generateGMResponse(
     input: string
   ): AsyncGenerator<string, void, unknown> {
-    const response = `The GM acknowledges: "${input}". The adventure continues...`;
-
-    for (const char of response) {
-      yield char;
-      // Simulate streaming delay
-      await new Promise((resolve) => setTimeout(resolve, 20));
+    const state = this.stateManager.getState();
+    if (!state) {
+      throw new Error("Adventure state not loaded");
     }
+    if (!this.adventureDirectory) {
+      throw new Error("Adventure directory not set");
+    }
+
+    // Build system prompt from current adventure state
+    const systemPrompt = buildGMSystemPrompt(state);
+
+    // Query Claude Agent SDK with resume for conversation continuity
+    const sdkQuery = query({
+      prompt: input,
+      options: {
+        resume: state.agentSessionId ?? undefined, // Resume conversation if available
+        systemPrompt,
+        tools: { type: "preset", preset: "claude_code" },
+        allowedTools: ["Read", "Write"],
+        cwd: this.adventureDirectory,
+        includePartialMessages: true, // Enable token streaming
+        permissionMode: "acceptEdits", // Auto-accept file edits within sandbox
+        model: "claude-sonnet-4-5", // Use latest Sonnet for quality
+        maxTurns: 1, // Single turn for immediate response
+      },
+    });
+
+    // Process SDK messages and extract text content
+    let assistantText = "";
+    let newAgentSessionId: string | null = null;
+
+    try {
+      for await (const message of sdkQuery) {
+        // Capture session ID for conversation continuity
+        if (message.type === "system" && message.subtype === "init") {
+          newAgentSessionId = message.session_id;
+        }
+
+        // Stream partial text content
+        if (message.type === "stream_event") {
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+          const event = message.event;
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+          if (event.type === "content_block_delta") {
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+            if (event.delta?.type === "text_delta") {
+              // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+              const chunk = event.delta.text as string;
+              assistantText += chunk;
+              yield chunk;
+            }
+          }
+        }
+
+        // Handle complete assistant messages (fallback if streaming fails)
+        if (message.type === "assistant") {
+          // Check for API errors
+          if (message.error) {
+            throw new AgentSDKError(message.error);
+          }
+
+          // Extract text from completed message if we haven't streamed it
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access
+          const content = message.message.content;
+           
+          for (const block of content) {
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+            if (block.type === "text" && !assistantText) {
+              // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment
+              assistantText = block.text;
+              yield assistantText;
+            }
+          }
+        }
+      }
+
+      // Store agent session ID for next query
+      if (newAgentSessionId) {
+        await this.stateManager.updateAgentSessionId(newAgentSessionId);
+      }
+    } catch (error) {
+      // Handle SDK-specific errors
+      if (error instanceof AgentSDKError) {
+        throw this.mapSDKError(error);
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Map SDK error codes to user-friendly messages
+   * @param error SDK error
+   */
+  private mapSDKError(error: AgentSDKError): Error {
+    const errorMessages: Record<SDKAssistantMessageError, string> = {
+      authentication_failed: "Authentication failed. Please check your API key.",
+      billing_error: "Billing error. Please check your account.",
+      rate_limit: "Rate limit exceeded. Please try again in a moment.",
+      invalid_request: "Invalid request to AI service.",
+      server_error: "AI service temporarily unavailable. Please try again.",
+      unknown: "An unknown error occurred with the AI service.",
+    };
+
+    const message = errorMessages[error.code] || errorMessages.unknown;
+    return new Error(message);
   }
 
   /**
