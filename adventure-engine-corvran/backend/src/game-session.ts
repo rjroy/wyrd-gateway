@@ -253,7 +253,7 @@ export class GameSession {
         includePartialMessages: true, // Enable token streaming
         permissionMode: "acceptEdits", // Auto-accept file edits within sandbox
         model: "claude-sonnet-4-5", // Use latest Sonnet for quality
-        maxTurns: 1, // Single turn for immediate response
+        maxTurns: 5, // Allow tool use + response (1 turn = 1 tool use or text response)
       },
     });
 
