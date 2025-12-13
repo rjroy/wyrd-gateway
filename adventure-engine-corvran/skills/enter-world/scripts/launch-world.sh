@@ -41,6 +41,3 @@ LOG_FILE="$PROJECT_DIR/.adventure-engine.log"
     echo "Application not yet implemented - this is a placeholder"
     echo ""
 } >> "$LOG_FILE"
-
-# Placeholder: sleep briefly so the process exists for demonstration
-sleep 1

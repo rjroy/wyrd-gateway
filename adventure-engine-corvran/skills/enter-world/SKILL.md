@@ -10,10 +10,10 @@ Launch the Adventure Engine application to begin an interactive adventure sessio
 ## Usage
 
 1. Ensure the current working directory contains a valid adventure project
-2. Run the launcher script in fire-and-forget mode:
+2. Run the launcher script which will boot the Adventure Engine application in fire-and-forget mode:
 
 ```bash
-./scripts/launch-world.sh "$PWD" &
+./scripts/launch-world.sh "$PWD"
 ```
 
 The script launches the application asynchronously - control returns immediately to Claude Code while the adventure application runs independently. Output is written to `.adventure-engine.log` in the project directory.
