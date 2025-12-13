@@ -3,6 +3,7 @@
 
 import { Hono } from "hono";
 import { createBunWebSocket } from "hono/bun";
+import { serveStatic } from "hono/bun";
 import type { WSContext } from "hono/ws";
 import { AdventureStateManager } from "./adventure-state";
 import { GameSession } from "./game-session";
@@ -43,8 +44,8 @@ const ADVENTURES_DIR = process.env.ADVENTURES_DIR || "./adventures";
 // In production, this could be dependency-injected for better testability
 const stateManager = new AdventureStateManager(ADVENTURES_DIR);
 
-// Health check
-app.get("/", (c) => c.text("Adventure Engine Backend"));
+// Health check (used by launch script to verify server is ready)
+app.get("/api/health", (c) => c.text("Adventure Engine Backend"));
 
 // REST Endpoints
 
@@ -354,6 +355,16 @@ async function validateAndLoadAdventure(
 
   ws.send(JSON.stringify(loadedMsg));
 }
+
+// Serve static frontend files from ../frontend/dist
+// This serves the built Vite React app
+const STATIC_ROOT = process.env.STATIC_ROOT || "../frontend/dist";
+
+// Serve static assets (JS, CSS, images, etc.)
+app.use("/assets/*", serveStatic({ root: STATIC_ROOT }));
+
+// Serve index.html for all other routes (SPA fallback)
+app.get("*", serveStatic({ root: STATIC_ROOT, path: "index.html" }));
 
 // Heartbeat monitoring
 // Check for stale connections every 30 seconds

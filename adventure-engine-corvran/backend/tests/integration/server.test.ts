@@ -25,9 +25,9 @@ describe("Server REST Endpoints", () => {
     await rm(TEST_ADVENTURES_DIR, { recursive: true, force: true });
   });
 
-  describe("GET /", () => {
+  describe("GET /api/health", () => {
     test("returns health check message", async () => {
-      const res = await app.request("/");
+      const res = await app.request("/api/health");
       expect(res.status).toBe(200);
 
       const text = await res.text();

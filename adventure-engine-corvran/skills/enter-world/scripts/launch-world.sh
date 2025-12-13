@@ -30,10 +30,17 @@ SERVER_HOST="${HOST:-localhost}"
 SERVER_PORT="${PORT:-3000}"
 SERVER_URL="http://${SERVER_HOST}:${SERVER_PORT}"
 BACKEND_DIR="$ENGINE_DIR/backend"
+FRONTEND_DIR="$ENGINE_DIR/frontend"
+PID_FILE="$PROJECT_DIR/.adventure-engine.pid"
 
-# Validate backend directory exists
+# Validate directories exist
 if [[ ! -d "$BACKEND_DIR" ]]; then
     echo "Error: Backend directory does not exist: $BACKEND_DIR" >&2
+    exit 1
+fi
+
+if [[ ! -d "$FRONTEND_DIR" ]]; then
+    echo "Error: Frontend directory does not exist: $FRONTEND_DIR" >&2
     exit 1
 fi
 
@@ -47,14 +54,25 @@ fi
     echo ""
 } >> "$LOG_FILE"
 
+# Build the frontend
+echo "Building frontend..." >> "$LOG_FILE"
+cd "$FRONTEND_DIR"
+if ! bun run build >> "$LOG_FILE" 2>&1; then
+    echo "Error: Frontend build failed" >> "$LOG_FILE"
+    exit 1
+fi
+echo "Frontend build complete" >> "$LOG_FILE"
+
 # Start the backend server in background
 cd "$BACKEND_DIR"
 bun run start >> "$LOG_FILE" 2>&1 &
 SERVER_PID=$!
 
-# Log server PID
+# Save and log server PID
+echo "$SERVER_PID" > "$PID_FILE"
 {
     echo "Backend server started (PID: $SERVER_PID)"
+    echo "PID file: $PID_FILE"
     echo ""
 } >> "$LOG_FILE"
 
@@ -64,7 +82,7 @@ MAX_RETRIES=30
 RETRY_DELAY=1
 
 for i in $(seq 1 $MAX_RETRIES); do
-    if curl -s -o /dev/null -w "%{http_code}" "$SERVER_URL" | grep -q "200"; then
+    if curl -s -o /dev/null -w "%{http_code}" "$SERVER_URL/api/health" | grep -q "200"; then
         echo "Server is ready!" >> "$LOG_FILE"
         break
     fi
@@ -74,8 +92,9 @@ for i in $(seq 1 $MAX_RETRIES); do
             echo "Error: Server failed to start within ${MAX_RETRIES} seconds"
             echo "Server PID: $SERVER_PID"
         } >> "$LOG_FILE"
-        # Kill the server process
+        # Kill the server process and clean up PID file
         kill $SERVER_PID 2>/dev/null || true
+        rm -f "$PID_FILE"
         exit 1
     fi
 
