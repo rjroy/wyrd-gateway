@@ -5,10 +5,7 @@ import {
   InputField,
   ConnectionStatus,
 } from "./components";
-import {
-  useWebSocket,
-  type ConnectionStatus as WSConnectionStatus,
-} from "./hooks/useWebSocket";
+import { useWebSocket } from "./hooks/useWebSocket";
 import type { ServerMessage, NarrativeEntry } from "../../shared/protocol";
 
 interface AdventureSession {

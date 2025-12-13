@@ -11,7 +11,7 @@ interface NarrativeLogProps {
   isStreaming?: boolean;
 }
 
-export function NarrativeLog({ entries, streamingContent, isStreaming }: NarrativeLogProps) {
+export function NarrativeLog({ entries, streamingContent }: NarrativeLogProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const previousEntriesLengthRef = useRef(entries.length);
   const previousStreamingTextRef = useRef(streamingContent?.text);
