@@ -9,6 +9,13 @@ import type { SDKAssistantMessageError } from "@anthropic-ai/claude-agent-sdk";
 import { AdventureStateManager } from "./adventure-state";
 import type { ServerMessage, NarrativeEntry } from "./types/protocol";
 import { buildGMSystemPrompt } from "./gm-prompt";
+import {
+  mapSDKError,
+  mapGenericError,
+  logError,
+  createErrorPayload,
+  type ErrorDetails,
+} from "./error-handler";
 
 /**
  * Custom error class for Claude Agent SDK errors
@@ -160,16 +167,26 @@ export class GameSession {
         sceneUpdate.substring(0, 500)
       );
     } catch (error) {
-      console.error("Error processing input:", error);
+      // Map error to user-friendly details
+      let errorDetails: ErrorDetails;
 
-      // Send error to client
+      if (error instanceof AgentSDKError) {
+        errorDetails = mapSDKError(error.code);
+        errorDetails.originalError = error;
+      } else {
+        errorDetails = mapGenericError(error);
+      }
+
+      // Log with context for debugging (REQ-F-28)
+      logError("processInput", errorDetails, {
+        adventureId: this.stateManager.getState()?.id,
+        hasAdventureDirectory: !!this.adventureDirectory,
+      });
+
+      // Send user-friendly error to client
       this.sendMessage({
         type: "error",
-        payload: {
-          code: "GM_ERROR",
-          message: `Failed to process input: ${(error as Error).message}`,
-          retryable: true,
-        },
+        payload: createErrorPayload(errorDetails),
       });
     }
   }
@@ -213,81 +230,56 @@ export class GameSession {
     let assistantText = "";
     let newAgentSessionId: string | null = null;
 
-    try {
-      for await (const message of sdkQuery) {
-        // Capture session ID for conversation continuity
-        if (message.type === "system" && message.subtype === "init") {
-          newAgentSessionId = message.session_id;
-        }
+    for await (const message of sdkQuery) {
+      // Capture session ID for conversation continuity
+      if (message.type === "system" && message.subtype === "init") {
+        newAgentSessionId = message.session_id;
+      }
 
-        // Stream partial text content
-        if (message.type === "stream_event") {
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-          const event = message.event;
+      // Stream partial text content
+      if (message.type === "stream_event") {
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+        const event = message.event;
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+        if (event.type === "content_block_delta") {
           // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-          if (event.type === "content_block_delta") {
+          if (event.delta?.type === "text_delta") {
             // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-            if (event.delta?.type === "text_delta") {
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-              const chunk = event.delta.text as string;
-              assistantText += chunk;
-              yield chunk;
-            }
-          }
-        }
-
-        // Handle complete assistant messages (fallback if streaming fails)
-        if (message.type === "assistant") {
-          // Check for API errors
-          if (message.error) {
-            throw new AgentSDKError(message.error);
-          }
-
-          // Extract text from completed message if we haven't streamed it
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access
-          const content = message.message.content;
-           
-          for (const block of content) {
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-            if (block.type === "text" && !assistantText) {
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment
-              assistantText = block.text;
-              yield assistantText;
-            }
+            const chunk = event.delta.text as string;
+            assistantText += chunk;
+            yield chunk;
           }
         }
       }
 
-      // Store agent session ID for next query
-      if (newAgentSessionId) {
-        await this.stateManager.updateAgentSessionId(newAgentSessionId);
+      // Handle complete assistant messages (fallback if streaming fails)
+      if (message.type === "assistant") {
+        // Check for API errors
+        if (message.error) {
+          throw new AgentSDKError(message.error);
+        }
+
+        // Extract text from completed message if we haven't streamed it
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access
+        const content = message.message.content;
+
+        for (const block of content) {
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+          if (block.type === "text" && !assistantText) {
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment
+            assistantText = block.text;
+            yield assistantText;
+          }
+        }
       }
-    } catch (error) {
-      // Handle SDK-specific errors
-      if (error instanceof AgentSDKError) {
-        throw this.mapSDKError(error);
-      }
-      throw error;
+    }
+
+    // Store agent session ID for next query
+    if (newAgentSessionId) {
+      await this.stateManager.updateAgentSessionId(newAgentSessionId);
     }
   }
 
-  /**
-   * Map SDK error codes to user-friendly messages
-   * @param error SDK error
-   */
-  private mapSDKError(error: AgentSDKError): Error {
-    const errorMessages: Record<SDKAssistantMessageError, string> = {
-      authentication_failed: "Authentication failed. Please check your API key.",
-      billing_error: "Billing error. Please check your account.",
-      rate_limit: "Rate limit exceeded. Please try again in a moment.",
-      invalid_request: "Invalid request to AI service.",
-      server_error: "AI service temporarily unavailable. Please try again.",
-      unknown: "An unknown error occurred with the AI service.",
-    };
-
-    const message = errorMessages[error.code] || errorMessages.unknown;
-    return new Error(message);
-  }
 
   /**
    * Send a message to the WebSocket client

@@ -6,6 +6,11 @@ import { createBunWebSocket } from "hono/bun";
 import type { WSContext } from "hono/ws";
 import { AdventureStateManager } from "./adventure-state";
 import type { ClientMessage, ServerMessage } from "./types/protocol";
+import {
+  mapStateError,
+  logError,
+  createErrorPayload,
+} from "./error-handler";
 
 // WebSocket connection tracking
 interface WSConnection {
@@ -274,31 +279,25 @@ async function validateAndLoadAdventure(
   const result = await manager.load(adventureId, token);
 
   if (!result.success) {
-    let errorCode: "INVALID_TOKEN" | "ADVENTURE_NOT_FOUND" | "STATE_CORRUPTED";
-    let errorMessage: string;
+    // Map state error to error details
+    const errorDetails = mapStateError(
+      result.error.type,
+      result.error.message,
+      result.error.type === "CORRUPTED" ? result.error.path : undefined
+    );
 
-    switch (result.error.type) {
-      case "NOT_FOUND":
-        errorCode = "ADVENTURE_NOT_FOUND";
-        errorMessage = result.error.message;
-        break;
-      case "INVALID_TOKEN":
-        errorCode = "INVALID_TOKEN";
-        errorMessage = result.error.message;
-        break;
-      case "CORRUPTED":
-        errorCode = "STATE_CORRUPTED";
-        errorMessage = result.error.message;
-        break;
-    }
+    // Log error with context (REQ-F-28)
+    logError("validateAndLoadAdventure", errorDetails, {
+      adventureId,
+      hasToken: !!token,
+    });
+
+    // Create error payload for client
+    const errorPayload = createErrorPayload(errorDetails);
 
     const errorMsg: ServerMessage = {
       type: "error",
-      payload: {
-        code: errorCode,
-        message: errorMessage,
-        retryable: result.error.type === "CORRUPTED",
-      },
+      payload: errorPayload,
     };
 
     ws.send(JSON.stringify(errorMsg));
