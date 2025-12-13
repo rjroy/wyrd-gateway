@@ -5,9 +5,9 @@ import { describe, test, expect, beforeEach, afterEach } from "bun:test";
 import { mkdir, rm, writeFile, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import { AdventureStateManager } from "../src/adventure-state";
-import type { NarrativeEntry } from "../../shared/protocol";
-import type { AdventureState, NarrativeHistory } from "../src/types/state";
+import { AdventureStateManager } from "../../src/adventure-state";
+import type { NarrativeEntry } from "../../../shared/protocol";
+import type { AdventureState, NarrativeHistory } from "../../src/types/state";
 
 const TEST_ADVENTURES_DIR = "./test-adventures";
 

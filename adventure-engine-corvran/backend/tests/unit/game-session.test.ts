@@ -4,7 +4,7 @@
 import { describe, test, expect, beforeEach, afterEach, mock } from "bun:test";
 import { mkdir, rm } from "node:fs/promises";
 import type { WSContext } from "hono/ws";
-import type { ServerMessage } from "../src/types/protocol";
+import type { ServerMessage } from "../../src/types/protocol";
 
 const TEST_ADVENTURES_DIR = "./test-game-sessions";
 
@@ -13,13 +13,13 @@ process.env.ADVENTURES_DIR = TEST_ADVENTURES_DIR;
 process.env.MOCK_SDK = "true";
 
 // Import after setting env var - use type imports for proper typing
-import type { GameSession as GameSessionType } from "../src/game-session";
-import type { AdventureStateManager as AdventureStateManagerType } from "../src/adventure-state";
+import type { GameSession as GameSessionType } from "../../src/game-session";
+import type { AdventureStateManager as AdventureStateManagerType } from "../../src/adventure-state";
 
-const { GameSession } = (await import("../src/game-session")) as {
+const { GameSession } = (await import("../../src/game-session")) as {
   GameSession: typeof GameSessionType;
 };
-const { AdventureStateManager } = (await import("../src/adventure-state")) as {
+const { AdventureStateManager } = (await import("../../src/adventure-state")) as {
   AdventureStateManager: typeof AdventureStateManagerType;
 };
 

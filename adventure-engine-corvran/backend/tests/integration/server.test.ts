@@ -10,8 +10,8 @@ const TEST_ADVENTURES_DIR = "./test-adventures-server";
 process.env.ADVENTURES_DIR = TEST_ADVENTURES_DIR;
 
 // Import after setting env var
-const { app } = await import("../src/server");
-import type { ServerMessage, ClientMessage } from "../src/types/protocol";
+const { app } = await import("../../src/server");
+import type { ServerMessage, ClientMessage } from "../../src/types/protocol";
 
 describe("Server REST Endpoints", () => {
   beforeAll(async () => {

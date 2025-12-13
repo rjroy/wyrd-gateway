@@ -11,7 +11,7 @@ import {
   isStateCorruption,
   isRetryable,
   type ErrorDetails,
-} from "../src/error-handler";
+} from "../../src/error-handler";
 import type { SDKAssistantMessageError } from "@anthropic-ai/claude-agent-sdk";
 
 describe("Error Handler", () => {
