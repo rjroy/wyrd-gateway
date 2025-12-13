@@ -8,6 +8,10 @@
 
 set -euo pipefail
 
+# Determine where the Adventure Engine code lives (relative to this script)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ENGINE_DIR="$(cd "$SCRIPT_DIR/../../.." && pwd)"
+
 PROJECT_DIR="${1:-.}"
 
 # Validate project directory exists
@@ -25,7 +29,7 @@ LOG_FILE="$PROJECT_DIR/.adventure-engine.log"
 SERVER_HOST="${HOST:-localhost}"
 SERVER_PORT="${PORT:-3000}"
 SERVER_URL="http://${SERVER_HOST}:${SERVER_PORT}"
-BACKEND_DIR="$PROJECT_DIR/backend"
+BACKEND_DIR="$ENGINE_DIR/backend"
 
 # Validate backend directory exists
 if [[ ! -d "$BACKEND_DIR" ]]; then
@@ -37,6 +41,7 @@ fi
 {
     echo "=== Adventure Engine Launch ==="
     echo "Timestamp: $(date -Iseconds)"
+    echo "Engine directory: $ENGINE_DIR"
     echo "Project directory: $PROJECT_DIR"
     echo "Server URL: $SERVER_URL"
     echo ""
