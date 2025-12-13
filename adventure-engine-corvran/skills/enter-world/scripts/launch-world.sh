@@ -102,13 +102,14 @@ for i in $(seq 1 $MAX_RETRIES); do
 done
 
 # Open browser (cross-platform)
+# Redirect browser output to /dev/null to avoid capturing browser's internal errors
 if command -v xdg-open > /dev/null; then
     # Linux
-    xdg-open "$SERVER_URL" >> "$LOG_FILE" 2>&1 &
+    xdg-open "$SERVER_URL" > /dev/null 2>&1 &
     echo "Browser opened with xdg-open" >> "$LOG_FILE"
 elif command -v open > /dev/null; then
     # macOS
-    open "$SERVER_URL" >> "$LOG_FILE" 2>&1 &
+    open "$SERVER_URL" > /dev/null 2>&1 &
     echo "Browser opened with open" >> "$LOG_FILE"
 else
     echo "Warning: Could not detect browser open command (xdg-open or open)" >> "$LOG_FILE"
