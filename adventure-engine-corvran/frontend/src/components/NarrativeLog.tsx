@@ -1,0 +1,81 @@
+import { useEffect, useRef } from "react";
+import type { NarrativeEntry as NarrativeEntryType } from "../types/protocol";
+import { NarrativeEntry } from "./NarrativeEntry";
+
+interface NarrativeLogProps {
+  entries: NarrativeEntryType[];
+  streamingContent?: {
+    messageId: string;
+    text: string;
+  };
+}
+
+export function NarrativeLog({ entries, streamingContent }: NarrativeLogProps) {
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const previousEntriesLengthRef = useRef(entries.length);
+  const previousStreamingTextRef = useRef(streamingContent?.text);
+
+  // Auto-scroll to bottom when new content appears
+  useEffect(() => {
+    const hasNewEntry = entries.length > previousEntriesLengthRef.current;
+    const hasNewStreamingText =
+      streamingContent?.text !== previousStreamingTextRef.current;
+
+    if (hasNewEntry || hasNewStreamingText) {
+      scrollContainerRef.current?.scrollTo({
+        top: scrollContainerRef.current.scrollHeight,
+        behavior: "smooth",
+      });
+    }
+
+    previousEntriesLengthRef.current = entries.length;
+    previousStreamingTextRef.current = streamingContent?.text;
+  }, [entries.length, streamingContent?.text]);
+
+  return (
+    <div
+      ref={scrollContainerRef}
+      style={{
+        minHeight: "400px",
+        maxHeight: "600px",
+        overflowY: "auto",
+        padding: "16px",
+        backgroundColor: "#fafafa",
+        border: "1px solid #e0e0e0",
+        borderRadius: "8px",
+        scrollBehavior: "smooth",
+      }}
+    >
+      {entries.length === 0 && !streamingContent ? (
+        <div
+          style={{
+            color: "#999",
+            textAlign: "center",
+            padding: "40px 20px",
+            fontSize: "14px",
+          }}
+        >
+          No narrative entries yet. Start your adventure!
+        </div>
+      ) : (
+        <>
+          {entries.map((entry, index) => {
+            // Check if this entry is currently streaming
+            const isStreamingEntry =
+              streamingContent?.messageId === entry.id &&
+              index === entries.length - 1;
+
+            return (
+              <NarrativeEntry
+                key={entry.id}
+                entry={entry}
+                isStreaming={isStreamingEntry}
+                streamingText={isStreamingEntry ? streamingContent.text : undefined}
+              />
+            );
+          })}
+        </>
+      )}
+    </div>
+  );
+}
