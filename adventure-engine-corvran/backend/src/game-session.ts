@@ -43,7 +43,7 @@ export class GameSession {
   private stateManager: AdventureStateManager;
   private inputQueue: string[] = [];
   private isProcessing = false;
-  private adventureDirectory: string | null = null;
+  private projectDirectory: string | null = null;
 
   constructor(ws: WSContext) {
     this.ws = ws;
@@ -68,9 +68,12 @@ export class GameSession {
       };
     }
 
-    // Store adventure directory for SDK sandbox
-    const baseDir = process.env.ADVENTURES_DIR ?? "./adventures";
-    this.adventureDirectory = `${baseDir}/${adventureId}`;
+    // Use PROJECT_DIR for SDK sandbox - this is the adventure world directory
+    // where the SDK should read/write files
+    this.projectDirectory = process.env.PROJECT_DIR ?? null;
+    if (!this.projectDirectory) {
+      console.warn("PROJECT_DIR not set - SDK file operations may use wrong directory");
+    }
 
     return { success: true };
   }
@@ -188,7 +191,7 @@ export class GameSession {
       // Log with context for debugging (REQ-F-28)
       logError("processInput", errorDetails, {
         adventureId: this.stateManager.getState()?.id,
-        hasAdventureDirectory: !!this.adventureDirectory,
+        projectDirectory: this.projectDirectory,
       });
 
       // Send user-friendly error to client
@@ -211,8 +214,8 @@ export class GameSession {
     if (!state) {
       throw new Error("Adventure state not loaded");
     }
-    if (!this.adventureDirectory) {
-      throw new Error("Adventure directory not set");
+    if (!this.projectDirectory) {
+      throw new Error("PROJECT_DIR not set - cannot run SDK without project directory");
     }
 
     // Build system prompt from current adventure state
@@ -246,7 +249,7 @@ export class GameSession {
         systemPrompt,
         tools: { type: "preset", preset: "claude_code" },
         allowedTools: ["Read", "Write"],
-        cwd: this.adventureDirectory,
+        cwd: this.projectDirectory,
         includePartialMessages: true, // Enable token streaming
         permissionMode: "acceptEdits", // Auto-accept file edits within sandbox
         model: "claude-sonnet-4-5", // Use latest Sonnet for quality

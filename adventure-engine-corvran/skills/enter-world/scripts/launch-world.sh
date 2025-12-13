@@ -64,8 +64,9 @@ fi
 echo "Frontend build complete" >> "$LOG_FILE"
 
 # Start the backend server in background
+# Pass PROJECT_DIR so the SDK works in the adventure world directory
 cd "$BACKEND_DIR"
-bun run start >> "$LOG_FILE" 2>&1 &
+PROJECT_DIR="$PROJECT_DIR" bun run start >> "$LOG_FILE" 2>&1 &
 SERVER_PID=$!
 
 # Save and log server PID

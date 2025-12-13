@@ -7,9 +7,11 @@ import type { WSContext } from "hono/ws";
 import type { ServerMessage } from "../../src/types/protocol";
 
 const TEST_ADVENTURES_DIR = "./test-game-sessions";
+const TEST_PROJECT_DIR = "./test-project";
 
 // Set environment variables before importing modules that use them
 process.env.ADVENTURES_DIR = TEST_ADVENTURES_DIR;
+process.env.PROJECT_DIR = TEST_PROJECT_DIR;
 process.env.MOCK_SDK = "true";
 
 // Import after setting env var - use type imports for proper typing
@@ -49,9 +51,11 @@ describe("GameSession", () => {
   let sessionToken: string;
 
   beforeEach(async () => {
-    // Clean test directory before each test
+    // Clean test directories before each test
     await rm(TEST_ADVENTURES_DIR, { recursive: true, force: true });
+    await rm(TEST_PROJECT_DIR, { recursive: true, force: true });
     await mkdir(TEST_ADVENTURES_DIR, { recursive: true });
+    await mkdir(TEST_PROJECT_DIR, { recursive: true });
 
     // Create a test adventure
     stateManager = new AdventureStateManager(TEST_ADVENTURES_DIR);
@@ -63,6 +67,7 @@ describe("GameSession", () => {
   afterEach(async () => {
     // Clean up after each test
     await rm(TEST_ADVENTURES_DIR, { recursive: true, force: true });
+    await rm(TEST_PROJECT_DIR, { recursive: true, force: true });
   });
 
   describe("initialize()", () => {
