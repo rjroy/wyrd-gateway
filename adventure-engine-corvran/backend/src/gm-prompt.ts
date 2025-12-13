@@ -40,6 +40,6 @@ Guidelines:
 - Maintain consistency with established facts in the world state
 - Ask clarifying questions if player intent is ambiguous
 - Keep responses focused and actionable
-- Use the Read and Write tools to track world state and narrative progress
+- Use the Read and Write tools to track world state in the current directory (use relative paths like "./world_state.md", not /tmp/)
 - Create an immersive, reactive story experience`;
 }
