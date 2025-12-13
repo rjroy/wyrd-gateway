@@ -130,18 +130,9 @@ describe("Server REST Endpoints", () => {
   });
 });
 
-// WebSocket tests are skipped because createBunWebSocket requires Bun.serve() context
-// WebSocket functionality is tested via E2E tests instead
-describe("WebSocket Lifecycle", () => {
-  test.skip("WebSocket upgrade requires Bun.serve() context - tested via E2E", () => {
-    // WebSocket upgrade cannot be unit tested with app.request()
-    // The createBunWebSocket adapter requires the full Bun.serve() environment
-    // See e2e/adventure.spec.ts for WebSocket integration tests
-  });
-});
-
+// WebSocket lifecycle is tested via E2E (requires Bun.serve() context)
+// These are type/format validation tests only
 describe("WebSocket Message Handling", () => {
-  // These are type/format tests - actual WebSocket behavior tested in E2E
 
   test("ping/pong message format", () => {
     const ping: ClientMessage = { type: "ping" };
