@@ -1,3 +1,4 @@
+import Markdown from "react-markdown";
 import type { NarrativeEntry as NarrativeEntryType } from "../types/protocol";
 
 interface NarrativeEntryProps {
@@ -42,11 +43,15 @@ export function NarrativeEntry({
           fontSize: "15px",
           lineHeight: "1.6",
           color: "#212121",
-          whiteSpace: "pre-wrap",
           wordBreak: "break-word",
         }}
+        className="narrative-content"
       >
-        {displayContent}
+        {isPlayerInput ? (
+          <span style={{ whiteSpace: "pre-wrap" }}>{displayContent}</span>
+        ) : (
+          <Markdown>{displayContent ?? ""}</Markdown>
+        )}
         {isStreaming && (
           <span
             style={{
@@ -66,6 +71,58 @@ export function NarrativeEntry({
             0%, 100% { opacity: 1; }
             50% { opacity: 0; }
           }
+          .narrative-content p {
+            margin: 0 0 0.75em 0;
+          }
+          .narrative-content p:last-child {
+            margin-bottom: 0;
+          }
+          .narrative-content strong {
+            font-weight: 600;
+          }
+          .narrative-content em {
+            font-style: italic;
+          }
+          .narrative-content ul, .narrative-content ol {
+            margin: 0.5em 0;
+            padding-left: 1.5em;
+          }
+          .narrative-content li {
+            margin: 0.25em 0;
+          }
+          .narrative-content blockquote {
+            border-left: 3px solid #ccc;
+            margin: 0.5em 0;
+            padding-left: 1em;
+            color: #555;
+            font-style: italic;
+          }
+          .narrative-content code {
+            background-color: #e8e8e8;
+            padding: 0.1em 0.3em;
+            border-radius: 3px;
+            font-family: monospace;
+            font-size: 0.9em;
+          }
+          .narrative-content pre {
+            background-color: #2d2d2d;
+            color: #f8f8f2;
+            padding: 1em;
+            border-radius: 4px;
+            overflow-x: auto;
+          }
+          .narrative-content pre code {
+            background: none;
+            padding: 0;
+            color: inherit;
+          }
+          .narrative-content h1, .narrative-content h2, .narrative-content h3 {
+            margin: 0.5em 0 0.25em 0;
+            font-weight: 600;
+          }
+          .narrative-content h1 { font-size: 1.3em; }
+          .narrative-content h2 { font-size: 1.15em; }
+          .narrative-content h3 { font-size: 1.05em; }
         `}
       </style>
     </div>
