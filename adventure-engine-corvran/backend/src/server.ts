@@ -22,7 +22,13 @@ interface WSConnection {
   gameSession: GameSession | null;
 }
 
-const connections = new Map<WSContext, WSConnection>();
+// Use connection ID instead of ws object as key (ws reference may differ between callbacks)
+const connections = new Map<string, WSConnection>();
+
+// Generate connection ID from adventure ID and token
+function getConnectionId(adventureId: string, token: string): string {
+  return `${adventureId}:${token}`;
+}
 
 // Create Bun WebSocket adapter
 const { upgradeWebSocket, websocket } = createBunWebSocket();
@@ -174,7 +180,8 @@ app.get(
         }
 
         // Store connection info with null game session (will be initialized after validation)
-        connections.set(ws, {
+        const connId = getConnectionId(adventureId, token);
+        connections.set(connId, {
           ws,
           adventureId,
           sessionToken: token,
@@ -184,13 +191,15 @@ app.get(
 
         // Validate adventure and token asynchronously, then initialize GameSession
         // Note: We do this in the background to avoid blocking onOpen
-        void validateAndLoadAdventure(ws, adventureId, token);
+        void validateAndLoadAdventure(ws, adventureId, token, connId);
       },
 
       onMessage(event, ws) {
-        const conn = connections.get(ws);
+        // Look up connection using ID from closure (adventureId and token are captured)
+        const connId = token && adventureId ? getConnectionId(adventureId, token) : null;
+        const conn = connId ? connections.get(connId) : null;
         if (!conn) {
-          console.warn("Message from untracked connection");
+          console.warn("Message from untracked connection", { connId, hasToken: !!token, hasAdventureId: !!adventureId });
           ws.close(1008, "Connection not authenticated");
           return;
         }
@@ -230,6 +239,8 @@ app.get(
         switch (message.type) {
           case "ping": {
             conn.lastPing = Date.now();
+            // Update in map since we modified lastPing
+            if (connId) connections.set(connId, conn);
             const pong: ServerMessage = { type: "pong" };
             ws.send(JSON.stringify(pong));
             break;
@@ -268,21 +279,25 @@ app.get(
       },
 
       onClose(event, ws) {
-        const conn = connections.get(ws);
-        if (conn) {
-          console.log("WebSocket closed:", {
-            adventureId: conn.adventureId,
-            code: event.code,
-            reason: event.reason,
-          });
-          connections.delete(ws);
+        const connId = token && adventureId ? getConnectionId(adventureId, token) : null;
+        if (connId) {
+          const conn = connections.get(connId);
+          if (conn) {
+            console.log("WebSocket closed:", {
+              adventureId: conn.adventureId,
+              code: event.code,
+              reason: event.reason,
+            });
+            connections.delete(connId);
+          }
         }
       },
 
       onError(event, ws) {
-        const conn = connections.get(ws);
+        const connId = token && adventureId ? getConnectionId(adventureId, token) : null;
+        const conn = connId ? connections.get(connId) : null;
         console.error("WebSocket error:", {
-          adventureId: conn?.adventureId,
+          adventureId: conn?.adventureId ?? adventureId,
           error: event,
         });
       },
@@ -296,7 +311,8 @@ app.get(
 async function validateAndLoadAdventure(
   ws: WSContext,
   adventureId: string,
-  token: string
+  token: string,
+  connId: string
 ): Promise<void> {
   const manager = new AdventureStateManager();
   const result = await manager.load(adventureId, token);
@@ -325,17 +341,19 @@ async function validateAndLoadAdventure(
 
     ws.send(JSON.stringify(errorMsg));
     ws.close(1008, "Authentication failed");
-    connections.delete(ws);
+    connections.delete(connId);
     return;
   }
 
   // Initialize GameSession for this connection
-  const conn = connections.get(ws);
+  const conn = connections.get(connId);
   if (conn) {
     const gameSession = new GameSession(ws);
     const initResult = await gameSession.initialize(adventureId, token);
     if (initResult.success) {
       conn.gameSession = gameSession;
+      // Update connection in map with gameSession
+      connections.set(connId, conn);
       console.log("GameSession initialized for adventure:", adventureId);
     } else {
       console.error("Failed to initialize GameSession:", initResult.error);
@@ -361,11 +379,11 @@ const HEARTBEAT_TIMEOUT = 60_000;
 
 setInterval(() => {
   const now = Date.now();
-  for (const [ws, conn] of connections.entries()) {
+  for (const [connId, conn] of connections.entries()) {
     if (now - conn.lastPing > HEARTBEAT_TIMEOUT) {
       console.log("Closing stale connection:", conn.adventureId);
-      ws.close(1000, "Heartbeat timeout");
-      connections.delete(ws);
+      conn.ws.close(1000, "Heartbeat timeout");
+      connections.delete(connId);
     }
   }
 }, HEARTBEAT_INTERVAL);

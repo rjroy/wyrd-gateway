@@ -50,7 +50,8 @@ export default defineConfig({
   webServer: [
     {
       // Start backend with mock mode
-      command: "cd ../backend && MOCK_SDK=true bun run start",
+      // Run TypeScript directly with bun (using full path)
+      command: `cd ../backend && MOCK_SDK=true ~/.bun/bin/bun src/index.ts`,
       url: "http://localhost:3000",
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,
