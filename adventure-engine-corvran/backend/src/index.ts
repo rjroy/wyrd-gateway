@@ -1,14 +1,19 @@
-import { Hono } from "hono";
-import type { ClientMessage, ServerMessage } from "./types/protocol";
+// Entry point for Adventure Engine Backend
+// Starts the Bun server with HTTP and WebSocket support
 
-// Type verification (unused, but ensures imports work)
-const _typeCheck: ClientMessage = { type: "ping" };
-const _serverCheck: ServerMessage = { type: "pong" };
-void _typeCheck;
-void _serverCheck;
+import server from "./server";
 
-const app = new Hono();
+const PORT = process.env.PORT ? parseInt(process.env.PORT) : 3000;
+const HOST = process.env.HOST || "localhost";
 
-app.get("/", (c) => c.text("Adventure Engine Backend"));
+console.log(`Starting Adventure Engine Backend on ${HOST}:${PORT}`);
 
-export default app;
+Bun.serve({
+  port: PORT,
+  hostname: HOST,
+  fetch: server.fetch,
+  websocket: server.websocket,
+});
+
+console.log(`Server running at http://${HOST}:${PORT}`);
+console.log(`WebSocket endpoint: ws://${HOST}:${PORT}/ws`);
