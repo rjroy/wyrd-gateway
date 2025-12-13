@@ -20,8 +20,9 @@ export class AdventureStateManager {
   private state: AdventureState | null = null;
   private history: NarrativeHistory = { entries: [] };
 
-  constructor(adventuresDir: string = "./adventures") {
-    this.adventuresDir = adventuresDir;
+  constructor(adventuresDir?: string) {
+    // Use environment variable for consistency between server and tests
+    this.adventuresDir = adventuresDir ?? process.env.ADVENTURES_DIR ?? "./adventures";
   }
 
   /**

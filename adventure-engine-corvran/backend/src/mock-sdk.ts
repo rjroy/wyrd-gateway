@@ -105,16 +105,10 @@ The wind picks up slightly, carrying with it the scent of pine and something els
 
 /**
  * Generate a default response for unrecognized inputs
+ * Always includes the input text for testability
  */
 function generateDefaultResponse(input: string): string {
-  const responses = [
-    `You consider "${input}" carefully. The forest seems to shift around you in response, though nothing visible changes.`,
-    `Your words echo through the clearing. For a moment, you could swear the stone marker glowed slightly brighter.`,
-    `The wind carries your intention into the trees. Somewhere in the distance, a bird takes flight.`,
-    `You act upon your instincts. The world around you takes note, adjusting in subtle ways to accommodate your choice.`,
-  ];
-
-  return responses[Math.floor(Math.random() * responses.length)];
+  return `The GM acknowledges: "${input}". You consider this action carefully. The forest seems to shift around you in response, though nothing visible changes.`;
 }
 
 /**
@@ -163,18 +157,22 @@ interface MockSDKMessage {
 /**
  * Error simulation - call this to test error handling
  */
-export async function* mockQueryWithError(
-  _errorType: "rate_limit" | "context_window" | "generic"
-): AsyncGenerator<MockSDKMessage, void, unknown> {
+export function* mockQueryWithError(
+  errorType: "rate_limit" | "context_window" | "generic"
+): Generator<MockSDKMessage, void, unknown> {
   yield {
     type: "system",
     subtype: "init",
     session_id: `mock-session-${Date.now()}`,
   };
 
+  const errorCode = errorType === "rate_limit" ? "rate_limit_error"
+    : errorType === "context_window" ? "context_window_error"
+    : "generic_error";
+
   yield {
     type: "assistant",
     message: { content: [] },
-    error: "rate_limit_error",
+    error: errorCode,
   };
 }

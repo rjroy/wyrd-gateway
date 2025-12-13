@@ -36,9 +36,12 @@ const { upgradeWebSocket, websocket } = createBunWebSocket();
 // Initialize Hono app
 const app = new Hono();
 
+// Adventures directory - configurable via environment for testing
+const ADVENTURES_DIR = process.env.ADVENTURES_DIR || "./adventures";
+
 // Shared AdventureStateManager instance
 // In production, this could be dependency-injected for better testability
-const stateManager = new AdventureStateManager();
+const stateManager = new AdventureStateManager(ADVENTURES_DIR);
 
 // Health check
 app.get("/", (c) => c.text("Adventure Engine Backend"));
@@ -72,19 +75,32 @@ app.post("/adventure/new", async (c) => {
 /**
  * GET /adventure/:id
  * Get adventure metadata (does NOT require authentication)
+ * Reads state file directly to avoid token validation
  */
 app.get("/adventure/:id", async (c) => {
   const id = c.req.param("id");
+  const { join } = await import("node:path");
+  const { readFile } = await import("node:fs/promises");
 
-  // Create a temporary state manager for this request
-  const manager = new AdventureStateManager();
+  const statePath = join(ADVENTURES_DIR, id, "state.json");
 
-  // Try to load without token validation (just to get metadata)
-  // We'll use a dummy token to bypass the token check
-  const result = await manager.load(id, "");
+  try {
+    const stateContent = await readFile(statePath, "utf-8");
+    const state = JSON.parse(stateContent) as {
+      id: string;
+      createdAt: string;
+      lastActiveAt: string;
+      currentScene: { description: string; location: string };
+    };
 
-  if (!result.success) {
-    if (result.error.type === "NOT_FOUND") {
+    return c.json({
+      id: state.id,
+      createdAt: state.createdAt,
+      lastActiveAt: state.lastActiveAt,
+      currentScene: state.currentScene,
+    });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
       return c.json(
         {
           error: "Adventure not found",
@@ -94,47 +110,14 @@ app.get("/adventure/:id", async (c) => {
       );
     }
 
-    // For invalid token or corrupted state, we still want to check if it exists
-    // So let's try a different approach: just check if the directory exists
-    try {
-      const state = manager.getState();
-      if (!state) {
-        return c.json(
-          {
-            error: "Adventure not found",
-            adventureId: id,
-          },
-          404
-        );
-      }
-    } catch {
-      return c.json(
-        {
-          error: "Failed to load adventure",
-          message: result.error.message,
-        },
-        500
-      );
-    }
-  }
-
-  const state = manager.getState();
-  if (!state) {
     return c.json(
       {
-        error: "Adventure not found",
-        adventureId: id,
+        error: "Failed to load adventure",
+        message: (error as Error).message,
       },
-      404
+      500
     );
   }
-
-  return c.json({
-    id: state.id,
-    createdAt: state.createdAt,
-    lastActiveAt: state.lastActiveAt,
-    currentScene: state.currentScene,
-  });
 });
 
 /**
@@ -278,7 +261,7 @@ app.get(
         }
       },
 
-      onClose(event, ws) {
+      onClose(event, _ws) {
         const connId = token && adventureId ? getConnectionId(adventureId, token) : null;
         if (connId) {
           const conn = connections.get(connId);
@@ -293,7 +276,7 @@ app.get(
         }
       },
 
-      onError(event, ws) {
+      onError(event, _ws) {
         const connId = token && adventureId ? getConnectionId(adventureId, token) : null;
         const conn = connId ? connections.get(connId) : null;
         console.error("WebSocket error:", {

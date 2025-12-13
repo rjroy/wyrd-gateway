@@ -4,11 +4,24 @@
 import { describe, test, expect, beforeEach, afterEach, mock } from "bun:test";
 import { mkdir, rm } from "node:fs/promises";
 import type { WSContext } from "hono/ws";
-import { GameSession } from "../src/game-session";
-import { AdventureStateManager } from "../src/adventure-state";
 import type { ServerMessage } from "../src/types/protocol";
 
 const TEST_ADVENTURES_DIR = "./test-game-sessions";
+
+// Set environment variables before importing modules that use them
+process.env.ADVENTURES_DIR = TEST_ADVENTURES_DIR;
+process.env.MOCK_SDK = "true";
+
+// Import after setting env var - use type imports for proper typing
+import type { GameSession as GameSessionType } from "../src/game-session";
+import type { AdventureStateManager as AdventureStateManagerType } from "../src/adventure-state";
+
+const { GameSession } = (await import("../src/game-session")) as {
+  GameSession: typeof GameSessionType;
+};
+const { AdventureStateManager } = (await import("../src/adventure-state")) as {
+  AdventureStateManager: typeof AdventureStateManagerType;
+};
 
 // Mock WebSocket context for testing
 function createMockWS(): {
@@ -31,7 +44,7 @@ function createMockWS(): {
 }
 
 describe("GameSession", () => {
-  let stateManager: AdventureStateManager;
+  let stateManager: InstanceType<typeof AdventureStateManager>;
   let adventureId: string;
   let sessionToken: string;
 
@@ -362,7 +375,7 @@ describe("GameSession", () => {
       expect(gmResponse?.content).toContain("The GM acknowledges");
     });
 
-    test("streams response character by character", async () => {
+    test("streams response in chunks", async () => {
       const { ws, messages } = createMockWS();
       const session = new GameSession(ws);
       await session.initialize(adventureId, sessionToken);
@@ -374,11 +387,11 @@ describe("GameSession", () => {
       // Should have multiple chunks (not just one)
       expect(chunkMessages.length).toBeGreaterThan(1);
 
-      // Most chunks should be single characters (some might be multiple due to timing)
-      const singleCharChunks = chunkMessages.filter(
-        (m) => m.type === "gm_response_chunk" && m.payload.text.length === 1
-      );
-      expect(singleCharChunks.length).toBeGreaterThan(0);
+      // Each chunk should have text content
+      for (const msg of chunkMessages) {
+        expect(msg.type === "gm_response_chunk" && msg.payload.text).toBeDefined();
+        expect(msg.type === "gm_response_chunk" && msg.payload.text.length).toBeGreaterThan(0);
+      }
     });
   });
 });

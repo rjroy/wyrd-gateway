@@ -19,7 +19,10 @@ import {
 import { mockQuery } from "./mock-sdk";
 
 // Check if we're in mock mode (for E2E testing)
-const USE_MOCK_SDK = process.env.MOCK_SDK === "true";
+// Use function instead of const to check at runtime, avoiding module cache issues
+function useMockSDK(): boolean {
+  return process.env.MOCK_SDK === "true";
+}
 
 /**
  * Custom error class for Claude Agent SDK errors
@@ -66,7 +69,8 @@ export class GameSession {
     }
 
     // Store adventure directory for SDK sandbox
-    this.adventureDirectory = `./adventures/${adventureId}`;
+    const baseDir = process.env.ADVENTURES_DIR ?? "./adventures";
+    this.adventureDirectory = `${baseDir}/${adventureId}`;
 
     return { success: true };
   }
@@ -215,7 +219,7 @@ export class GameSession {
     const systemPrompt = buildGMSystemPrompt(state);
 
     // Use mock SDK for E2E testing
-    if (USE_MOCK_SDK) {
+    if (useMockSDK()) {
       console.log("[MOCK_SDK] Using mock query for input:", input);
       const mockQueryResult = mockQuery({
         prompt: input,
