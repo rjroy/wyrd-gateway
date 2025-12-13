@@ -24,7 +24,10 @@ The launcher script is at: `skills/enter-world/scripts/launch-world.sh`
 
 ## What the Script Does
 
-- Accepts the adventure project directory as an argument
-- Launches the Adventure Engine application
+- Validates the adventure project directory
+- Starts the backend server using `bun run start`
+- Waits for server health check (up to 30 seconds)
+- Opens the default browser to `http://localhost:3000` (cross-platform support for Linux/macOS)
+- Logs server PID for later shutdown
 - Detaches from the terminal (fire and forget)
-- The application handles its own lifecycle
+- All output is logged to `.adventure-engine.log` in the project directory

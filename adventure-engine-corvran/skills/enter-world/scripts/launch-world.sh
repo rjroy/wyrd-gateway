@@ -21,23 +21,80 @@ cd "$PROJECT_DIR"
 # Log file for headless operation
 LOG_FILE="$PROJECT_DIR/.adventure-engine.log"
 
-# TODO: Replace this placeholder with the actual application launch
-# The application will be developed later. For now, this demonstrates
-# the fire-and-forget pattern.
-#
-# Example of what this might become:
-#   exec adventure-engine serve --project "$PROJECT_DIR" >> "$LOG_FILE" 2>&1
-#
-# Or if it's a web app:
-#   exec bun run --cwd "$PROJECT_DIR" start >> "$LOG_FILE" 2>&1
-#
-# Or a Python app:
-#   exec python -m adventure_engine --project "$PROJECT_DIR" >> "$LOG_FILE" 2>&1
+# Configuration
+SERVER_HOST="${HOST:-localhost}"
+SERVER_PORT="${PORT:-3000}"
+SERVER_URL="http://${SERVER_HOST}:${SERVER_PORT}"
+BACKEND_DIR="$PROJECT_DIR/backend"
 
+# Validate backend directory exists
+if [[ ! -d "$BACKEND_DIR" ]]; then
+    echo "Error: Backend directory does not exist: $BACKEND_DIR" >&2
+    exit 1
+fi
+
+# Start logging
 {
     echo "=== Adventure Engine Launch ==="
     echo "Timestamp: $(date -Iseconds)"
     echo "Project directory: $PROJECT_DIR"
-    echo "Application not yet implemented - this is a placeholder"
+    echo "Server URL: $SERVER_URL"
+    echo ""
+} >> "$LOG_FILE"
+
+# Start the backend server in background
+cd "$BACKEND_DIR"
+bun run start >> "$LOG_FILE" 2>&1 &
+SERVER_PID=$!
+
+# Log server PID
+{
+    echo "Backend server started (PID: $SERVER_PID)"
+    echo ""
+} >> "$LOG_FILE"
+
+# Wait for server to be ready
+echo "Waiting for server to be ready..." >> "$LOG_FILE"
+MAX_RETRIES=30
+RETRY_DELAY=1
+
+for i in $(seq 1 $MAX_RETRIES); do
+    if curl -s -o /dev/null -w "%{http_code}" "$SERVER_URL" | grep -q "200"; then
+        echo "Server is ready!" >> "$LOG_FILE"
+        break
+    fi
+
+    if [ $i -eq $MAX_RETRIES ]; then
+        {
+            echo "Error: Server failed to start within ${MAX_RETRIES} seconds"
+            echo "Server PID: $SERVER_PID"
+        } >> "$LOG_FILE"
+        # Kill the server process
+        kill $SERVER_PID 2>/dev/null || true
+        exit 1
+    fi
+
+    sleep $RETRY_DELAY
+done
+
+# Open browser (cross-platform)
+if command -v xdg-open > /dev/null; then
+    # Linux
+    xdg-open "$SERVER_URL" >> "$LOG_FILE" 2>&1 &
+    echo "Browser opened with xdg-open" >> "$LOG_FILE"
+elif command -v open > /dev/null; then
+    # macOS
+    open "$SERVER_URL" >> "$LOG_FILE" 2>&1 &
+    echo "Browser opened with open" >> "$LOG_FILE"
+else
+    echo "Warning: Could not detect browser open command (xdg-open or open)" >> "$LOG_FILE"
+    echo "Please manually open: $SERVER_URL" >> "$LOG_FILE"
+fi
+
+{
+    echo ""
+    echo "Adventure Engine is running"
+    echo "Server PID: $SERVER_PID"
+    echo "Access at: $SERVER_URL"
     echo ""
 } >> "$LOG_FILE"
