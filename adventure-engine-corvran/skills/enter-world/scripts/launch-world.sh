@@ -23,6 +23,13 @@ fi
 # Convert to absolute path (required for SDK cwd)
 PROJECT_DIR="$(cd "$PROJECT_DIR" && pwd)"
 
+# Source .env file from project directory if it exists
+if [[ -f "$PROJECT_DIR/.env" ]]; then
+    set -a  # Export all variables
+    source "$PROJECT_DIR/.env"
+    set +a
+fi
+
 # Log file for headless operation
 LOG_FILE="$PROJECT_DIR/.adventure-engine.log"
 
