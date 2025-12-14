@@ -399,4 +399,167 @@ describe("GameSession", () => {
       }
     });
   });
+
+  /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument, @typescript-eslint/require-await */
+  describe("Theme Management", () => {
+    test("derives genre from adventure state worldState", async () => {
+      const { ws } = createMockWS();
+      const session = new GameSession(ws);
+      await session.initialize(adventureId, sessionToken);
+
+      // Update worldState with genre
+      const state = session.getState();
+      if (state) {
+        state.worldState.genre = "sci-fi";
+      }
+
+      // Access private method via reflection for testing
+      const genre = (session as any).deriveGenre(state);
+      expect(genre).toBe("sci-fi");
+    });
+
+    test("defaults to high-fantasy when no genre in worldState", async () => {
+      const { ws } = createMockWS();
+      const session = new GameSession(ws);
+      await session.initialize(adventureId, sessionToken);
+
+      const state = session.getState();
+      const genre = (session as any).deriveGenre(state);
+      expect(genre).toBe("high-fantasy");
+    });
+
+    test("derives region from location keywords", async () => {
+      const { ws } = createMockWS();
+      const session = new GameSession(ws);
+      await session.initialize(adventureId, sessionToken);
+
+      // Create a modified state with specific location
+      const state = session.getState();
+      if (state) {
+        state.currentScene.location = "The Dark Forest of Shadows";
+        const region = (session as any).deriveRegion(state);
+        expect(region).toBe("forest");
+
+        state.currentScene.location = "The Ancient Ruins of Eldoria";
+        const region2 = (session as any).deriveRegion(state);
+        expect(region2).toBe("ruins");
+
+        state.currentScene.location = "A bustling city market";
+        const region3 = (session as any).deriveRegion(state);
+        expect(region3).toBe("city");
+      }
+    });
+
+    test("defaults to forest when no region keywords found", async () => {
+      const { ws } = createMockWS();
+      const session = new GameSession(ws);
+      await session.initialize(adventureId, sessionToken);
+
+      const state = session.getState();
+      if (state) {
+        state.currentScene.location = "An unknown place";
+        const region = (session as any).deriveRegion(state);
+        expect(region).toBe("forest");
+      }
+    });
+
+    test("debounces duplicate mood changes within 1 second", async () => {
+      const { ws, messages } = createMockWS();
+      const session = new GameSession(ws);
+      await session.initialize(adventureId, sessionToken);
+
+      // Manually call handleSetThemeTool multiple times with same mood
+      await (session as any).handleSetThemeTool({ mood: "calm" });
+      await (session as any).handleSetThemeTool({ mood: "calm" });
+      await (session as any).handleSetThemeTool({ mood: "calm" });
+
+      // Should only have one theme_change message due to debouncing
+      const themeMessages = messages.filter((m) => m.type === "theme_change");
+      expect(themeMessages.length).toBe(1);
+    });
+
+    test("allows different moods without debouncing", async () => {
+      const { ws, messages } = createMockWS();
+      const session = new GameSession(ws);
+      await session.initialize(adventureId, sessionToken);
+
+      // Call with different moods
+      await (session as any).handleSetThemeTool({ mood: "calm" });
+      await (session as any).handleSetThemeTool({ mood: "tense" });
+      await (session as any).handleSetThemeTool({ mood: "ominous" });
+
+      // Should have three theme_change messages
+      const themeMessages = messages.filter((m) => m.type === "theme_change");
+      expect(themeMessages.length).toBe(3);
+    });
+
+    test("emits theme_change with correct payload structure", async () => {
+      const { ws, messages } = createMockWS();
+      const session = new GameSession(ws);
+      await session.initialize(adventureId, sessionToken);
+
+      // Call handleSetThemeTool
+      await (session as any).handleSetThemeTool({ mood: "mysterious" });
+
+      const themeMessages = messages.filter((m) => m.type === "theme_change");
+      expect(themeMessages.length).toBe(1);
+
+      const themeMsg = themeMessages[0];
+      expect(themeMsg.type).toBe("theme_change");
+
+      if (themeMsg.type === "theme_change") {
+        expect(themeMsg.payload.mood).toBe("mysterious");
+        expect(themeMsg.payload.genre).toBeDefined();
+        expect(themeMsg.payload.region).toBeDefined();
+        // backgroundUrl can be null if BackgroundImageService not provided
+        expect(themeMsg.payload.backgroundUrl).toBeDefined();
+      }
+    });
+
+    test("handles missing BackgroundImageService gracefully", async () => {
+      const { ws, messages } = createMockWS();
+      // Create session without BackgroundImageService
+      const session = new GameSession(ws);
+      await session.initialize(adventureId, sessionToken);
+
+      // Call handleSetThemeTool
+      await (session as any).handleSetThemeTool({ mood: "triumphant" });
+
+      const themeMessages = messages.filter((m) => m.type === "theme_change");
+      expect(themeMessages.length).toBe(1);
+
+      const themeMsg = themeMessages[0];
+      if (themeMsg.type === "theme_change") {
+        // Should emit message with null backgroundUrl
+        expect(themeMsg.payload.backgroundUrl).toBeNull();
+      }
+    });
+
+    test("passes force_generate flag to BackgroundImageService", async () => {
+      const { ws } = createMockWS();
+
+      // Create mock BackgroundImageService
+      const mockBgService = {
+        getBackgroundImage: mock(async () => ({
+          url: "http://example.com/bg.jpg",
+          source: "generated" as const,
+        })),
+      };
+
+      const session = new GameSession(ws, mockBgService as any);
+      await session.initialize(adventureId, sessionToken);
+
+      // Call with force_generate = true
+      await (session as any).handleSetThemeTool({ mood: "calm", force_generate: true });
+
+      // Verify BackgroundImageService was called with correct parameters
+      expect(mockBgService.getBackgroundImage).toHaveBeenCalledTimes(1);
+      const call = mockBgService.getBackgroundImage.mock.calls[0];
+      expect(call[0]).toBe("calm"); // mood
+      expect(call[1]).toBeDefined(); // genre
+      expect(call[2]).toBeDefined(); // region
+      expect(call[3]).toBe(true); // force_generate
+    });
+  });
+  /* eslint-enable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-argument, @typescript-eslint/require-await */
 });

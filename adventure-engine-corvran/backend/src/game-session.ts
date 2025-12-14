@@ -7,8 +7,9 @@ import { randomUUID } from "node:crypto";
 import { query } from "@anthropic-ai/claude-agent-sdk";
 import type { SDKAssistantMessageError } from "@anthropic-ai/claude-agent-sdk";
 import { AdventureStateManager } from "./adventure-state";
-import type { ServerMessage, NarrativeEntry } from "./types/protocol";
-import { buildGMSystemPrompt } from "./gm-prompt";
+import type { AdventureState } from "./types/state";
+import type { ServerMessage, NarrativeEntry, ThemeMood, Genre, Region } from "./types/protocol";
+import { buildGMSystemPrompt, setThemeTool } from "./gm-prompt";
 import {
   mapSDKError,
   mapGenericError,
@@ -17,6 +18,7 @@ import {
   type ErrorDetails,
 } from "./error-handler";
 import { mockQuery } from "./mock-sdk";
+import type { BackgroundImageService } from "./services/background-image";
 
 // Check if we're in mock mode (for E2E testing)
 // Use function instead of const to check at runtime, avoiding module cache issues
@@ -44,10 +46,13 @@ export class GameSession {
   private inputQueue: string[] = [];
   private isProcessing = false;
   private projectDirectory: string | null = null;
+  private backgroundImageService: BackgroundImageService | null = null;
+  private lastThemeChange: { mood: ThemeMood; timestamp: number } | null = null;
 
-  constructor(ws: WSContext) {
+  constructor(ws: WSContext, backgroundImageService?: BackgroundImageService) {
     this.ws = ws;
     this.stateManager = new AdventureStateManager();
+    this.backgroundImageService = backgroundImageService ?? null;
     // State will be loaded by calling initialize() with adventureId and sessionToken
   }
 
@@ -247,8 +252,15 @@ export class GameSession {
       options: {
         resume: state.agentSessionId ?? undefined, // Resume conversation if available
         systemPrompt,
-        tools: { type: "preset", preset: "claude_code" },
-        allowedTools: ["Read", "Write"],
+        // Pass tools as array with preset and custom tool
+        // @ts-expect-error - SDK types don't properly support mixing preset + custom tools, but it works at runtime
+        tools: [
+          // @ts-expect-error - Type incompatibility with preset object
+          { type: "preset", preset: "claude_code" },
+          // @ts-expect-error - Type incompatibility with custom tool
+          setThemeTool,
+        ],
+        allowedTools: ["Read", "Write", "set_theme"],
         cwd: this.projectDirectory,
         includePartialMessages: true, // Enable token streaming
         permissionMode: "acceptEdits", // Auto-accept file edits within sandbox
@@ -301,6 +313,13 @@ export class GameSession {
             assistantText = block.text;
             yield assistantText;
           }
+
+          // Handle tool_use blocks for set_theme
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+          if (block.type === "tool_use" && block.name === "set_theme") {
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+            await this.handleSetThemeTool(block.input as { mood: ThemeMood; force_generate?: boolean });
+          }
         }
       }
     }
@@ -311,6 +330,101 @@ export class GameSession {
     }
   }
 
+
+  /**
+   * Handle set_theme tool call from GM
+   * Processes theme change requests with debouncing and background image generation
+   * @param input Tool input with mood and optional force_generate flag
+   */
+  private async handleSetThemeTool(input: { mood: ThemeMood; force_generate?: boolean }): Promise<void> {
+    const { mood, force_generate = false } = input;
+    const now = Date.now();
+
+    // Debounce: ignore duplicate mood within 1 second (REQ-F-23)
+    if (
+      this.lastThemeChange &&
+      this.lastThemeChange.mood === mood &&
+      now - this.lastThemeChange.timestamp < 1000
+    ) {
+      console.log(`[GameSession] Debouncing duplicate theme change to ${mood}`);
+      return;
+    }
+
+    // Update debounce tracker
+    this.lastThemeChange = { mood, timestamp: now };
+
+    // Derive genre and region from adventure state
+    const state = this.stateManager.getState();
+    const genre = this.deriveGenre(state);
+    const region = this.deriveRegion(state);
+
+    // Get background image URL
+    let backgroundUrl: string | null = null;
+    if (this.backgroundImageService) {
+      try {
+        const result = await this.backgroundImageService.getBackgroundImage(
+          mood,
+          genre,
+          region,
+          force_generate
+        );
+        backgroundUrl = result.url;
+      } catch (error) {
+        console.error("[GameSession] Failed to get background image:", error);
+        // Continue with null backgroundUrl - frontend will handle fallback
+      }
+    }
+
+    // Emit theme_change WebSocket message
+    this.sendMessage({
+      type: "theme_change",
+      payload: {
+        mood,
+        genre,
+        region,
+        backgroundUrl,
+      },
+    });
+  }
+
+  /**
+   * Derive genre from adventure state
+   * Checks worldState for genre hints, defaults to "high-fantasy"
+   */
+  private deriveGenre(state: AdventureState | null): Genre {
+    if (!state) return "high-fantasy";
+
+    // Check worldState for genre property
+    const worldGenre = state.worldState.genre as Genre | undefined;
+    if (worldGenre) return worldGenre;
+
+    // Default to high-fantasy
+    return "high-fantasy";
+  }
+
+  /**
+   * Derive region from adventure state
+   * Checks currentScene.location for region hints, defaults to "forest"
+   */
+  private deriveRegion(state: AdventureState | null): Region {
+    if (!state) return "forest";
+
+    const location = state.currentScene.location.toLowerCase();
+
+    // Simple keyword matching for region detection
+    if (location.includes("city") || location.includes("town")) return "city";
+    if (location.includes("village") || location.includes("hamlet")) return "village";
+    if (location.includes("forest") || location.includes("woods")) return "forest";
+    if (location.includes("desert") || location.includes("sand")) return "desert";
+    if (location.includes("mountain") || location.includes("peak")) return "mountain";
+    if (location.includes("ocean") || location.includes("sea")) return "ocean";
+    if (location.includes("underground") || location.includes("cave") || location.includes("dungeon")) return "underground";
+    if (location.includes("castle") || location.includes("palace")) return "castle";
+    if (location.includes("ruins") || location.includes("ancient")) return "ruins";
+
+    // Default to forest
+    return "forest";
+  }
 
   /**
    * Send a message to the WebSocket client
