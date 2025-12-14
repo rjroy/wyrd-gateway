@@ -177,9 +177,8 @@ export class BackgroundImageService {
         narrativeContext
       );
 
-      // Store in catalog
-      this.log(`Storing generated image in catalog: ${result.filePath}`);
-      this.catalog.storeImage(mood, genre, region, result.filePath, result.prompt);
+      // No need to store in catalog - glob will find it by naming convention
+      this.log(`Generated image saved: ${result.filePath}`);
 
       // Convert path to URL
       const url = this.pathToUrl(result.filePath);

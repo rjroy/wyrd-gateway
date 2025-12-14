@@ -567,7 +567,7 @@ describe("GameSession", () => {
 
       // Verify BackgroundImageService was called with correct parameters
       expect(mockBgService.getBackgroundImage).toHaveBeenCalledTimes(1);
-      const call = mockBgService.getBackgroundImage.mock.calls[0];
+      const call = mockBgService.getBackgroundImage.mock.calls[0] as unknown[];
       expect(call[0]).toBe("calm"); // mood
       expect(call[1]).toBe("high-fantasy"); // genre
       expect(call[2]).toBe("village"); // region
