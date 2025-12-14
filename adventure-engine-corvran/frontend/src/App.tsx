@@ -7,6 +7,7 @@ import {
 } from "./components";
 import { useWebSocket } from "./hooks/useWebSocket";
 import type { ServerMessage, NarrativeEntry } from "../../shared/protocol";
+import { ThemeProvider } from "./contexts/ThemeContext";
 import "./App.css";
 
 interface AdventureSession {
@@ -201,11 +202,19 @@ function App() {
 
   // If no session, show the menu
   if (!session) {
-    return <AdventureMenu onAdventureStart={handleAdventureStart} />;
+    return (
+      <ThemeProvider>
+        <AdventureMenu onAdventureStart={handleAdventureStart} />
+      </ThemeProvider>
+    );
   }
 
   // Otherwise, show the game view
-  return <GameView session={session} onQuit={handleQuit} />;
+  return (
+    <ThemeProvider>
+      <GameView session={session} onQuit={handleQuit} />
+    </ThemeProvider>
+  );
 }
 
 export default App;
