@@ -376,19 +376,19 @@ async function validateAndLoadAdventure(
 
   ws.send(JSON.stringify(loadedMsg));
 
-  // Send initial theme to establish atmosphere from the start
-  // Default to "calm" mood - GM can change this as narrative develops
+  // Send stored theme from state (or defaults for migrated adventures)
+  const theme = result.state.currentTheme;
   const initialTheme: ServerMessage = {
     type: "theme_change",
     payload: {
-      mood: "calm",
-      genre: "high-fantasy",
-      region: "village",
-      backgroundUrl: null,
+      mood: theme.mood,
+      genre: theme.genre,
+      region: theme.region,
+      backgroundUrl: theme.backgroundUrl,
     },
   };
   ws.send(JSON.stringify(initialTheme));
-  console.log("[Server] Sent initial theme: calm");
+  console.log(`[Server] Sent stored theme: ${theme.mood}`);
 }
 
 // Serve static frontend files from ../frontend/dist

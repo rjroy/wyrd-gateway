@@ -51,6 +51,12 @@ export class AdventureStateManager {
         name: null,
         attributes: {},
       },
+      currentTheme: {
+        mood: "calm",
+        genre: "high-fantasy",
+        region: "village",
+        backgroundUrl: null,
+      },
     };
 
     this.history = { entries: [] };
@@ -99,6 +105,16 @@ export class AdventureStateManager {
           message: `Failed to load state: ${(error as Error).message}`,
           path: statePath,
         },
+      };
+    }
+
+    // Migrate old states without currentTheme
+    if (!this.state.currentTheme) {
+      this.state.currentTheme = {
+        mood: "calm",
+        genre: "high-fantasy",
+        region: "village",
+        backgroundUrl: null,
       };
     }
 
@@ -260,6 +276,27 @@ export class AdventureStateManager {
     if (location !== undefined) {
       this.state.currentScene.location = location;
     }
+    await this.save();
+  }
+
+  /**
+   * Update current theme
+   * @param mood Theme mood
+   * @param genre Theme genre
+   * @param region Theme region
+   * @param backgroundUrl Optional background image URL
+   */
+  async updateTheme(
+    mood: AdventureState["currentTheme"]["mood"],
+    genre: AdventureState["currentTheme"]["genre"],
+    region: AdventureState["currentTheme"]["region"],
+    backgroundUrl: string | null
+  ): Promise<void> {
+    if (!this.state) {
+      throw new Error("No state loaded - call create() or load() first");
+    }
+
+    this.state.currentTheme = { mood, genre, region, backgroundUrl };
     await this.save();
   }
 

@@ -401,6 +401,9 @@ export class GameSession {
       }
     }
 
+    // Persist theme to adventure state
+    await this.stateManager.updateTheme(mood, genre, region, backgroundUrl);
+
     // Emit theme_change WebSocket message
     console.log(`[GameSession] Sending theme_change: mood=${mood}, genre=${genre}, region=${region}, bg=${backgroundUrl ?? 'null'}`);
     this.sendMessage({
