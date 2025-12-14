@@ -13,6 +13,9 @@ import {
   logError,
   createErrorPayload,
 } from "./error-handler";
+import { BackgroundImageService } from "./services/background-image";
+import { ImageCatalogService } from "./services/image-catalog";
+import { ImageGeneratorService } from "./services/image-generator";
 
 // WebSocket connection tracking
 interface WSConnection {
@@ -43,6 +46,24 @@ const ADVENTURES_DIR = process.env.ADVENTURES_DIR || "./adventures";
 // Shared AdventureStateManager instance
 // In production, this could be dependency-injected for better testability
 const stateManager = new AdventureStateManager(ADVENTURES_DIR);
+
+// Background image services - catalog-first strategy for image retrieval
+const imageCatalogService = new ImageCatalogService();
+const imageGeneratorService = new ImageGeneratorService();
+const backgroundImageService = new BackgroundImageService(
+  imageCatalogService,
+  imageGeneratorService,
+  {
+    baseUrl: "http://localhost:3000/backgrounds",
+    verbose: true,
+  }
+);
+
+// Initialize image generator service (async)
+imageGeneratorService.initialize().catch((err) => {
+  console.warn("[Server] Image generator initialization failed:", err);
+  console.warn("[Server] Image generation will be unavailable, catalog/fallback only");
+});
 
 // Health check (used by launch script to verify server is ready)
 app.get("/api/health", (c) => c.text("Adventure Engine Backend"));
@@ -332,7 +353,7 @@ async function validateAndLoadAdventure(
   // Initialize GameSession for this connection
   const conn = connections.get(connId);
   if (conn) {
-    const gameSession = new GameSession(ws);
+    const gameSession = new GameSession(ws, backgroundImageService);
     const initResult = await gameSession.initialize(adventureId, token);
     if (initResult.success) {
       conn.gameSession = gameSession;
