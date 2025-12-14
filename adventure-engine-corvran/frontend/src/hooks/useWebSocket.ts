@@ -139,9 +139,11 @@ export function useWebSocket(options: UseWebSocketOptions): UseWebSocketReturn {
           // Handle theme_change messages by applying theme
           if (message.type === "theme_change") {
             const { mood, backgroundUrl, transitionDuration } = message.payload;
+            console.log("[useWebSocket] Received theme_change:", { mood, backgroundUrl, transitionDuration });
 
             // Validate mood before applying
             if (isValidMood(mood)) {
+              console.log("[useWebSocket] Applying theme:", mood);
               applyTheme({
                 mood,
                 backgroundUrl: backgroundUrl ?? null,

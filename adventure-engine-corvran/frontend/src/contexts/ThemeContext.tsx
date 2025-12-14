@@ -113,6 +113,7 @@ function applyCSSVariables(theme: ThemeDefinition): void {
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const themesRef = useRef<Map<ThemeMood, ThemeDefinition>>(loadThemes());
   const debounceTimerRef = useRef<number | null>(null);
+  const lastChangeTimeRef = useRef<number>(0); // Track last change time in ref to avoid callback recreation
 
   const [state, setState] = useState<ThemeState>(() => {
     // Initialize with "calm" theme synchronously
@@ -147,7 +148,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       }
 
       // Apply CSS variables immediately
+      console.log("[ThemeContext] Applying CSS variables for mood:", mood);
       applyCSSVariables(theme);
+
+      // Update last change time ref (avoids callback recreation)
+      const now = Date.now();
+      lastChangeTimeRef.current = now;
 
       // Update state
       setState({
@@ -156,7 +162,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         backgroundUrl,
         isTransitioning: true,
         transitionDuration,
-        lastChangeTime: Date.now(),
+        lastChangeTime: now,
       });
 
       // Clear transitioning flag after duration
@@ -181,8 +187,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         clearTimeout(debounceTimerRef.current);
       }
 
-      // Check if we need to debounce
-      const timeSinceLastChange = now - state.lastChangeTime;
+      // Check if we need to debounce (read from ref to avoid callback recreation)
+      const timeSinceLastChange = now - lastChangeTimeRef.current;
       if (timeSinceLastChange < DEBOUNCE_DURATION) {
         // Debounce: set pending mood and schedule application
         setState((prev) => ({ ...prev, pendingMood: mood }));
@@ -195,7 +201,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         applyThemeImmediate(mood, backgroundUrl, transitionDuration);
       }
     },
-    [state.lastChangeTime, applyThemeImmediate]
+    [applyThemeImmediate] // Stable: no state.lastChangeTime dependency
   );
 
   /**

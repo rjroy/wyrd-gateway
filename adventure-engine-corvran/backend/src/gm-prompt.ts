@@ -1,37 +1,61 @@
 // GM System Prompt Builder
 // Constructs the Game Master system prompt from adventure state
 
+import { tool, createSdkMcpServer } from "@anthropic-ai/claude-agent-sdk";
+import { z } from "zod";
 import type { AdventureState } from "./types/state";
+import type { ThemeMood } from "./types/protocol";
 
 /**
- * Tool definition for set_theme
- * Allows GM to change visual theme based on narrative mood
+ * Valid theme moods for the set_theme tool
  */
-export const setThemeTool = {
-  name: "set_theme",
-  description: `Change the visual theme based on narrative mood.
-    Use when story reaches emotional turning points:
-    - calm: peaceful, safe moments (restful villages, quiet forests, sanctuary)
-    - tense: conflict, danger approaching (combat, pursuit, escalating threats)
-    - ominous: dread, foreboding, horror (dark dungeons, cursed locations, supernatural threats)
-    - triumphant: victory, achievement, joy (quest completion, celebrations, heroic moments)
-    - mysterious: intrigue, secrets, wonder (ancient ruins, magical discoveries, puzzles)`,
-  input_schema: {
-    type: "object",
-    properties: {
-      mood: {
-        type: "string",
-        enum: ["calm", "tense", "ominous", "triumphant", "mysterious"],
-        description: "The narrative mood to apply to the visual theme"
-      },
-      force_generate: {
-        type: "boolean",
-        description: "Force new image generation even if cached exists (optional, defaults to false)"
-      }
+const VALID_MOODS = ["calm", "tense", "ominous", "triumphant", "mysterious"] as const;
+
+/**
+ * Callback type for handling theme changes
+ */
+export type ThemeChangeHandler = (mood: ThemeMood, forceGenerate: boolean) => Promise<void>;
+
+/**
+ * Create the set_theme tool using the SDK's tool() helper
+ * @param onThemeChange Callback invoked when theme should change
+ */
+function createSetThemeTool(onThemeChange: ThemeChangeHandler) {
+  return tool(
+    "set_theme",
+    `Change the visual theme based on narrative mood.
+Use when story reaches emotional turning points:
+- calm: peaceful, safe moments (restful villages, quiet forests, sanctuary)
+- tense: conflict, danger approaching (combat, pursuit, escalating threats)
+- ominous: dread, foreboding, horror (dark dungeons, cursed locations, supernatural threats)
+- triumphant: victory, achievement, joy (quest completion, celebrations, heroic moments)
+- mysterious: intrigue, secrets, wonder (ancient ruins, magical discoveries, puzzles)`,
+    {
+      mood: z.enum(VALID_MOODS).describe("The narrative mood to apply to the visual theme"),
+      force_generate: z.boolean().optional().describe("Force new image generation even if cached exists"),
     },
-    required: ["mood"]
-  }
-} as const;
+    async (args) => {
+      console.log(`[set_theme tool] Called with mood: ${args.mood}, force: ${args.force_generate ?? false}`);
+      await onThemeChange(args.mood as ThemeMood, args.force_generate ?? false);
+      return {
+        content: [{ type: "text" as const, text: `Theme changed to: ${args.mood}` }],
+      };
+    }
+  );
+}
+
+/**
+ * Create an MCP server with the set_theme tool
+ * @param onThemeChange Callback invoked when theme should change
+ */
+export function createThemeMcpServer(onThemeChange: ThemeChangeHandler) {
+  const setThemeTool = createSetThemeTool(onThemeChange);
+  return createSdkMcpServer({
+    name: "adventure-theme",
+    version: "1.0.0",
+    tools: [setThemeTool],
+  });
+}
 
 /**
  * Build the Game Master system prompt from current adventure state
@@ -93,14 +117,24 @@ NARRATIVE GUIDELINES:
 - Keep responses focused and actionable
 - Create an immersive, reactive story experience
 
-THEME CONTROL:
-You have access to a set_theme tool to change the visual atmosphere. Use it when the narrative reaches emotional turning points:
+THEME CONTROL (IMPORTANT - USE ACTIVELY):
+You have access to a set_theme tool to change the visual atmosphere. Use it PROACTIVELY to create immersion:
 - calm: Peaceful, safe moments (restful villages, quiet forests, sanctuary)
 - tense: Conflict, danger approaching (combat, pursuit, escalating threats)
 - ominous: Dread, foreboding, horror (dark dungeons, cursed locations, supernatural threats)
 - triumphant: Victory, achievement, joy (quest completion, celebrations, heroic moments)
 - mysterious: Intrigue, secrets, wonder (ancient ruins, magical discoveries, puzzles)
 
-Call set_theme when the story mood shifts significantly, not on every response.
-Example: set_theme(mood="ominous") when entering a haunted crypt.`;
+ALWAYS call set_theme:
+1. At the START of your very first response to establish the world's atmosphere
+2. When the player enters a new location with different mood
+3. When dramatic events occur (combat starts, danger appears, victory achieved)
+4. When emotional tone shifts in dialogue or events
+
+Be generous with theme changes - they enhance immersion. The player's UI will smoothly transition.
+Examples:
+- Player starts in a tavern → set_theme(mood="calm")
+- Player enters dark woods → set_theme(mood="mysterious")
+- Bandits attack → set_theme(mood="tense")
+- Player defeats the boss → set_theme(mood="triumphant")`;
 }

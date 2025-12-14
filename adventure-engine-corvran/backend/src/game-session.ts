@@ -274,6 +274,9 @@ export class GameSession {
     let newAgentSessionId: string | null = null;
 
     for await (const message of sdkQuery) {
+      // DEBUG: Log all messages to find tool calls
+      console.log(`[GameSession] SDK message type: ${message.type}`, JSON.stringify(message).slice(0, 500));
+
       // Capture session ID for conversation continuity
       if (message.type === "system" && message.subtype === "init") {
         newAgentSessionId = message.session_id;
@@ -316,9 +319,14 @@ export class GameSession {
 
           // Handle tool_use blocks for set_theme
           // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-          if (block.type === "tool_use" && block.name === "set_theme") {
+          if (block.type === "tool_use") {
             // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-            await this.handleSetThemeTool(block.input as { mood: ThemeMood; force_generate?: boolean });
+            console.log(`[GameSession] Tool use detected: ${block.name}`, block.input);
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+            if (block.name === "set_theme") {
+              // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+              await this.handleSetThemeTool(block.input as { mood: ThemeMood; force_generate?: boolean });
+            }
           }
         }
       }
@@ -376,6 +384,7 @@ export class GameSession {
     }
 
     // Emit theme_change WebSocket message
+    console.log(`[GameSession] Sending theme_change: mood=${mood}, genre=${genre}, region=${region}, bg=${backgroundUrl ?? 'null'}`);
     this.sendMessage({
       type: "theme_change",
       payload: {
