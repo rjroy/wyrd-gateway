@@ -7,6 +7,7 @@ import {
 } from "./components";
 import { useWebSocket } from "./hooks/useWebSocket";
 import type { ServerMessage, NarrativeEntry } from "../../shared/protocol";
+import "./App.css";
 
 interface AdventureSession {
   adventureId: string;
@@ -138,73 +139,35 @@ function GameView({
     status !== "connected" || isGMResponding;
 
   return (
-    <div
-      style={{
-        maxWidth: "800px",
-        margin: "0 auto",
-        padding: "20px",
-        fontFamily: "system-ui, sans-serif",
-        height: "100vh",
-        display: "flex",
-        flexDirection: "column",
-      }}
-    >
-      <header
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: "16px",
-        }}
-      >
+    <div className="game-view">
+      <header className="game-header">
         <div>
-          <h1 style={{ margin: 0 }}>Adventure Engine of Corvran</h1>
-          <p style={{ color: "#666", fontSize: "14px", margin: "4px 0 0 0" }}>
+          <h1 className="game-header__title">Adventure Engine of Corvran</h1>
+          <p className="game-header__subtitle">
             Adventure: {session.adventureId.slice(0, 8)}...
           </p>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+        <div className="game-header__actions">
           <ConnectionStatus status={status} />
-          <button
-            onClick={onQuit}
-            style={{
-              padding: "6px 12px",
-              backgroundColor: "#6c757d",
-              color: "white",
-              border: "none",
-              borderRadius: "4px",
-              cursor: "pointer",
-              fontSize: "14px",
-            }}
-          >
+          <button onClick={onQuit} className="btn btn--secondary">
             Quit
           </button>
         </div>
       </header>
 
       {error && (
-        <div
-          style={{
-            padding: "12px",
-            backgroundColor: "#f8d7da",
-            color: "#721c24",
-            borderRadius: "4px",
-            marginBottom: "16px",
-          }}
-          role="alert"
-          data-testid="error-message"
-        >
+        <div className="error-alert" role="alert" data-testid="error-message">
           {error}
         </div>
       )}
 
-      <main style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }}>
+      <main className="game-main">
         <NarrativeLog
           entries={displayEntries}
           isStreaming={streamingMessage !== null}
         />
 
-        <div style={{ marginTop: "16px" }}>
+        <div className="game-input-container">
           <InputField
             onSubmit={handleSubmit}
             disabled={isInputDisabled}

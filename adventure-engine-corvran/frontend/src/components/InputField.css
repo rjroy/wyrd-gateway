@@ -1,0 +1,46 @@
+/* InputField styles */
+
+.input-field {
+  display: flex;
+  gap: var(--spacing-sm);
+}
+
+.input-field__input {
+  flex: 1;
+  padding: var(--spacing-md);
+  font-size: var(--font-size-lg);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.input-field__input:focus {
+  border-color: var(--color-primary);
+}
+
+.input-field__input:disabled {
+  background-color: var(--color-surface);
+  cursor: not-allowed;
+}
+
+.input-field__button {
+  padding: var(--spacing-md) var(--spacing-xl);
+  background-color: var(--color-primary);
+  color: white;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-lg);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.input-field__button:hover:not(:disabled) {
+  background-color: #1976d2;
+}
+
+.input-field__button:disabled {
+  background-color: #b0b0b0;
+  cursor: not-allowed;
+}

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { NarrativeEntry as NarrativeEntryType } from "../types/protocol";
 import { NarrativeEntry } from "./NarrativeEntry";
+import "./NarrativeLog.css";
 
 interface NarrativeLogProps {
   entries: NarrativeEntryType[];
@@ -37,27 +38,10 @@ export function NarrativeLog({ entries, streamingContent }: NarrativeLogProps) {
     <div
       ref={scrollContainerRef}
       data-testid="narrative-log"
-      style={{
-        minHeight: "400px",
-        maxHeight: "600px",
-        overflowY: "auto",
-        padding: "16px",
-        backgroundColor: "#fafafa",
-        border: "1px solid #e0e0e0",
-        borderRadius: "8px",
-        scrollBehavior: "smooth",
-        flex: 1,
-      }}
+      className="narrative-log"
     >
       {entries.length === 0 && !streamingContent ? (
-        <div
-          style={{
-            color: "#999",
-            textAlign: "center",
-            padding: "40px 20px",
-            fontSize: "14px",
-          }}
-        >
+        <div className="narrative-log__placeholder">
           No narrative entries yet. Start your adventure!
         </div>
       ) : (

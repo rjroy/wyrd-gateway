@@ -1,4 +1,5 @@
 import { useState, useCallback, type FormEvent, type KeyboardEvent } from "react";
+import "./InputField.css";
 
 export interface InputFieldProps {
   onSubmit: (text: string) => void;
@@ -40,7 +41,7 @@ export function InputField({
   );
 
   return (
-    <form onSubmit={handleFormSubmit} style={{ display: "flex", gap: "8px" }}>
+    <form onSubmit={handleFormSubmit} className="input-field">
       <input
         type="text"
         value={value}
@@ -48,30 +49,12 @@ export function InputField({
         onKeyDown={handleKeyDown}
         disabled={disabled}
         placeholder={placeholder}
-        style={{
-          flex: 1,
-          padding: "8px 12px",
-          fontSize: "16px",
-          border: "1px solid #ccc",
-          borderRadius: "4px",
-          backgroundColor: disabled ? "#f5f5f5" : "white",
-          color: disabled ? "#999" : "inherit",
-          cursor: disabled ? "not-allowed" : "text",
-        }}
+        className="input-field__input"
       />
       <button
         type="submit"
         disabled={disabled || !value.trim()}
-        style={{
-          padding: "8px 16px",
-          fontSize: "16px",
-          backgroundColor: disabled || !value.trim() ? "#cccccc" : "#007bff",
-          color: "white",
-          border: "none",
-          borderRadius: "4px",
-          cursor: disabled || !value.trim() ? "not-allowed" : "pointer",
-          transition: "background-color 0.2s",
-        }}
+        className="input-field__button"
       >
         Send
       </button>

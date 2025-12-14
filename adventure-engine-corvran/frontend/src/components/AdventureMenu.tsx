@@ -1,4 +1,5 @@
 import { useState, useCallback } from "react";
+import "./AdventureMenu.css";
 
 export interface AdventureMenuProps {
   onAdventureStart: (adventureId: string, sessionToken: string) => void;
@@ -103,95 +104,32 @@ export function AdventureMenu({ onAdventureStart }: AdventureMenuProps) {
   }, [clearLocalStorage]);
 
   return (
-    <div
-      style={{
-        maxWidth: "600px",
-        margin: "100px auto",
-        padding: "40px",
-        fontFamily: "system-ui, sans-serif",
-        textAlign: "center",
-      }}
-    >
-      <header style={{ marginBottom: "40px" }}>
-        <h1 style={{ fontSize: "32px", marginBottom: "8px" }}>
-          Adventure Engine of Corvran
-        </h1>
-        <p style={{ color: "#666", fontSize: "16px" }}>
-          Begin your journey or resume where you left off
-        </p>
-      </header>
+    <div className="adventure-menu">
+      <h1 className="adventure-menu__title">Adventure Engine of Corvran</h1>
 
-      <main
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          gap: "16px",
-          alignItems: "center",
-        }}
-      >
+      <div className="adventure-menu__actions">
         {error && (
-          <div
-            style={{
-              padding: "12px 16px",
-              backgroundColor: "#fee2e2",
-              color: "#dc2626",
-              borderRadius: "6px",
-              border: "1px solid #dc262633",
-              marginBottom: "8px",
-              width: "100%",
-            }}
-          >
-            <p style={{ margin: 0, fontSize: "14px" }}>
-              <strong>Error:</strong> {error}
-            </p>
-            <button
-              onClick={handleStartFresh}
-              style={{
-                marginTop: "8px",
-                padding: "6px 12px",
-                fontSize: "14px",
-                backgroundColor: "#dc2626",
-                color: "white",
-                border: "none",
-                borderRadius: "4px",
-                cursor: "pointer",
-              }}
-            >
+          <div className="adventure-menu__error">
+            <strong>Error:</strong> {error}
+            <button onClick={handleStartFresh} className="btn btn--error">
               Start Fresh
             </button>
           </div>
         )}
 
         {hasSavedAdventure && !error && (
-          <button
-            onClick={handleResumeAdventure}
-            disabled={isLoading}
-            style={{
-              padding: "16px 32px",
-              fontSize: "18px",
-              fontWeight: 600,
-              backgroundColor: "#22c55e",
-              color: "white",
-              border: "none",
-              borderRadius: "8px",
-              cursor: isLoading ? "not-allowed" : "pointer",
-              width: "100%",
-              maxWidth: "300px",
-              transition: "background-color 0.2s",
-            }}
-            onMouseEnter={(e) => {
-              if (!isLoading)
-                (e.target as HTMLButtonElement).style.backgroundColor =
-                  "#16a34a";
-            }}
-            onMouseLeave={(e) => {
-              if (!isLoading)
-                (e.target as HTMLButtonElement).style.backgroundColor =
-                  "#22c55e";
-            }}
-          >
-            Resume Adventure
-          </button>
+          <>
+            <button
+              onClick={handleResumeAdventure}
+              disabled={isLoading}
+              className="adventure-menu__button adventure-menu__button--resume"
+            >
+              Resume Adventure
+            </button>
+            <p className="adventure-menu__saved-info">
+              Adventure ID: {savedAdventureId?.slice(0, 8)}...
+            </p>
+          </>
         )}
 
         <button
@@ -199,38 +137,11 @@ export function AdventureMenu({ onAdventureStart }: AdventureMenuProps) {
             void handleNewAdventure();
           }}
           disabled={isLoading}
-          style={{
-            padding: "16px 32px",
-            fontSize: "18px",
-            fontWeight: 600,
-            backgroundColor: "#007bff",
-            color: "white",
-            border: "none",
-            borderRadius: "8px",
-            cursor: isLoading ? "not-allowed" : "pointer",
-            width: "100%",
-            maxWidth: "300px",
-            opacity: isLoading ? 0.6 : 1,
-            transition: "background-color 0.2s, opacity 0.2s",
-          }}
-          onMouseEnter={(e) => {
-            if (!isLoading)
-              (e.target as HTMLButtonElement).style.backgroundColor = "#0056b3";
-          }}
-          onMouseLeave={(e) => {
-            if (!isLoading)
-              (e.target as HTMLButtonElement).style.backgroundColor = "#007bff";
-          }}
+          className="adventure-menu__button adventure-menu__button--new"
         >
           {isLoading ? "Creating..." : "New Adventure"}
         </button>
-
-        {hasSavedAdventure && !error && (
-          <p style={{ color: "#666", fontSize: "14px", marginTop: "8px" }}>
-            Adventure ID: {savedAdventureId?.slice(0, 8)}...
-          </p>
-        )}
-      </main>
+      </div>
     </div>
   );
 }
