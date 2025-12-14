@@ -5,6 +5,7 @@ import {
   InputField,
   ConnectionStatus,
 } from "./components";
+import { BackgroundLayer } from "./components/BackgroundLayer";
 import { useWebSocket } from "./hooks/useWebSocket";
 import type { ServerMessage, NarrativeEntry } from "../../shared/protocol";
 import { ThemeProvider } from "./contexts/ThemeContext";
@@ -200,19 +201,14 @@ function App() {
     setSession(null);
   }, []);
 
-  // If no session, show the menu
-  if (!session) {
-    return (
-      <ThemeProvider>
-        <AdventureMenu onAdventureStart={handleAdventureStart} />
-      </ThemeProvider>
-    );
-  }
-
-  // Otherwise, show the game view
   return (
     <ThemeProvider>
-      <GameView session={session} onQuit={handleQuit} />
+      <BackgroundLayer />
+      {!session ? (
+        <AdventureMenu onAdventureStart={handleAdventureStart} />
+      ) : (
+        <GameView session={session} onQuit={handleQuit} />
+      )}
     </ThemeProvider>
   );
 }
