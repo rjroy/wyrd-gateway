@@ -107,7 +107,7 @@ describe("ThemeContext", () => {
 
       // Check CSS variables updated
       const root = document.documentElement;
-      expect(root.style.getPropertyValue("--color-primary")).toBe("#ff6f00");
+      expect(root.style.getPropertyValue("--color-primary")).toBe("#c65900");
       expect(root.style.getPropertyValue("--color-background")).toBe("#fff8e1");
     });
 
@@ -248,7 +248,7 @@ describe("ThemeContext", () => {
       const root = document.documentElement;
 
       // Check colors
-      expect(root.style.getPropertyValue("--color-primary")).toBe("#7b1fa2");
+      expect(root.style.getPropertyValue("--color-primary")).toBe("#ba68c8");
       expect(root.style.getPropertyValue("--color-text")).toBe("#e0e0e0");
 
       // Check font
@@ -261,7 +261,7 @@ describe("ThemeContext", () => {
         "solid"
       );
       expect(root.style.getPropertyValue("--accent-shadow")).toContain(
-        "rgba(123, 31, 162, 0.4)"
+        "rgba(186, 104, 200, 0.4)"
       );
     });
 
@@ -419,19 +419,19 @@ describe("ThemeContext", () => {
 
       const root = document.documentElement;
       const expectedColors = {
-        "--color-primary": "#ffd700",
-        "--color-secondary": "#ff8f00",
+        "--color-primary": "#b8860b",
+        "--color-secondary": "#cc7000",
         "--color-background": "#fffef7",
         "--color-surface": "#fff9e6",
         "--color-surface-alt": "#fff3cc",
-        "--color-border": "#ffd700",
+        "--color-border": "#b8860b",
         "--color-text": "#1a1300",
         "--color-text-secondary": "#4a3800",
-        "--color-text-muted": "#7a5f00",
+        "--color-text-muted": "#6b5200",
         "--color-player-bg": "#fff9e6",
-        "--color-player-border": "#ffd700",
+        "--color-player-border": "#b8860b",
         "--color-gm-bg": "#fffef7",
-        "--color-gm-border": "#ff8f00",
+        "--color-gm-border": "#cc7000",
         "--color-error": "#b71c1c",
         "--color-error-bg": "#ffebee",
       };

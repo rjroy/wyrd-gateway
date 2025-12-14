@@ -349,7 +349,7 @@ describe("useWebSocket", () => {
       // Verify theme was applied by checking CSS variables
       const root = document.documentElement;
       // "tense" theme has specific colors - check one key variable
-      expect(root.style.getPropertyValue("--color-primary")).toBe("#ff6f00");
+      expect(root.style.getPropertyValue("--color-primary")).toBe("#c65900");
     });
 
     test("applies theme with null backgroundUrl", () => {
@@ -455,9 +455,9 @@ describe("useWebSocket", () => {
       const validMoods = ["calm", "tense", "ominous", "triumphant", "mysterious"] as const;
       const expectedColors = {
         calm: "#2196f3",      // blue
-        tense: "#ff6f00",     // orange
-        ominous: "#7b1fa2",   // purple
-        triumphant: "#ffd700", // gold
+        tense: "#c65900",     // dark orange (WCAG)
+        ominous: "#ba68c8",   // light purple (WCAG)
+        triumphant: "#b8860b", // dark gold (WCAG)
         mysterious: "#00bcd4", // cyan
       };
 
@@ -526,7 +526,7 @@ describe("useWebSocket", () => {
 
       // Verify theme was applied
       const root = document.documentElement;
-      expect(root.style.getPropertyValue("--color-primary")).toBe("#7b1fa2");
+      expect(root.style.getPropertyValue("--color-primary")).toBe("#ba68c8");
     });
   });
 });
