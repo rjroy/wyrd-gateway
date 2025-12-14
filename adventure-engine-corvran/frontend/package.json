@@ -12,7 +12,7 @@
     "test:watch": "vitest",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "validate:contrast": "tsx scripts/validate-contrast.ts"
+    "validate:contrast": "bun scripts/validate-contrast.ts"
   },
   "dependencies": {
     "react": "^19.0.0",

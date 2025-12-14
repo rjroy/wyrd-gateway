@@ -9,7 +9,7 @@ import type { SDKAssistantMessageError } from "@anthropic-ai/claude-agent-sdk";
 import { AdventureStateManager } from "./adventure-state";
 import type { AdventureState } from "./types/state";
 import type { ServerMessage, NarrativeEntry, ThemeMood, Genre, Region } from "./types/protocol";
-import { buildGMSystemPrompt, setThemeTool } from "./gm-prompt";
+import { buildGMSystemPrompt, createThemeMcpServer } from "./gm-prompt";
 import {
   mapSDKError,
   mapGenericError,
@@ -246,21 +246,38 @@ export class GameSession {
       return;
     }
 
+    // Create MCP server for set_theme tool with callback to handle theme changes
+    const themeMcpServer = createThemeMcpServer(
+      async (mood, genre, region, forceGenerate, imagePrompt) => {
+        console.log(`[GameSession] MCP callback invoked: mood=${mood}, genre=${genre}, region=${region}`);
+        try {
+          await this.handleSetThemeTool({
+            mood,
+            genre: genre as Genre,
+            region: region as Region,
+            image_prompt: imagePrompt,
+            force_generate: forceGenerate,
+          });
+          console.log(`[GameSession] MCP callback completed successfully`);
+        } catch (error) {
+          console.error(`[GameSession] MCP callback error:`, error);
+          throw error;
+        }
+      }
+    );
+
     // Query Claude Agent SDK with resume for conversation continuity
     const sdkQuery = query({
       prompt: input,
       options: {
         resume: state.agentSessionId ?? undefined, // Resume conversation if available
         systemPrompt,
-        // Pass tools as array with preset and custom tool
-        // @ts-expect-error - SDK types don't properly support mixing preset + custom tools, but it works at runtime
-        tools: [
-          // @ts-expect-error - Type incompatibility with preset object
-          { type: "preset", preset: "claude_code" },
-          // @ts-expect-error - Type incompatibility with custom tool
-          setThemeTool,
-        ],
-        allowedTools: ["Read", "Write", "set_theme"],
+        // Use claude_code preset for Read/Write tools
+        // @ts-expect-error - SDK types don't properly support preset object
+        tools: [{ type: "preset", preset: "claude_code" }],
+        // Provide set_theme tool via MCP server (keyed by server name)
+        mcpServers: { "adventure-theme": themeMcpServer },
+        allowedTools: ["Read", "Write", "mcp__adventure-theme__set_theme"],
         cwd: this.projectDirectory,
         includePartialMessages: true, // Enable token streaming
         permissionMode: "acceptEdits", // Auto-accept file edits within sandbox
@@ -317,16 +334,11 @@ export class GameSession {
             yield assistantText;
           }
 
-          // Handle tool_use blocks for set_theme
+          // Log tool_use blocks for debugging (MCP server handles set_theme automatically)
           // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
           if (block.type === "tool_use") {
             // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
             console.log(`[GameSession] Tool use detected: ${block.name}`, block.input);
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-            if (block.name === "set_theme") {
-              // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-              await this.handleSetThemeTool(block.input as { mood: ThemeMood; force_generate?: boolean });
-            }
           }
         }
       }
@@ -342,13 +354,21 @@ export class GameSession {
   /**
    * Handle set_theme tool call from GM
    * Processes theme change requests with debouncing and background image generation
-   * @param input Tool input with mood and optional force_generate flag
+   * @param input Tool input with mood, genre, region, optional image_prompt, and optional force_generate flag
    */
-  private async handleSetThemeTool(input: { mood: ThemeMood; force_generate?: boolean }): Promise<void> {
-    const { mood, force_generate = false } = input;
+  private async handleSetThemeTool(input: {
+    mood: ThemeMood;
+    genre: Genre;
+    region: Region;
+    image_prompt?: string;
+    force_generate?: boolean;
+  }): Promise<void> {
+    const { mood, genre, region, image_prompt, force_generate = false } = input;
     const now = Date.now();
 
-    // Debounce: ignore duplicate mood within 1 second (REQ-F-23)
+    console.log(`[GameSession] handleSetThemeTool: mood=${mood}, genre=${genre}, region=${region}, prompt=${image_prompt?.slice(0, 50) ?? 'none'}..., force=${force_generate}`);
+
+    // Debounce: ignore duplicate theme within 1 second (REQ-F-23)
     if (
       this.lastThemeChange &&
       this.lastThemeChange.mood === mood &&
@@ -361,12 +381,8 @@ export class GameSession {
     // Update debounce tracker
     this.lastThemeChange = { mood, timestamp: now };
 
-    // Derive genre and region from adventure state
-    const state = this.stateManager.getState();
-    const genre = this.deriveGenre(state);
-    const region = this.deriveRegion(state);
-
-    // Get background image URL
+    // Get background image URL using GM-provided tags for catalog lookup
+    // The catalog searches by mood+genre+region first, only generating if no match
     let backgroundUrl: string | null = null;
     if (this.backgroundImageService) {
       try {
@@ -374,9 +390,11 @@ export class GameSession {
           mood,
           genre,
           region,
-          force_generate
+          force_generate,
+          image_prompt  // Used for generation if no cached image matches
         );
         backgroundUrl = result.url;
+        console.log(`[GameSession] Background image: source=${result.source}, url=${backgroundUrl}`);
       } catch (error) {
         console.error("[GameSession] Failed to get background image:", error);
         // Continue with null backgroundUrl - frontend will handle fallback
@@ -441,7 +459,9 @@ export class GameSession {
    */
   private sendMessage(message: ServerMessage): void {
     try {
-      this.ws.send(JSON.stringify(message));
+      const json = JSON.stringify(message);
+      console.log(`[GameSession] WebSocket send: ${json.slice(0, 200)}...`);
+      this.ws.send(json);
     } catch (error) {
       console.error("Failed to send WebSocket message:", error);
     }

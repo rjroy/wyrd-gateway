@@ -469,9 +469,9 @@ describe("GameSession", () => {
       await session.initialize(adventureId, sessionToken);
 
       // Manually call handleSetThemeTool multiple times with same mood
-      await (session as any).handleSetThemeTool({ mood: "calm" });
-      await (session as any).handleSetThemeTool({ mood: "calm" });
-      await (session as any).handleSetThemeTool({ mood: "calm" });
+      await (session as any).handleSetThemeTool({ mood: "calm", genre: "high-fantasy", region: "village" });
+      await (session as any).handleSetThemeTool({ mood: "calm", genre: "high-fantasy", region: "village" });
+      await (session as any).handleSetThemeTool({ mood: "calm", genre: "high-fantasy", region: "village" });
 
       // Should only have one theme_change message due to debouncing
       const themeMessages = messages.filter((m) => m.type === "theme_change");
@@ -484,9 +484,9 @@ describe("GameSession", () => {
       await session.initialize(adventureId, sessionToken);
 
       // Call with different moods
-      await (session as any).handleSetThemeTool({ mood: "calm" });
-      await (session as any).handleSetThemeTool({ mood: "tense" });
-      await (session as any).handleSetThemeTool({ mood: "ominous" });
+      await (session as any).handleSetThemeTool({ mood: "calm", genre: "high-fantasy", region: "village" });
+      await (session as any).handleSetThemeTool({ mood: "tense", genre: "high-fantasy", region: "forest" });
+      await (session as any).handleSetThemeTool({ mood: "ominous", genre: "high-fantasy", region: "underground" });
 
       // Should have three theme_change messages
       const themeMessages = messages.filter((m) => m.type === "theme_change");
@@ -498,8 +498,12 @@ describe("GameSession", () => {
       const session = new GameSession(ws);
       await session.initialize(adventureId, sessionToken);
 
-      // Call handleSetThemeTool
-      await (session as any).handleSetThemeTool({ mood: "mysterious" });
+      // Call handleSetThemeTool with required mood, genre, region
+      await (session as any).handleSetThemeTool({
+        mood: "mysterious",
+        genre: "high-fantasy",
+        region: "ruins",
+      });
 
       const themeMessages = messages.filter((m) => m.type === "theme_change");
       expect(themeMessages.length).toBe(1);
@@ -509,8 +513,8 @@ describe("GameSession", () => {
 
       if (themeMsg.type === "theme_change") {
         expect(themeMsg.payload.mood).toBe("mysterious");
-        expect(themeMsg.payload.genre).toBeDefined();
-        expect(themeMsg.payload.region).toBeDefined();
+        expect(themeMsg.payload.genre).toBe("high-fantasy");
+        expect(themeMsg.payload.region).toBe("ruins");
         // backgroundUrl can be null if BackgroundImageService not provided
         expect(themeMsg.payload.backgroundUrl).toBeDefined();
       }
@@ -522,8 +526,12 @@ describe("GameSession", () => {
       const session = new GameSession(ws);
       await session.initialize(adventureId, sessionToken);
 
-      // Call handleSetThemeTool
-      await (session as any).handleSetThemeTool({ mood: "triumphant" });
+      // Call handleSetThemeTool with required mood, genre, region
+      await (session as any).handleSetThemeTool({
+        mood: "triumphant",
+        genre: "high-fantasy",
+        region: "castle",
+      });
 
       const themeMessages = messages.filter((m) => m.type === "theme_change");
       expect(themeMessages.length).toBe(1);
@@ -549,15 +557,20 @@ describe("GameSession", () => {
       const session = new GameSession(ws, mockBgService as any);
       await session.initialize(adventureId, sessionToken);
 
-      // Call with force_generate = true
-      await (session as any).handleSetThemeTool({ mood: "calm", force_generate: true });
+      // Call with force_generate = true and required mood, genre, region
+      await (session as any).handleSetThemeTool({
+        mood: "calm",
+        genre: "high-fantasy",
+        region: "village",
+        force_generate: true,
+      });
 
       // Verify BackgroundImageService was called with correct parameters
       expect(mockBgService.getBackgroundImage).toHaveBeenCalledTimes(1);
       const call = mockBgService.getBackgroundImage.mock.calls[0];
       expect(call[0]).toBe("calm"); // mood
-      expect(call[1]).toBeDefined(); // genre
-      expect(call[2]).toBeDefined(); // region
+      expect(call[1]).toBe("high-fantasy"); // genre
+      expect(call[2]).toBe("village"); // region
       expect(call[3]).toBe(true); // force_generate
     });
   });
