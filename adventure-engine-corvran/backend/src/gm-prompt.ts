@@ -4,6 +4,36 @@
 import type { AdventureState } from "./types/state";
 
 /**
+ * Tool definition for set_theme
+ * Allows GM to change visual theme based on narrative mood
+ */
+export const setThemeTool = {
+  name: "set_theme",
+  description: `Change the visual theme based on narrative mood.
+    Use when story reaches emotional turning points:
+    - calm: peaceful, safe moments (restful villages, quiet forests, sanctuary)
+    - tense: conflict, danger approaching (combat, pursuit, escalating threats)
+    - ominous: dread, foreboding, horror (dark dungeons, cursed locations, supernatural threats)
+    - triumphant: victory, achievement, joy (quest completion, celebrations, heroic moments)
+    - mysterious: intrigue, secrets, wonder (ancient ruins, magical discoveries, puzzles)`,
+  input_schema: {
+    type: "object",
+    properties: {
+      mood: {
+        type: "string",
+        enum: ["calm", "tense", "ominous", "triumphant", "mysterious"],
+        description: "The narrative mood to apply to the visual theme"
+      },
+      force_generate: {
+        type: "boolean",
+        description: "Force new image generation even if cached exists (optional, defaults to false)"
+      }
+    },
+    required: ["mood"]
+  }
+} as const;
+
+/**
  * Build the Game Master system prompt from current adventure state
  * This prompt guides Claude to act as an interactive fiction GM
  * @param state Current adventure state
@@ -61,5 +91,16 @@ NARRATIVE GUIDELINES:
 - Maintain consistency with established facts (READ files first!)
 - Ask clarifying questions if player intent is ambiguous
 - Keep responses focused and actionable
-- Create an immersive, reactive story experience`;
+- Create an immersive, reactive story experience
+
+THEME CONTROL:
+You have access to a set_theme tool to change the visual atmosphere. Use it when the narrative reaches emotional turning points:
+- calm: Peaceful, safe moments (restful villages, quiet forests, sanctuary)
+- tense: Conflict, danger approaching (combat, pursuit, escalating threats)
+- ominous: Dread, foreboding, horror (dark dungeons, cursed locations, supernatural threats)
+- triumphant: Victory, achievement, joy (quest completion, celebrations, heroic moments)
+- mysterious: Intrigue, secrets, wonder (ancient ruins, magical discoveries, puzzles)
+
+Call set_theme when the story mood shifts significantly, not on every response.
+Example: set_theme(mood="ominous") when entering a haunted crypt.`;
 }
