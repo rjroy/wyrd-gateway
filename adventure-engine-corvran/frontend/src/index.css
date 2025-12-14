@@ -37,6 +37,10 @@
   --radius-sm: 4px;
   --radius-md: 8px;
 
+  /* Accent theming - controls visual style beyond colors */
+  --accent-border-style: solid; /* Border style for NarrativeEntry (solid, dashed, dotted) */
+  --accent-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); /* Shadow for panels and cards */
+
   /* Layout */
   --max-width: 800px;
 }
