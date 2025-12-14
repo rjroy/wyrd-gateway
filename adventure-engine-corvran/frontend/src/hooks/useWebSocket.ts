@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
-import type { ClientMessage, ServerMessage } from "../../../shared/protocol";
+import type { ClientMessage, ServerMessage, ThemeMood } from "../../../shared/protocol";
+import { useTheme } from "../contexts/ThemeContext";
 
 export type ConnectionStatus = "connected" | "disconnected" | "reconnecting";
 
@@ -22,6 +23,18 @@ const MAX_RETRY_DELAY = 30000; // 30 seconds
 const MAX_RECONNECT_TIME = 30000; // 30 seconds total reconnection time
 
 /**
+ * Valid theme moods for validation.
+ */
+const VALID_MOODS: ThemeMood[] = ["calm", "tense", "ominous", "triumphant", "mysterious"];
+
+/**
+ * Type guard to check if a value is a valid ThemeMood.
+ */
+function isValidMood(mood: unknown): mood is ThemeMood {
+  return typeof mood === "string" && VALID_MOODS.includes(mood as ThemeMood);
+}
+
+/**
  * Custom hook to manage WebSocket connection with exponential backoff reconnection.
  * Handles connection lifecycle, heartbeat ping/pong, and message dispatching.
  */
@@ -35,6 +48,9 @@ export function useWebSocket(options: UseWebSocketOptions): UseWebSocketReturn {
   const retryDelayRef = useRef<number>(INITIAL_RETRY_DELAY);
   const reconnectStartTimeRef = useRef<number | null>(null);
   const intentionalDisconnectRef = useRef<boolean>(false);
+
+  // Access theme context for handling theme_change messages
+  const { applyTheme } = useTheme();
 
   const updateStatus = useCallback(
     (newStatus: ConnectionStatus) => {
@@ -119,6 +135,28 @@ export function useWebSocket(options: UseWebSocketOptions): UseWebSocketReturn {
             return;
           }
           const message = JSON.parse(event.data) as ServerMessage;
+
+          // Handle theme_change messages by applying theme
+          if (message.type === "theme_change") {
+            const { mood, backgroundUrl, transitionDuration } = message.payload;
+            console.log("[useWebSocket] Received theme_change:", { mood, backgroundUrl, transitionDuration });
+
+            // Validate mood before applying
+            if (isValidMood(mood)) {
+              console.log("[useWebSocket] Applying theme:", mood);
+              applyTheme({
+                mood,
+                backgroundUrl: backgroundUrl ?? null,
+                transitionDuration,
+              });
+            } else {
+              console.warn(
+                `Invalid theme mood received: ${String(mood)}. Ignoring theme change.`
+              );
+            }
+          }
+
+          // Forward message to onMessage handler for logging/other uses
           onMessage(message);
         } catch (error) {
           console.error("Failed to parse WebSocket message:", error);
@@ -172,6 +210,7 @@ export function useWebSocket(options: UseWebSocketOptions): UseWebSocketReturn {
     startHeartbeat,
     clearHeartbeat,
     clearReconnectTimer,
+    applyTheme,
   ]);
 
   const disconnect = useCallback(() => {

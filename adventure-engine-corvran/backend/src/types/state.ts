@@ -1,7 +1,7 @@
 // Adventure State Types
 // Data model for adventure persistence
 
-import type { NarrativeEntry } from "../../../shared/protocol";
+import type { NarrativeEntry, ThemeMood, Genre, Region } from "../../../shared/protocol";
 
 /**
  * Adventure state stored in state.json
@@ -21,6 +21,13 @@ export interface AdventureState {
   playerCharacter: {
     name: string | null;
     attributes: Record<string, unknown>;
+  };
+  // Current visual theme (persisted for session restoration)
+  currentTheme: {
+    mood: ThemeMood;
+    genre: Genre;
+    region: Region;
+    backgroundUrl: string | null;
   };
 }
 

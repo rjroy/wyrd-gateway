@@ -4,4 +4,8 @@ export type {
   ServerMessage,
   ErrorCode,
   NarrativeEntry,
+  ThemeMood,
+  Genre,
+  Region,
+  ThemeChangePayload,
 } from "../../../shared/protocol";

@@ -128,6 +128,38 @@ describe("Server REST Endpoints", () => {
       expect(data.currentScene.location).toBe("Unknown");
     });
   });
+
+  describe("GET /backgrounds/:mood", () => {
+    test("serves calm fallback image", async () => {
+      const res = await app.request("/backgrounds/calm.jpg");
+      expect(res.status).toBe(200);
+      expect(res.headers.get("content-type")).toContain("image/jpeg");
+    });
+
+    test("serves tense fallback image", async () => {
+      const res = await app.request("/backgrounds/tense.jpg");
+      expect(res.status).toBe(200);
+      expect(res.headers.get("content-type")).toContain("image/jpeg");
+    });
+
+    test("serves ominous fallback image", async () => {
+      const res = await app.request("/backgrounds/ominous.jpg");
+      expect(res.status).toBe(200);
+      expect(res.headers.get("content-type")).toContain("image/jpeg");
+    });
+
+    test("serves triumphant fallback image", async () => {
+      const res = await app.request("/backgrounds/triumphant.jpg");
+      expect(res.status).toBe(200);
+      expect(res.headers.get("content-type")).toContain("image/jpeg");
+    });
+
+    test("serves mysterious fallback image", async () => {
+      const res = await app.request("/backgrounds/mysterious.jpg");
+      expect(res.status).toBe(200);
+      expect(res.headers.get("content-type")).toContain("image/jpeg");
+    });
+  });
 });
 
 // WebSocket lifecycle is tested via E2E (requires Bun.serve() context)

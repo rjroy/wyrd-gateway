@@ -5,8 +5,10 @@ import {
   InputField,
   ConnectionStatus,
 } from "./components";
+import { BackgroundLayer } from "./components/BackgroundLayer";
 import { useWebSocket } from "./hooks/useWebSocket";
 import type { ServerMessage, NarrativeEntry } from "../../shared/protocol";
+import { ThemeProvider } from "./contexts/ThemeContext";
 import "./App.css";
 
 interface AdventureSession {
@@ -199,13 +201,16 @@ function App() {
     setSession(null);
   }, []);
 
-  // If no session, show the menu
-  if (!session) {
-    return <AdventureMenu onAdventureStart={handleAdventureStart} />;
-  }
-
-  // Otherwise, show the game view
-  return <GameView session={session} onQuit={handleQuit} />;
+  return (
+    <ThemeProvider>
+      <BackgroundLayer />
+      {!session ? (
+        <AdventureMenu onAdventureStart={handleAdventureStart} />
+      ) : (
+        <GameView session={session} onQuit={handleQuit} />
+      )}
+    </ThemeProvider>
+  );
 }
 
 export default App;
