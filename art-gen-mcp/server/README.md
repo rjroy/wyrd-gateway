@@ -4,10 +4,9 @@ An MCP (Model Context Protocol) server that enables AI image generation through 
 
 ## Features
 
-- Generate images using state-of-the-art AI models (Flux, SDXL, Stable Diffusion)
+- Generate images using a curated set of AI models (Flux 2 Pro, Flux Schnell, Ideogram, Recraft)
 - Simple text-to-image generation via natural language prompts
-- Support for multiple popular image generation models
-- Configurable image dimensions and batch generation
+- Model discovery with quality ratings and cost information
 - Full MCP protocol compliance for Claude Desktop integration
 
 ## Quick Start
@@ -87,29 +86,35 @@ Or for Claude Code, add to `.claude/mcp.json`:
 
 ## Available Tools
 
-### generate_image
+### generate_image_replicate
 
 Generate images using AI models.
 
 **Parameters:**
 - `prompt` (required): Description of the image to generate
-- `model` (optional): Model ID (default: "black-forest-labs/flux-schnell")
-- `width` (optional): Image width in pixels (default: 1024)
-- `height` (optional): Image height in pixels (default: 1024)
-- `num_outputs` (optional): Number of images to generate (default: 1)
+- `model` (required): Model ID from catalog (use `list_image_models_replicate` to see options)
+- `output_file_name` (required): Filename to save (e.g., "my-image.png")
+- `output_directory` (optional): Directory to save the output file
+- `parameters` (optional): Model-specific settings (aspect_ratio, resolution, etc.)
 
-### list_image_models
+### list_image_models_replicate
 
-List available image generation models with descriptions.
+List available image generation models with descriptions, costs, and quality ratings.
+
+### get_model_parameters_replicate
+
+Query available parameters for a specific model.
 
 ## Supported Models
 
-| Model | Speed | Quality | Best For |
-|-------|-------|---------|----------|
-| black-forest-labs/flux-schnell | Very Fast | Good | Quick iterations |
-| black-forest-labs/flux-dev | Moderate | Excellent | Production images |
-| stability-ai/sdxl | Moderate | Very Good | General purpose |
-| stability-ai/stable-diffusion | Fast | Good | Classic workflows |
+| Model | Cost | Best For |
+|-------|------|----------|
+| black-forest-labs/flux-2-pro | $0.05 | Final/polished images - best quality |
+| black-forest-labs/flux-schnell | $0.003 | Rapid iteration and drafts |
+| ideogram-ai/ideogram-v3-balanced | $0.06 | Images containing text |
+| recraft-ai/recraft-v3-svg | $0.08 | SVG vector format |
+
+**Recommendation**: Use `flux-2-pro` for production, `flux-schnell` for exploration.
 
 ## Documentation
 

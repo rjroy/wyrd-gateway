@@ -1,0 +1,356 @@
+// Game Session Management
+// Manages the interaction between WebSocket connections and the Claude Agent SDK
+// Implements input queuing to prevent race conditions (REQ-F-18)
+
+import type { WSContext } from "hono/ws";
+import { randomUUID } from "node:crypto";
+import { query } from "@anthropic-ai/claude-agent-sdk";
+import type { SDKAssistantMessageError } from "@anthropic-ai/claude-agent-sdk";
+import { AdventureStateManager } from "./adventure-state";
+import type { ServerMessage, NarrativeEntry } from "./types/protocol";
+import { buildGMSystemPrompt } from "./gm-prompt";
+import {
+  mapSDKError,
+  mapGenericError,
+  logError,
+  createErrorPayload,
+  type ErrorDetails,
+} from "./error-handler";
+import { mockQuery } from "./mock-sdk";
+
+// Check if we're in mock mode (for E2E testing)
+// Use function instead of const to check at runtime, avoiding module cache issues
+function useMockSDK(): boolean {
+  return process.env.MOCK_SDK === "true";
+}
+
+/**
+ * Custom error class for Claude Agent SDK errors
+ */
+class AgentSDKError extends Error {
+  constructor(public code: SDKAssistantMessageError) {
+    super(`Agent SDK error: ${code}`);
+    this.name = "AgentSDKError";
+  }
+}
+
+/**
+ * GameSession manages a single player's adventure session
+ * Handles input queuing, GM response streaming, and state updates
+ */
+export class GameSession {
+  private ws: WSContext;
+  private stateManager: AdventureStateManager;
+  private inputQueue: string[] = [];
+  private isProcessing = false;
+  private projectDirectory: string | null = null;
+
+  constructor(ws: WSContext) {
+    this.ws = ws;
+    this.stateManager = new AdventureStateManager();
+    // State will be loaded by calling initialize() with adventureId and sessionToken
+  }
+
+  /**
+   * Initialize session by loading adventure state
+   * Must be called before using the session
+   */
+  async initialize(
+    adventureId: string,
+    sessionToken: string
+  ): Promise<{ success: boolean; error?: string }> {
+    const result = await this.stateManager.load(adventureId, sessionToken);
+
+    if (!result.success) {
+      return {
+        success: false,
+        error: result.error.message,
+      };
+    }
+
+    // Use PROJECT_DIR for SDK sandbox - this is the adventure world directory
+    // where the SDK should read/write files
+    this.projectDirectory = process.env.PROJECT_DIR ?? null;
+    if (!this.projectDirectory) {
+      console.warn("PROJECT_DIR not set - SDK file operations may use wrong directory");
+    }
+
+    return { success: true };
+  }
+
+  /**
+   * Handle player input with queueing to prevent race conditions
+   * Queues input and processes if not already busy
+   * @param text Player input text
+   */
+  async handleInput(text: string): Promise<void> {
+    // Add to queue
+    this.inputQueue.push(text);
+
+    // If already processing, the current handler will pick up the next item
+    if (this.isProcessing) {
+      return;
+    }
+
+    // Start processing queue
+    await this.processQueue();
+  }
+
+  /**
+   * Process queued inputs sequentially
+   * Continues until queue is empty
+   */
+  private async processQueue(): Promise<void> {
+    this.isProcessing = true;
+
+    try {
+      while (this.inputQueue.length > 0) {
+        // Get next input from queue
+        const input = this.inputQueue.shift();
+        if (!input) {
+          break;
+        }
+
+        // Process this input
+        await this.processInput(input);
+      }
+    } finally {
+      this.isProcessing = false;
+    }
+  }
+
+  /**
+   * Process a single input: generate response and update state
+   * @param input Player input text
+   */
+  private async processInput(input: string): Promise<void> {
+    const messageId = randomUUID();
+
+    try {
+      // Log player input to history
+      const playerEntry: NarrativeEntry = {
+        id: randomUUID(),
+        timestamp: new Date().toISOString(),
+        type: "player_input",
+        content: input,
+      };
+      await this.stateManager.appendHistory(playerEntry);
+
+      // Send response start
+      this.sendMessage({
+        type: "gm_response_start",
+        payload: { messageId },
+      });
+
+      // Generate and stream GM response using Claude Agent SDK
+      let fullResponse = "";
+      const responseGenerator = this.generateGMResponse(input);
+
+      for await (const chunk of responseGenerator) {
+        fullResponse += chunk;
+
+        // Send chunk
+        this.sendMessage({
+          type: "gm_response_chunk",
+          payload: { messageId, text: chunk },
+        });
+      }
+
+      // Send response end
+      this.sendMessage({
+        type: "gm_response_end",
+        payload: { messageId },
+      });
+
+      // Log GM response to history
+      const gmEntry: NarrativeEntry = {
+        id: messageId,
+        timestamp: new Date().toISOString(),
+        type: "gm_response",
+        content: fullResponse,
+      };
+      await this.stateManager.appendHistory(gmEntry);
+
+      // Update scene description (extract from full response)
+      // Take first paragraph as scene description
+      const sceneUpdate = fullResponse.split("\n\n")[0] || fullResponse;
+      await this.stateManager.updateScene(
+        sceneUpdate.substring(0, 500)
+      );
+    } catch (error) {
+      // Map error to user-friendly details
+      let errorDetails: ErrorDetails;
+
+      if (error instanceof AgentSDKError) {
+        errorDetails = mapSDKError(error.code);
+        errorDetails.originalError = error;
+      } else {
+        errorDetails = mapGenericError(error);
+      }
+
+      // Log with context for debugging (REQ-F-28)
+      logError("processInput", errorDetails, {
+        adventureId: this.stateManager.getState()?.id,
+        projectDirectory: this.projectDirectory,
+      });
+
+      // Send user-friendly error to client
+      this.sendMessage({
+        type: "error",
+        payload: createErrorPayload(errorDetails),
+      });
+    }
+  }
+
+  /**
+   * Generate GM response using Claude Agent SDK
+   * Streams tokens as they arrive from the API
+   * @param input Player input
+   */
+  private async *generateGMResponse(
+    input: string
+  ): AsyncGenerator<string, void, unknown> {
+    const state = this.stateManager.getState();
+    if (!state) {
+      throw new Error("Adventure state not loaded");
+    }
+    if (!this.projectDirectory) {
+      throw new Error("PROJECT_DIR not set - cannot run SDK without project directory");
+    }
+
+    // Build system prompt from current adventure state
+    const systemPrompt = buildGMSystemPrompt(state);
+
+    // Use mock SDK for E2E testing
+    if (useMockSDK()) {
+      console.log("[MOCK_SDK] Using mock query for input:", input);
+      const mockQueryResult = mockQuery({
+        prompt: input,
+        options: { systemPrompt },
+      });
+
+      for await (const message of mockQueryResult) {
+        if (message.type === "stream_event") {
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+          if (message.event?.delta?.text) {
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+            yield message.event.delta.text as string;
+          }
+        }
+      }
+      return;
+    }
+
+    // Query Claude Agent SDK with resume for conversation continuity
+    const sdkQuery = query({
+      prompt: input,
+      options: {
+        resume: state.agentSessionId ?? undefined, // Resume conversation if available
+        systemPrompt,
+        tools: { type: "preset", preset: "claude_code" },
+        allowedTools: ["Read", "Write"],
+        cwd: this.projectDirectory,
+        includePartialMessages: true, // Enable token streaming
+        permissionMode: "acceptEdits", // Auto-accept file edits within sandbox
+        model: "claude-sonnet-4-5", // Use latest Sonnet for quality
+        maxTurns: 15, // Allow multiple file reads/writes + response
+      },
+    });
+
+    // Process SDK messages and extract text content
+    let assistantText = "";
+    let newAgentSessionId: string | null = null;
+
+    for await (const message of sdkQuery) {
+      // Capture session ID for conversation continuity
+      if (message.type === "system" && message.subtype === "init") {
+        newAgentSessionId = message.session_id;
+      }
+
+      // Stream partial text content
+      if (message.type === "stream_event") {
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+        const event = message.event;
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+        if (event.type === "content_block_delta") {
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+          if (event.delta?.type === "text_delta") {
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+            const chunk = event.delta.text as string;
+            assistantText += chunk;
+            yield chunk;
+          }
+        }
+      }
+
+      // Handle complete assistant messages (fallback if streaming fails)
+      if (message.type === "assistant") {
+        // Check for API errors
+        if (message.error) {
+          throw new AgentSDKError(message.error);
+        }
+
+        // Extract text from completed message if we haven't streamed it
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access
+        const content = message.message.content;
+
+        for (const block of content) {
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+          if (block.type === "text" && !assistantText) {
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment
+            assistantText = block.text;
+            yield assistantText;
+          }
+        }
+      }
+    }
+
+    // Store agent session ID for next query
+    if (newAgentSessionId) {
+      await this.stateManager.updateAgentSessionId(newAgentSessionId);
+    }
+  }
+
+
+  /**
+   * Send a message to the WebSocket client
+   * @param message Server message to send
+   */
+  private sendMessage(message: ServerMessage): void {
+    try {
+      this.ws.send(JSON.stringify(message));
+    } catch (error) {
+      console.error("Failed to send WebSocket message:", error);
+    }
+  }
+
+  /**
+   * Get current adventure state
+   */
+  getState() {
+    return this.stateManager.getState();
+  }
+
+  /**
+   * Get current narrative history
+   */
+  getHistory() {
+    return this.stateManager.getHistory();
+  }
+
+  /**
+   * Get number of queued inputs
+   * Useful for testing queue behavior
+   */
+  getQueueLength(): number {
+    return this.inputQueue.length;
+  }
+
+  /**
+   * Check if session is currently processing
+   * Useful for testing queue behavior
+   */
+  getIsProcessing(): boolean {
+    return this.isProcessing;
+  }
+}

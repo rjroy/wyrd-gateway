@@ -135,14 +135,14 @@ Generate AI images from text prompts with configurable parameters.
 **Parameters**:
 - `prompt` (required): Text description of the image
 - `output_file_name` (required): Filename to save (e.g., "my-image.png")
-- `model` (optional): Model ID (default: "black-forest-labs/flux-schnell")
+- `model` (required): Model ID from the catalog (use `list_image_models` to see options)
 - `parameters` (optional): Model-specific settings (aspect_ratio, quality, etc.)
 
 **Example Response**:
 ```json
 {
   "success": true,
-  "model": "black-forest-labs/flux-schnell",
+  "model": "black-forest-labs/flux-2-pro",
   "prompt": "serene mountain landscape at sunset",
   "saved_files": [
     "/home/user/projects/mountain-sunset.png"
@@ -156,20 +156,24 @@ Generate AI images from text prompts with configurable parameters.
 
 ### `list_image_models`
 
-List available image generation models with descriptions and recommendations.
+List available image generation models with descriptions and quality ratings.
 
 **Example Response**:
 ```json
 [
   {
-    "model": "black-forest-labs/flux-kontext-pro",
-    "description": "High-quality, context-aware image generation",
-    "best_for": "Professional images with attention to detail"
+    "model": "black-forest-labs/flux-2-pro",
+    "description": "Use for final/polished images. Best quality and prompt adherence.",
+    "cost": 0.05,
+    "photorealism": 88,
+    "artistic_quality": 82
   },
   {
-    "model": "google/imagen-4",
-    "description": "Google's latest text-to-image model",
-    "best_for": "Photorealistic images and precise compositions"
+    "model": "black-forest-labs/flux-schnell",
+    "description": "Use for rapid iteration and drafts. Most cost-efficient at $0.003/image.",
+    "cost": 0.003,
+    "photorealism": 40,
+    "artistic_quality": 35
   },
   ...
 ]
@@ -180,23 +184,24 @@ List available image generation models with descriptions and recommendations.
 Query available parameters for a specific model.
 
 **Parameters**:
-- `model` (required): Model ID (e.g., "google/imagen-4")
+- `model` (required): Model ID (e.g., "black-forest-labs/flux-2-pro")
 
 **Example Response**:
 ```json
 {
-  "model": "google/imagen-4",
+  "model": "black-forest-labs/flux-2-pro",
   "parameters": {
-    "prompt": {
-      "type": "string",
-      "required": true,
-      "description": "Text description of the image to generate"
-    },
     "aspect_ratio": {
       "type": "string",
       "default": "1:1",
-      "options": ["1:1", "16:9", "9:16", "4:3", "3:4"],
-      "description": "Image aspect ratio"
+      "options": ["1:1", "16:9", "9:16", "3:2", "2:3", "4:5", "5:4"],
+      "description": "Aspect ratio of the generated image"
+    },
+    "resolution": {
+      "type": "string",
+      "default": "1 MP",
+      "options": ["0.5 MP", "1 MP", "2 MP", "4 MP"],
+      "description": "Output resolution in megapixels"
     },
     ...
   }
@@ -304,18 +309,18 @@ Query available parameters for a specific video generation model.
 
 ---
 
-## Popular Models
+## Available Models
 
 ### Image Models
 
-| Model | Speed | Quality | Best For | Cost Efficiency* |
-|-------|-------|---------|----------|------------------|
-| **flux-kontext-pro** | Fast | Excellent | Professional work, context-aware | ⭐⭐⭐⭐ |
-| **flux-1.1-pro** | Fast | Excellent | High-quality production | ⭐⭐⭐⭐ |
-| **imagen-4** | Moderate | Superior | Photorealism, composition | ⭐⭐⭐ |
-| **ideogram-v3-turbo** | Very Fast | Good | Rapid prototyping | ⭐⭐⭐⭐⭐ |
+| Model | Cost | Best For |
+|-------|------|----------|
+| **flux-2-pro** | $0.05 | Final/polished images - best quality and prompt adherence |
+| **flux-schnell** | $0.003 | Rapid iteration and drafts - most cost-efficient |
+| **ideogram-v3-balanced** | $0.06 | Images containing text - best text rendering |
+| **recraft-v3-svg** | $0.08 | SVG vector format - scalable graphics |
 
-*Cost efficiency based on quality-to-price ratio. See spec for current pricing.
+**Recommendation**: Use `flux-2-pro` for production-quality images, `flux-schnell` for quick exploration.
 
 ### Video Models
 
@@ -335,7 +340,7 @@ Query available parameters for a specific video generation model.
 - FPS: 16-30 depending on model
 
 **Cost Considerations**:
-- **Iteration workflow**: Use wan-2.2-i2v-fast ($0.11) for rapid testing, then upgrade to higher quality for finals
+- **Iteration workflow**: Use wan-2.2-i2v-fast ($0.11) for rapid testing, then upgrade for finals
 - **Animation projects**: video-01-live optimized for Live2D and anime content
 - **Photorealistic content**: hailuo-02 offers best cost/quality ratio at $0.27
 - **Production work**: kling-v2.1-master provides 1080p output at $1.40
