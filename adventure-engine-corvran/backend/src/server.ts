@@ -360,6 +360,10 @@ async function validateAndLoadAdventure(
 // This serves the built Vite React app
 const STATIC_ROOT = process.env.STATIC_ROOT || "../frontend/dist";
 
+// Serve background images from ./assets/backgrounds at /backgrounds/*
+// This must come before SPA fallback to avoid conflicts
+app.use("/backgrounds/*", serveStatic({ root: "./assets/backgrounds", rewriteRequestPath: (path) => path.replace(/^\/backgrounds/, "") }));
+
 // Serve static assets (JS, CSS, images, etc.)
 app.use("/assets/*", serveStatic({ root: STATIC_ROOT }));
 
