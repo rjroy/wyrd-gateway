@@ -18,7 +18,12 @@
  */
 
 import { ImageCatalogService } from "./image-catalog";
-import { ImageGeneratorService, RateLimitError, GenerationTimeoutError } from "./image-generator";
+import {
+  ImageGeneratorService,
+  RateLimitError,
+  GenerationTimeoutError,
+  ReplicateAPIError,
+} from "./image-generator";
 import type { ThemeMood, Genre, Region } from "../../../shared/protocol";
 
 /**
@@ -194,6 +199,11 @@ export class BackgroundImageService {
         this.log(`Rate limit exceeded: ${error.message}`, "error");
       } else if (error instanceof GenerationTimeoutError) {
         this.log(`Generation timeout: ${error.message}`, "error");
+      } else if (error instanceof ReplicateAPIError) {
+        this.log(
+          `Replicate API error: ${error.message} (retryable: ${error.isRetryable})`,
+          "error"
+        );
       } else {
         this.log(
           `Generation failed: ${error instanceof Error ? error.message : String(error)}`,

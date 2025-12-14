@@ -1,24 +1,23 @@
 /**
  * Image Generator Service
  *
- * Generates background images for theme changes via art-gen-mcp MCP server.
+ * Generates background images for theme changes via Replicate API.
  * Implements prompt construction from mood+genre+region+narrative context.
  *
  * Architecture:
- * - Spawns art-gen-mcp as subprocess and communicates via stdio MCP protocol
+ * - Uses official Replicate SDK for direct API calls
  * - Constructs prompts from theme metadata and narrative context
- * - Implements 30-second timeout with fallback behavior
+ * - Implements 30-second timeout with AbortController
  * - Enforces rate limiting (max 5 generations per session)
  *
  * Security:
  * - Validates output paths to prevent directory traversal
  * - Rate limiting prevents API abuse
- * - Subprocess sandboxed to output directory
+ * - API token stored in environment variable
  */
 
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { resolve, dirname } from "path";
+import Replicate from "replicate";
+import { resolve } from "path";
 import { existsSync, mkdirSync } from "fs";
 import type { ThemeMood, Genre, Region } from "../../../shared/protocol";
 
@@ -32,16 +31,16 @@ const DEFAULT_CONFIG = {
   timeout: 30000,
   /** Maximum number of generations allowed per session */
   maxGenerationsPerSession: 5,
-  /** Path to art-gen-mcp Python server */
-  serverPath: "../../../art-gen-mcp/server/venv/bin/art-gen-mcp",
   /** Default model to use for image generation */
   defaultModel: "black-forest-labs/flux-schnell",
+  /** Replicate API token (from environment) */
+  apiToken: process.env.REPLICATE_API_TOKEN,
 };
 
 /**
  * Result from successful image generation
  */
-interface GenerationResult {
+export interface GenerationResult {
   /** Absolute path to generated image file */
   filePath: string;
   /** Prompt used for generation */
@@ -76,11 +75,24 @@ export class GenerationTimeoutError extends Error {
 }
 
 /**
- * Service for generating background images via art-gen-mcp MCP server.
+ * Error thrown when Replicate API call fails
+ */
+export class ReplicateAPIError extends Error {
+  constructor(
+    message: string,
+    public readonly statusCode?: number,
+    public readonly isRetryable: boolean = false
+  ) {
+    super(message);
+    this.name = "ReplicateAPIError";
+  }
+}
+
+/**
+ * Service for generating background images via Replicate API.
  *
- * This service manages an MCP client connection to the art-gen-mcp subprocess,
- * constructs appropriate prompts from theme context, and handles timeouts and
- * rate limiting.
+ * This service manages direct API calls to Replicate, constructs appropriate
+ * prompts from theme context, and handles timeouts and rate limiting.
  *
  * Usage:
  * ```typescript
@@ -97,68 +109,56 @@ export class GenerationTimeoutError extends Error {
  * ```
  */
 export class ImageGeneratorService {
-  private client: Client | null = null;
-  private transport: StdioClientTransport | null = null;
+  private replicate: Replicate | null = null;
   private generationCount = 0;
   private readonly outputDirectory: string;
   private readonly timeout: number;
   private readonly maxGenerations: number;
-  private readonly serverPath: string;
   private readonly defaultModel: string;
+  private readonly apiToken: string | undefined;
 
   /**
    * Create a new ImageGeneratorService instance.
    *
    * @param config - Optional configuration overrides
    */
-  constructor(
-    config: Partial<typeof DEFAULT_CONFIG> = {}
-  ) {
+  constructor(config: Partial<typeof DEFAULT_CONFIG> = {}) {
     this.outputDirectory = resolve(
       config.outputDirectory ?? DEFAULT_CONFIG.outputDirectory
     );
     this.timeout = config.timeout ?? DEFAULT_CONFIG.timeout;
     this.maxGenerations =
       config.maxGenerationsPerSession ?? DEFAULT_CONFIG.maxGenerationsPerSession;
-    this.serverPath = resolve(config.serverPath ?? DEFAULT_CONFIG.serverPath);
     this.defaultModel = config.defaultModel ?? DEFAULT_CONFIG.defaultModel;
+    this.apiToken = config.apiToken ?? DEFAULT_CONFIG.apiToken;
+
+    // Warn early if API token is missing
+    if (!this.apiToken) {
+      console.warn(
+        "[ImageGeneratorService] REPLICATE_API_TOKEN not set. " +
+          "Image generation will fail until token is provided."
+      );
+    }
 
     // Ensure output directory exists
     this.ensureOutputDirectory();
   }
 
   /**
-   * Initialize the MCP client connection to art-gen-mcp server.
+   * Initialize the Replicate client.
    *
-   * This spawns the art-gen-mcp Python subprocess and establishes
-   * bidirectional communication via stdio.
-   *
-   * @throws Error if server fails to start or connection fails
+   * @throws Error if API token is not set
    */
   async initialize(): Promise<void> {
-    // Create stdio transport to art-gen-mcp subprocess
-    this.transport = new StdioClientTransport({
-      command: this.serverPath,
-      args: [],
-      env: {
-        ...process.env,
-        ART_INVOKE_DIR: this.outputDirectory,
-      },
+    if (!this.apiToken) {
+      throw new Error(
+        "REPLICATE_API_TOKEN environment variable is required for image generation"
+      );
+    }
+
+    this.replicate = new Replicate({
+      auth: this.apiToken,
     });
-
-    // Create MCP client
-    this.client = new Client(
-      {
-        name: "adventure-engine-corvran",
-        version: "1.0.0",
-      },
-      {
-        capabilities: {},
-      }
-    );
-
-    // Connect to server
-    await this.client.connect(this.transport);
   }
 
   /**
@@ -167,8 +167,8 @@ export class ImageGeneratorService {
    * This method:
    * 1. Checks rate limiting
    * 2. Constructs an appropriate prompt from the provided context
-   * 3. Calls art-gen-mcp via MCP protocol
-   * 4. Enforces 30-second timeout
+   * 3. Calls Replicate API with timeout
+   * 4. Downloads and saves the generated image
    * 5. Returns the generated image path
    *
    * @param mood - Theme mood state
@@ -178,7 +178,8 @@ export class ImageGeneratorService {
    * @returns Generation result with file path and metadata
    * @throws RateLimitError if max generations exceeded
    * @throws GenerationTimeoutError if generation exceeds timeout
-   * @throws Error if MCP client not initialized or generation fails
+   * @throws ReplicateAPIError if API call fails
+   * @throws Error if client not initialized or generation fails
    */
   async generateImage(
     mood: ThemeMood,
@@ -187,8 +188,10 @@ export class ImageGeneratorService {
     narrativeContext?: string
   ): Promise<GenerationResult> {
     // Ensure client is initialized
-    if (!this.client) {
-      throw new Error("ImageGeneratorService not initialized. Call initialize() first.");
+    if (!this.replicate) {
+      throw new Error(
+        "ImageGeneratorService not initialized. Call initialize() first."
+      );
     }
 
     // Check rate limiting
@@ -206,8 +209,8 @@ export class ImageGeneratorService {
     const startTime = Date.now();
 
     try {
-      // Call art-gen-mcp with timeout
-      const result = await this.callGenerateWithTimeout(prompt, filename);
+      // Call Replicate API with timeout
+      const filePath = await this.callReplicateWithTimeout(prompt, filename);
 
       // Increment generation counter
       this.generationCount++;
@@ -215,15 +218,21 @@ export class ImageGeneratorService {
       const durationMs = Date.now() - startTime;
 
       return {
-        filePath: result.saved_files[0],
+        filePath,
         prompt,
-        model: result.model,
+        model: this.defaultModel,
         durationMs,
       };
     } catch (error) {
-      if (error instanceof GenerationTimeoutError) {
+      // Re-throw typed errors
+      if (
+        error instanceof GenerationTimeoutError ||
+        error instanceof RateLimitError ||
+        error instanceof ReplicateAPIError
+      ) {
         throw error;
       }
+
       throw new Error(
         `Image generation failed: ${error instanceof Error ? error.message : String(error)}`
       );
@@ -249,16 +258,12 @@ export class ImageGeneratorService {
   }
 
   /**
-   * Close the MCP client connection and cleanup resources.
+   * Close the service and cleanup resources.
    *
    * Should be called when shutting down the service.
    */
   async close(): Promise<void> {
-    if (this.client) {
-      await this.client.close();
-      this.client = null;
-    }
-    this.transport = null;
+    this.replicate = null;
   }
 
   /**
@@ -286,9 +291,12 @@ export class ImageGeneratorService {
     const moodDescriptors: Record<ThemeMood, string> = {
       calm: "serene, peaceful, soft lighting, tranquil atmosphere",
       tense: "dramatic tension, harsh contrasts, stormy sky, ominous shadows",
-      ominous: "dark, foreboding, eerie atmosphere, deep shadows, sense of dread",
-      triumphant: "bright, victorious, golden hour lighting, celebratory atmosphere",
-      mysterious: "enigmatic, misty, ethereal light, hidden secrets, sense of wonder",
+      ominous:
+        "dark, foreboding, eerie atmosphere, deep shadows, sense of dread",
+      triumphant:
+        "bright, victorious, golden hour lighting, celebratory atmosphere",
+      mysterious:
+        "enigmatic, misty, ethereal light, hidden secrets, sense of wonder",
     };
 
     // Genre-specific visual style
@@ -297,7 +305,8 @@ export class ImageGeneratorService {
         "futuristic technology, neon accents, sleek architecture, cyberpunk aesthetic",
       steampunk:
         "brass and copper machinery, Victorian architecture, steam-powered devices, industrial",
-      "low-fantasy": "medieval setting, natural magic, earthy tones, realistic fantasy",
+      "low-fantasy":
+        "medieval setting, natural magic, earthy tones, realistic fantasy",
       "high-fantasy":
         "epic fantasy, magical elements, fantastical architecture, vibrant otherworldly",
       horror: "gothic horror, decrepit structures, unsettling atmosphere, macabre",
@@ -331,7 +340,7 @@ export class ImageGeneratorService {
     }
 
     parts.push(
-      "Cinematic composition, highly detailed, professional quality, suitable for game background"
+      "Cinematic composition, highly detailed, professional quality, suitable for game background, wide aspect ratio 16:9"
     );
 
     return parts.join(". ") + ".";
@@ -345,57 +354,194 @@ export class ImageGeneratorService {
    * @param region - Region/location type
    * @returns Filename with timestamp (e.g., "calm-high-fantasy-forest-1702492800000.png")
    */
-  private generateFilename(mood: ThemeMood, genre: Genre, region: Region): string {
+  private generateFilename(
+    mood: ThemeMood,
+    genre: Genre,
+    region: Region
+  ): string {
     const timestamp = Date.now();
     return `${mood}-${genre}-${region}-${timestamp}.png`;
   }
 
   /**
-   * Call art-gen-mcp's generate_image_replicate tool with timeout enforcement.
+   * Call Replicate API with timeout enforcement.
    *
    * @param prompt - Image generation prompt
    * @param filename - Output filename
-   * @returns MCP tool result
+   * @returns Path to saved image file
    * @throws GenerationTimeoutError if generation exceeds timeout
+   * @throws ReplicateAPIError if API call fails
    */
-  private async callGenerateWithTimeout(
+  private async callReplicateWithTimeout(
     prompt: string,
     filename: string
-  ): Promise<any> {
-    if (!this.client) {
-      throw new Error("MCP client not initialized");
+  ): Promise<string> {
+    if (!this.replicate) {
+      throw new Error("Replicate client not initialized");
     }
 
-    // Create a timeout promise
-    const timeoutPromise = new Promise<never>((_, reject) => {
-      setTimeout(() => {
-        reject(new GenerationTimeoutError(this.timeout));
-      }, this.timeout);
-    });
+    // Create abort controller for timeout
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => {
+      controller.abort();
+    }, this.timeout);
 
-    // Create generation promise
-    const generationPromise = this.client.callTool({
-      name: "generate_image_replicate",
-      arguments: {
-        prompt,
-        model: this.defaultModel,
-        output_file_name: filename,
-        output_directory: this.outputDirectory,
-      },
-    });
+    try {
+      // Call Replicate API
+      const output = await this.replicate.run(
+        this.defaultModel as `${string}/${string}`,
+        {
+          input: {
+            prompt,
+            num_outputs: 1,
+            aspect_ratio: "16:9", // Wide format for backgrounds
+            output_format: "png",
+          },
+          signal: controller.signal,
+        }
+      );
 
-    // Race between generation and timeout
-    const result = await Promise.race([generationPromise, timeoutPromise]);
+      clearTimeout(timeoutId);
 
-    // Parse result content
-    if (result.content && Array.isArray(result.content) && result.content.length > 0) {
-      const textContent = result.content.find((c: any) => c.type === "text");
-      if (textContent && textContent.type === "text") {
-        return JSON.parse(textContent.text);
+      // Extract image URL from output
+      const imageUrl = this.extractImageUrl(output);
+
+      if (!imageUrl) {
+        throw new Error("No image URL in Replicate response");
+      }
+
+      // Download image to local file
+      const filePath = await this.downloadImage(imageUrl, filename);
+
+      return filePath;
+    } catch (error) {
+      clearTimeout(timeoutId);
+
+      // Handle abort (timeout)
+      if (error instanceof Error && error.name === "AbortError") {
+        throw new GenerationTimeoutError(this.timeout);
+      }
+
+      // Handle API errors
+      if (this.isReplicateError(error)) {
+        throw this.mapReplicateError(error as Error);
+      }
+
+      throw error;
+    }
+  }
+
+  /**
+   * Extract image URL from Replicate output.
+   * Handles both FileOutput objects and plain string URLs.
+   *
+   * @param output - Raw output from Replicate API
+   * @returns Image URL or null if not found
+   */
+  private extractImageUrl(output: unknown): string | null {
+    if (Array.isArray(output) && output.length > 0) {
+      const first = output[0];
+
+      // FileOutput object with url() method
+      if (typeof first === "object" && first !== null && "url" in first) {
+        const fileOutput = first as { url: () => string };
+        return typeof fileOutput.url === "function"
+          ? fileOutput.url()
+          : String(fileOutput.url);
+      }
+
+      // Plain string URL
+      if (typeof first === "string") {
+        return first;
       }
     }
 
-    throw new Error("Invalid response from art-gen-mcp");
+    // Single string output
+    if (typeof output === "string") {
+      return output;
+    }
+
+    return null;
+  }
+
+  /**
+   * Download image from URL and save to local file.
+   *
+   * @param url - Image URL to download
+   * @param filename - Filename to save as
+   * @returns Absolute path to saved file
+   */
+  private async downloadImage(url: string, filename: string): Promise<string> {
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error(
+        `Failed to download image: ${response.status} ${response.statusText}`
+      );
+    }
+
+    const buffer = await response.arrayBuffer();
+    const filePath = resolve(this.outputDirectory, filename);
+
+    await Bun.write(filePath, buffer);
+
+    return filePath;
+  }
+
+  /**
+   * Check if error is a Replicate API error.
+   *
+   * @param error - Error to check
+   * @returns True if error appears to be from Replicate API
+   */
+  private isReplicateError(error: unknown): boolean {
+    if (!(error instanceof Error)) return false;
+
+    const message = error.message.toLowerCase();
+    return (
+      message.includes("replicate") ||
+      message.includes("401") ||
+      message.includes("429") ||
+      message.includes("prediction") ||
+      message.includes("unauthorized") ||
+      message.includes("rate limit")
+    );
+  }
+
+  /**
+   * Map Replicate errors to appropriate error types.
+   *
+   * @param error - Error from Replicate API
+   * @returns Typed error
+   */
+  private mapReplicateError(error: Error): ReplicateAPIError {
+    const message = error.message.toLowerCase();
+
+    // Rate limiting
+    if (message.includes("429") || message.includes("rate limit")) {
+      return new ReplicateAPIError(
+        "Replicate API rate limit exceeded",
+        429,
+        true
+      );
+    }
+
+    // Authentication
+    if (message.includes("401") || message.includes("unauthorized")) {
+      return new ReplicateAPIError("Invalid REPLICATE_API_TOKEN", 401, false);
+    }
+
+    // Server errors (retryable)
+    if (
+      message.includes("500") ||
+      message.includes("502") ||
+      message.includes("503")
+    ) {
+      return new ReplicateAPIError("Replicate API server error", 500, true);
+    }
+
+    // Generic API error
+    return new ReplicateAPIError(error.message, undefined, false);
   }
 
   /**
