@@ -25,8 +25,8 @@ import type { ThemeMood, Genre, Region } from "../../../shared/protocol";
  * Default configuration for image generation
  */
 const DEFAULT_CONFIG = {
-  /** Directory where generated images are saved */
-  outputDirectory: "./data/images",
+  /** Directory where generated images are saved (must match server static route) */
+  outputDirectory: "./assets/backgrounds",
   /** Timeout for image generation in milliseconds (30 seconds) */
   timeout: 30000,
   /** Maximum number of generations allowed per session */
