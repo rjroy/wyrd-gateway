@@ -8,12 +8,12 @@
 }
 
 .narrative-entry--player {
-  background-color: var(--color-player-bg);
+  background-color: color-mix(in srgb, var(--color-player-bg) 90%, transparent);
   border-left-color: var(--color-player-border);
 }
 
 .narrative-entry--gm {
-  background-color: var(--color-gm-bg);
+  background-color: color-mix(in srgb, var(--color-gm-bg) 90%, transparent);
   border-left-color: var(--color-gm-border);
 }
 
