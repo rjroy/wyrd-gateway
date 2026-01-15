@@ -49,6 +49,17 @@
       "speed": 65,
       "style_versatility": 55,
       "cost_efficiency": 7
+    },
+    {
+      "model": "google/nano-banana-pro",
+      "description": "EXPENSIVE ($0.15/image - 3x costlier than Flux 2 Pro). Google's image generation model with accurate text rendering. Only use when other models fail at text accuracy or when Google-specific features are required. Prefer flux-2-pro or ideogram-v3 for most use cases.",
+      "cost": 0.15,
+      "photorealism": 95,
+      "artistic_quality": 90,
+      "consistency": 95,
+      "speed": 25,
+      "style_versatility": 95,
+      "cost_efficiency": 3
     }
   ],
   "parameters": {
@@ -325,6 +336,52 @@
             "linocut"
           ],
           "default": "any"
+        }
+      }
+    },
+    "google/nano-banana-pro": {
+      "model": "google/nano-banana-pro",
+      "parameters": {
+        "resolution": {
+          "type": "string",
+          "description": "Output resolution (WARNING: 4K doubles cost to $0.30/image)",
+          "options": ["1K", "2K", "4K"],
+          "default": "2K"
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "description": "Image aspect ratio",
+          "options": [
+            "match_input_image",
+            "1:1",
+            "2:3",
+            "3:2",
+            "3:4",
+            "4:3",
+            "4:5",
+            "5:4",
+            "9:16",
+            "16:9",
+            "21:9"
+          ],
+          "default": "1:1"
+        },
+        "image_input": {
+          "type": "array",
+          "description": "Reference images for transformation (up to 14 URLs)",
+          "optional": true
+        },
+        "output_format": {
+          "type": "string",
+          "description": "Output file format",
+          "options": ["jpg", "png"],
+          "default": "jpg"
+        },
+        "safety_filter_level": {
+          "type": "string",
+          "description": "Content filtering strictness",
+          "options": ["block_low_and_above", "block_medium_and_above", "block_only_high"],
+          "default": "block_only_high"
         }
       }
     }
