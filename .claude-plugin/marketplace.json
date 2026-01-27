@@ -38,6 +38,13 @@
       "description": "Audio and MIDI file analysis capabilities for Claude Code. Provides scripts for extracting tempo, key, chords, structure, and other musical information from audio files (WAV, MP3, FLAC, OGG, M4A) and MIDI files.",
       "repository": "https://github.com/rjroy/wyrd-gateway.git",
       "license": "MIT"
+    },
+    {
+      "name": "entrepreneur",
+      "source": "./entrepreneur",
+      "description": "Business ideation and design tools for entrepreneurs. Includes prototype-renderer skill for generating UI mockup variations through iterative exploration and refinement.",
+      "repository": "https://github.com/rjroy/wyrd-gateway.git",
+      "license": "MIT"
     }
   ]
 }
