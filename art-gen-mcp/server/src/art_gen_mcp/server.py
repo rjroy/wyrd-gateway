@@ -63,6 +63,8 @@ import replicate
 from mcp.server.fastmcp import Context, FastMCP
 
 from art_gen_mcp.data import (
+    IMG2IMG_MODELS,
+    IMG2IMG_PARAMETERS,
     LOCAL_MODELS,
     LOCAL_PARAMETERS,
     MODELS,
@@ -73,6 +75,7 @@ from art_gen_mcp.data import (
 from art_gen_mcp.generators import (
     LocalImageGenerator,
     ReplicateImageGenerator,
+    ReplicateImg2ImgGenerator,
     ReplicateVideoGenerator,
 )
 
@@ -116,6 +119,7 @@ logger.info("Replicate client initialized")
 
 # Initialize generators
 replicate_image_generator = ReplicateImageGenerator(replicate_client, INVOKE_DIR)
+replicate_img2img_generator = ReplicateImg2ImgGenerator(replicate_client, INVOKE_DIR)
 replicate_video_generator = ReplicateVideoGenerator(replicate_client, INVOKE_DIR)
 local_image_generator = LocalImageGenerator(INVOKE_DIR)
 
@@ -339,6 +343,83 @@ async def get_video_model_parameters_replicate(model: str) -> str:
         )
 
     return json.dumps(VIDEO_PARAMETERS[model], indent=2)
+
+
+# =============================================================================
+# Image-to-Image Editing Tools - Replicate
+# =============================================================================
+
+
+@mcp.tool(
+    description="Edit an existing image using AI models via Replicate. Modifies the input image "
+    "based on a text prompt while preserving structure. Use 'strength' parameter to control how "
+    "much the image changes (0.0 = no change, 1.0 = complete regeneration, 0.75 is a good default)."
+)
+async def edit_image_replicate(
+    image: str,
+    prompt: str,
+    model: str,
+    output_file_name: str,
+    strength: float = 0.75,
+    parameters: dict[str, Any] | None = None,
+    output_directory: str | None = None,
+) -> str:
+    """Edit an image using Replicate's img2img models.
+
+    Args:
+        image: Path to input image file (PNG, JPG, JPEG, or WebP)
+        prompt: Description of desired changes to the image
+        model: The Replicate model to use. Call list_img2img_models_replicate for options.
+        output_file_name: File name to save the edited image (e.g., 'edited.png')
+        strength: How much to transform the image (0.0-1.0). Default 0.75.
+        parameters: Additional model-specific parameters
+        output_directory: Directory to save the output file (overrides default invoke dir)
+    """
+    result = await replicate_img2img_generator.generate(
+        image=image,
+        prompt=prompt,
+        model=model,
+        output_file_name=output_file_name,
+        strength=strength,
+        parameters=parameters,
+        output_directory=output_directory,
+    )
+    return json.dumps(result.to_dict(), indent=2)
+
+
+@mcp.tool(
+    description="List available image-to-image editing models on Replicate with their "
+    "descriptions and use cases. Each model has different strengths for style transfer, "
+    "portrait editing, or general image modification."
+)
+async def list_img2img_models_replicate() -> str:
+    """List available img2img models on Replicate."""
+    logger.info("list_img2img_models_replicate called")
+    return json.dumps(IMG2IMG_MODELS, indent=2)
+
+
+@mcp.tool(
+    description="Get available parameters for a specific image-to-image model. "
+    "Review the parameters to understand what customizations are available for the model."
+)
+async def get_img2img_model_parameters_replicate(model: str) -> str:
+    """Get available parameters for a specific img2img model on Replicate.
+
+    Args:
+        model: The Replicate model ID (e.g., 'stability-ai/stable-diffusion-img2img')
+    """
+    logger.info(f"get_img2img_model_parameters_replicate called with model: {model}")
+
+    if model not in IMG2IMG_PARAMETERS:
+        return json.dumps(
+            {
+                "error": f"Unknown model: {model}",
+                "available_models": list(IMG2IMG_PARAMETERS.keys()),
+            },
+            indent=2,
+        )
+
+    return json.dumps(IMG2IMG_PARAMETERS[model], indent=2)
 
 
 # =============================================================================
