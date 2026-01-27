@@ -46,6 +46,9 @@ class GenerationResult:
     duration_seconds: int | None = None
     resolution: str | None = None
 
+    # Img2img-specific fields (None for text-to-image or video)
+    strength: float | None = None
+
     def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary for JSON serialization.
 
@@ -68,4 +71,6 @@ class GenerationResult:
             result["duration_seconds"] = self.duration_seconds
         if self.resolution is not None:
             result["resolution"] = self.resolution
+        if self.strength is not None:
+            result["strength"] = self.strength
         return result
