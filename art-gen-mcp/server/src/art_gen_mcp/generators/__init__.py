@@ -22,13 +22,14 @@ Example usage:
 """
 
 from art_gen_mcp.generators.base import GenerationResult
-from art_gen_mcp.generators.local_image import LocalImageGenerator
+from art_gen_mcp.generators.local_image import LOCAL_AVAILABLE, LocalImageGenerator
 from art_gen_mcp.generators.replicate_image import ReplicateImageGenerator
 from art_gen_mcp.generators.replicate_img2img import ReplicateImg2ImgGenerator
 from art_gen_mcp.generators.replicate_video import ReplicateVideoGenerator
 
 __all__ = [
     "GenerationResult",
+    "LOCAL_AVAILABLE",
     "LocalImageGenerator",
     "ReplicateImageGenerator",
     "ReplicateImg2ImgGenerator",
