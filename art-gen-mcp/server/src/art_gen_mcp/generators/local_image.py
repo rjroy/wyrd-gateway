@@ -19,10 +19,17 @@ import logging
 import os
 from typing import Any
 
-import torch
-from diffusers import AutoPipelineForText2Image
-
 from art_gen_mcp.exceptions import GenerationError, ValidationError
+
+# Optional dependencies for local generation
+try:
+    import torch
+    from diffusers import AutoPipelineForText2Image
+    LOCAL_AVAILABLE = True
+except ImportError:
+    LOCAL_AVAILABLE = False
+    torch = None  # type: ignore
+    AutoPipelineForText2Image = None  # type: ignore
 from art_gen_mcp.generators.base import GenerationResult
 from art_gen_mcp.utils.file_utils import get_next_available_path, resolve_output_path
 from art_gen_mcp.utils.logging_utils import RequestContext
@@ -62,7 +69,15 @@ class LocalImageGenerator:
             invoke_dir: Base directory for resolving relative output paths.
                 When output_file_name is relative, it will be resolved against
                 this directory.
+
+        Raises:
+            ImportError: If local generation dependencies are not installed.
         """
+        if not LOCAL_AVAILABLE:
+            raise ImportError(
+                "Local generation requires optional dependencies. "
+                "Install with: pip install -e '.[local]'"
+            )
         self._invoke_dir = invoke_dir
 
     async def generate(

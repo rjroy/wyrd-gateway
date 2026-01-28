@@ -73,6 +73,7 @@ from art_gen_mcp.data import (
     VIDEO_PARAMETERS,
 )
 from art_gen_mcp.generators import (
+    LOCAL_AVAILABLE,
     LocalImageGenerator,
     ReplicateImageGenerator,
     ReplicateImg2ImgGenerator,
@@ -121,7 +122,14 @@ logger.info("Replicate client initialized")
 replicate_image_generator = ReplicateImageGenerator(replicate_client, INVOKE_DIR)
 replicate_img2img_generator = ReplicateImg2ImgGenerator(replicate_client, INVOKE_DIR)
 replicate_video_generator = ReplicateVideoGenerator(replicate_client, INVOKE_DIR)
-local_image_generator = LocalImageGenerator(INVOKE_DIR)
+
+# Local generation is optional (requires torch, diffusers, etc.)
+local_image_generator: LocalImageGenerator | None = None
+if LOCAL_AVAILABLE:
+    local_image_generator = LocalImageGenerator(INVOKE_DIR)
+    logger.info("Local image generation available")
+else:
+    logger.info("Local image generation not available (missing optional dependencies)")
 
 # Create FastMCP server instance
 mcp = FastMCP("art-gen-mcp")
@@ -203,7 +211,7 @@ async def get_model_parameters_replicate(model: str) -> str:
 
 @mcp.tool(
     description="Generate an image using a local model via the diffusers library. "
-    "Requires a GPU with sufficient VRAM."
+    "Requires a GPU with sufficient VRAM. NOTE: Requires optional 'local' dependencies."
 )
 async def generate_image_local(
     prompt: str,
@@ -221,6 +229,12 @@ async def generate_image_local(
         parameters: Additional model-specific parameters (num_inference_steps, etc.)
         output_directory: Directory to save the output file (overrides default invoke dir)
     """
+    if local_image_generator is None:
+        return json.dumps({
+            "error": "Local generation not available",
+            "message": "Install optional dependencies: pip install -e '.[local]'"
+        }, indent=2)
+
     result = await local_image_generator.generate(
         prompt=prompt,
         model=model,

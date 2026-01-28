@@ -7,10 +7,11 @@ source_directory="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 cd "$source_directory/../"
 
-if [ ! -d venv ]; then
-    python3 -m venv venv > /dev/null 2>&1
-    venv/bin/pip install --upgrade pip > /dev/null 2>&1
-    venv/bin/pip install -e . > /dev/null 2>&1
+# Verify venv and package are installed - fail fast with clear message if not
+if [ ! -d venv ] || ! venv/bin/python -c "import art_gen_mcp" 2>/dev/null; then
+    echo "Error: art-gen-mcp not installed. Run setup first:" >&2
+    echo "  cd $source_directory/.. && python3 -m venv venv && venv/bin/pip install -e ." >&2
+    exit 1
 fi
 
 if [ -f $invoke_directory/.env ]; then
