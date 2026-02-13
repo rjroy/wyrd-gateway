@@ -21,9 +21,10 @@ After running `/mcp`, verify the server is connected by checking that these tool
 ## Troubleshooting
 
 If setup fails:
-1. Check that Python 3.10+ is installed
-2. Ensure you have network access to download dependencies
-3. Check the output for specific error messages
+1. Check that Python 3.10-3.13 is installed (3.14+ is not supported due to replicate/Pydantic V1 incompatibility)
+2. If only Python 3.14+ is available, install 3.13 via `uv python install 3.13`
+3. Ensure you have network access to download dependencies
+4. Check the output for specific error messages
 
 For local GPU generation (optional), run:
 ```bash
