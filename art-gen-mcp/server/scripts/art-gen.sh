@@ -7,10 +7,12 @@ source_directory="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 cd "$source_directory/../"
 
-# Verify venv and package are installed - fail fast with clear message if not
-if [ ! -d venv ] || ! venv/bin/python -c "import art_gen_mcp" 2>/dev/null; then
-    echo "Error: art-gen-mcp not installed. Run setup first:" >&2
-    echo "  cd $source_directory/.. && python3 -m venv venv && venv/bin/pip install -e ." >&2
+# Verify venv and all dependencies are importable. The replicate package
+# breaks on Python 3.14+ (Pydantic V1 incompatibility), so checking
+# art_gen_mcp alone isn't enough: it imports fine while replicate crashes.
+if [ ! -d venv ] || ! venv/bin/python -c "import art_gen_mcp; import replicate" 2>/dev/null; then
+    echo "Error: art-gen-mcp not installed or dependencies broken." >&2
+    echo "  Run: bash $source_directory/setup.sh" >&2
     exit 1
 fi
 

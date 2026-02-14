@@ -5,6 +5,12 @@
 source_directory="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$source_directory/../"
 
+if ! command -v uv &>/dev/null; then
+    echo "Error: uv is required but not installed." >&2
+    echo "Install it: https://docs.astral.sh/uv/getting-started/installation/" >&2
+    exit 1
+fi
+
 echo "Setting up art-gen-mcp..."
 
 # The replicate package uses Pydantic V1 compatibility, which is broken on
@@ -18,23 +24,27 @@ find_python() {
     done
 
     # Check uv-managed Pythons
-    if command -v uv &>/dev/null; then
-        local uv_python
-        uv_python=$(uv python find '>=3.10,<3.14' 2>/dev/null)
-        if [ -n "$uv_python" ]; then
-            echo "$uv_python"
-            return
-        fi
+    local uv_python
+    uv_python=$(uv python find '>=3.10,<3.14' 2>/dev/null)
+    if [ -n "$uv_python" ]; then
+        echo "$uv_python"
+        return
     fi
 
-    # Fall back to system python3 and hope for the best
-    echo "python3"
+    # No compatible Python found, install one
+    echo "No compatible Python found. Installing Python 3.13 via uv..." >&2
+    uv python install 3.13 >&2
+    uv_python=$(uv python find '>=3.10,<3.14' 2>/dev/null)
+    if [ -n "$uv_python" ]; then
+        echo "$uv_python"
+        return
+    fi
 }
 
 PYTHON=$(find_python)
 
-if ! command -v "$PYTHON" &>/dev/null; then
-    echo "Error: No compatible Python found. Install Python 3.10-3.13, e.g.: uv python install 3.13" >&2
+if [ -z "$PYTHON" ] || ! command -v "$PYTHON" &>/dev/null; then
+    echo "Error: Could not find or install a compatible Python (3.10-3.13)." >&2
     exit 1
 fi
 
@@ -44,7 +54,7 @@ minor=$(echo "$PYTHON_VERSION" | cut -d. -f2)
 
 if [ "$major" -ne 3 ] || [ "$minor" -lt 10 ] || [ "$minor" -ge 14 ]; then
     echo "Error: Python $PYTHON_VERSION is not supported (requires 3.10-3.13)." >&2
-    echo "Install a compatible version, e.g.: uv python install 3.13" >&2
+    echo "Install a compatible version: uv python install 3.13" >&2
     exit 1
 fi
 

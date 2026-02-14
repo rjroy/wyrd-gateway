@@ -18,13 +18,17 @@ After running `/mcp`, verify the server is connected by checking that these tool
 - `mcp__plugin_art-gen-mcp_art-gen__generate_image_replicate`
 - `mcp__plugin_art-gen-mcp_art-gen__list_image_models_replicate`
 
+## Prerequisites
+
+- **uv** is required. Install from https://docs.astral.sh/uv/getting-started/installation/
+- Python 3.10-3.13 (the setup script will auto-install 3.13 via uv if needed)
+
 ## Troubleshooting
 
 If setup fails:
-1. Check that Python 3.10-3.13 is installed (3.14+ is not supported due to replicate/Pydantic V1 incompatibility)
-2. If only Python 3.14+ is available, install 3.13 via `uv python install 3.13`
-3. Ensure you have network access to download dependencies
-4. Check the output for specific error messages
+1. Verify `uv` is installed and on PATH
+2. Ensure you have network access to download dependencies
+3. Check the output for specific error messages
 
 For local GPU generation (optional), run:
 ```bash
