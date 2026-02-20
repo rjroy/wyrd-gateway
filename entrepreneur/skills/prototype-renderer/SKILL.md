@@ -85,7 +85,7 @@ UI design for a personal knowledge management app where users capture ideas and 
 
 ### Generate Exploration Batch
 
-Generate 4-6 variations with the same core prompt but different aesthetic modifiers:
+Generate 4-6 variations **sequentially** (one at a time, waiting for each to complete before starting the next). The Replicate API does not support parallel requests.
 
 ```python
 base_prompt = "[problem] + [users] + [core aesthetic]"
@@ -156,7 +156,7 @@ UI design for a personal knowledge management app where users capture ideas and 
 
 ### Generate Final Versions
 
-Generate 2-3 final versions with nano-banana-pro:
+Generate 2-3 final versions **sequentially** with nano-banana-pro (one at a time, same constraint as exploration):
 
 ```
 mcp__plugin_art-gen-mcp_art-gen__generate_image_replicate
@@ -193,6 +193,7 @@ The bulk of cost goes to final usable outputs, not exploration.
 
 ## Notes
 
+- **Generate images one at a time.** The Replicate API (via art-gen-mcp) does not support parallel requests. Call `generate_image_replicate` once, wait for it to complete, then call the next. Never batch multiple generation calls in a single message.
 - **Don't over-specify layout** - "sidebar navigation with three panels" constrains creativity. Describe the problem and let the model interpret.
 - **Aesthetic vocabulary matters** - "modern" is meaningless. "Warm and inviting with soft gradients, not clinical or corporate" gives direction.
 - **Schnell text is garbage** - That's fine for exploration. You're evaluating feel, not fidelity.
