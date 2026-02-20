@@ -69,6 +69,8 @@ from art_gen_mcp.data import (
     LOCAL_PARAMETERS,
     MODELS,
     PARAMETERS,
+    REMOVE_BG_MODELS,
+    REMOVE_BG_PARAMETERS,
     VIDEO_MODELS,
     VIDEO_PARAMETERS,
 )
@@ -77,6 +79,7 @@ from art_gen_mcp.generators import (
     LocalImageGenerator,
     ReplicateImageGenerator,
     ReplicateImg2ImgGenerator,
+    ReplicateRemoveBgGenerator,
     ReplicateVideoGenerator,
 )
 
@@ -122,6 +125,7 @@ logger.info("Replicate client initialized")
 replicate_image_generator = ReplicateImageGenerator(replicate_client, INVOKE_DIR)
 replicate_img2img_generator = ReplicateImg2ImgGenerator(replicate_client, INVOKE_DIR)
 replicate_video_generator = ReplicateVideoGenerator(replicate_client, INVOKE_DIR)
+replicate_remove_bg_generator = ReplicateRemoveBgGenerator(replicate_client, INVOKE_DIR)
 
 # Local generation is optional (requires torch, diffusers, etc.)
 local_image_generator: LocalImageGenerator | None = None
@@ -434,6 +438,75 @@ async def get_img2img_model_parameters_replicate(model: str) -> str:
         )
 
     return json.dumps(IMG2IMG_PARAMETERS[model], indent=2)
+
+
+# =============================================================================
+# Background Removal Tools - Replicate
+# =============================================================================
+
+
+@mcp.tool(
+    description="Remove the background from an image using AI models via Replicate. "
+    "Takes an input image and produces a transparent PNG with the background removed. "
+    "Fast operation, typically completes in seconds."
+)
+async def remove_background_replicate(
+    image: str,
+    model: str,
+    output_file_name: str,
+    parameters: dict[str, Any] | None = None,
+    output_directory: str | None = None,
+) -> str:
+    """Remove the background from an image using Replicate.
+
+    Args:
+        image: Path to input image file (PNG, JPG, JPEG, or WebP)
+        model: The Replicate model to use. Call list_remove_bg_models_replicate for options.
+        output_file_name: File name to save the output image (e.g., 'no-bg.png')
+        parameters: Additional model-specific parameters (e.g. preserve_alpha)
+        output_directory: Directory to save the output file (overrides default invoke dir)
+    """
+    result = await replicate_remove_bg_generator.generate(
+        image=image,
+        model=model,
+        output_file_name=output_file_name,
+        parameters=parameters,
+        output_directory=output_directory,
+    )
+    return json.dumps(result.to_dict(), indent=2)
+
+
+@mcp.tool(
+    description="List available background removal models on Replicate with their "
+    "descriptions and cost information."
+)
+async def list_remove_bg_models_replicate() -> str:
+    """List available background removal models on Replicate."""
+    logger.info("list_remove_bg_models_replicate called")
+    return json.dumps(REMOVE_BG_MODELS, indent=2)
+
+
+@mcp.tool(
+    description="Get available parameters for a specific background removal model on Replicate."
+)
+async def get_remove_bg_model_parameters_replicate(model: str) -> str:
+    """Get available parameters for a specific background removal model.
+
+    Args:
+        model: The Replicate model ID (e.g., 'bria/remove-background')
+    """
+    logger.info(f"get_remove_bg_model_parameters_replicate called with model: {model}")
+
+    if model not in REMOVE_BG_PARAMETERS:
+        return json.dumps(
+            {
+                "error": f"Unknown model: {model}",
+                "available_models": list(REMOVE_BG_PARAMETERS.keys()),
+            },
+            indent=2,
+        )
+
+    return json.dumps(REMOVE_BG_PARAMETERS[model], indent=2)
 
 
 # =============================================================================
