@@ -1,0 +1,32 @@
+{
+  "metadata": {
+    "last_updated": "2026-02-20",
+    "data_source": "https://replicate.com/bria-ai/remove-background",
+    "schema_version": "1.0"
+  },
+  "models": [
+    {
+      "model": "bria/remove-background",
+      "description": "RMBG 2.0 background removal. Strips backgrounds from images, producing a transparent PNG. Fast, single-purpose model.",
+      "cost_per_image": 0.01,
+      "vendor": "Bria AI"
+    }
+  ],
+  "parameters": {
+    "bria/remove-background": {
+      "model": "bria/remove-background",
+      "parameters": {
+        "image": {
+          "type": "string",
+          "description": "Input image file path (will be converted to data URI)",
+          "required": true
+        },
+        "preserve_alpha": {
+          "type": "boolean",
+          "description": "Whether to preserve alpha channel from the input image",
+          "default": false
+        }
+      }
+    }
+  }
+}
