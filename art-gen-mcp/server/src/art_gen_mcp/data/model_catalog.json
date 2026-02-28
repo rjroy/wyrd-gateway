@@ -29,17 +29,6 @@
       "cost_efficiency": 79
     },
     {
-      "model": "ideogram-ai/ideogram-v3-balanced",
-      "description": "Use when the image contains text. Best text rendering quality - choose for logos, posters, signs, or any image where readable text is required.",
-      "cost": 0.06,
-      "photorealism": 60,
-      "artistic_quality": 68,
-      "consistency": 70,
-      "speed": 75,
-      "style_versatility": 75,
-      "cost_efficiency": 12
-    },
-    {
       "model": "recraft-ai/recraft-v3-svg",
       "description": "Use when SVG vector format is specifically required. Outputs scalable vector graphics - choose for icons, illustrations, or graphics that need to scale without quality loss.",
       "cost": 0.08,
@@ -202,78 +191,6 @@
           "description": "Approximate image resolution",
           "options": ["1", "0.25"],
           "default": "1"
-        }
-      }
-    },
-    "ideogram-ai/ideogram-v3-balanced": {
-      "model": "ideogram-ai/ideogram-v3-balanced",
-      "parameters": {
-        "aspect_ratio": {
-          "type": "string",
-          "description": "Aspect ratio (ignored if resolution or inpainting image provided)",
-          "options": [
-            "1:3",
-            "3:1",
-            "1:2",
-            "2:1",
-            "9:16",
-            "16:9",
-            "10:16",
-            "16:10",
-            "2:3",
-            "3:2",
-            "3:4",
-            "4:3",
-            "4:5",
-            "5:4",
-            "1:1"
-          ],
-          "default": "1:1"
-        },
-        "resolution": {
-          "type": "string",
-          "description": "Resolution setting (overrides aspect ratio; ignored for inpainting)",
-          "options": ["None"],
-          "default": "None"
-        },
-        "magic_prompt_option": {
-          "type": "string",
-          "description": "Interprets and optimizes prompts for variety and quality",
-          "options": ["Auto", "On", "Off"],
-          "default": "Auto"
-        },
-        "image": {
-          "type": "string",
-          "description": "Image URL for inpainting (requires mask parameter)",
-          "optional": true
-        },
-        "mask": {
-          "type": "string",
-          "description": "Black/white image where black pixels are inpainted, white preserved",
-          "optional": true
-        },
-        "style_type": {
-          "type": "string",
-          "description": "Defines aesthetic direction",
-          "options": ["None", "Auto", "General", "Realistic", "Design"],
-          "default": "None"
-        },
-        "style_preset": {
-          "type": "string",
-          "description": "Apply a predefined artistic style",
-          "options": ["None"],
-          "default": "None"
-        },
-        "style_reference_images": {
-          "type": "array",
-          "description": "List of images for style reference",
-          "optional": true
-        },
-        "seed": {
-          "type": "integer",
-          "description": "Random seed for reproducible generation",
-          "range": [0, 2147483647],
-          "optional": true
         }
       }
     },
