@@ -147,7 +147,10 @@ mcp = FastMCP("art-gen-mcp")
 @mcp.tool(
     description="Generate an image using AI models via Replicate. Supports various models "
     "including Flux, Stable Diffusion, and more. Pass model-specific parameters via the "
-    "'parameters' object. Images are automatically saved to disk."
+    "'parameters' object. Images are automatically saved to disk. Always confirm with user "
+    "before generating due to potential costs and time (typically $0.10-$1.50+ and 30 seconds "
+    "to 2 minutes per image). Favor webp format for faster generation and smaller file sizes. "
+    "Avoid jpg for best quality and transparency support."
 )
 async def generate_image_replicate(
     prompt: str,
