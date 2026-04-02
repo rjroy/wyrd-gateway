@@ -1,3 +1,6 @@
+---
+date: 2026-01-01
+---
 # Retro: art-gen-mcp Optional Dependencies
 
 ## Summary
