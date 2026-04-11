@@ -1,5 +1,5 @@
 ---
-status: draft
+status: approved
 created: 2026-04-10
 last_reviewed: 2026-04-10
 review_trigger: "When a new plugin is added or an existing engine's scope changes significantly"
