@@ -26,8 +26,3 @@ Workers can also add entries to this file during their sessions.
 ## Context Notes
 
 ## Recent Activity
-- 23:34 commission-Celeste-20260410-233108 result: Created `.lore/vision.md` with status `draft`, ready for review.
-
-The vision crystallizes around the foundational insight that has been present since the first commit: **fluency is not value**. Every ...
-
-- 23:34 commission-Celeste-20260410-233108 completed
