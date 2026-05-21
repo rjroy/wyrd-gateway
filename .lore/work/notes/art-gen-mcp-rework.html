@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Notes: art-gen-mcp rework as script-backed skill</title>
+  <meta name="date" content="2026-05-20">
+  <meta name="status" content="complete">
+  <meta name="tags" content="notes, art-gen-mcp, refactor, bun, typescript, replicate, skill">
+  <meta name="modules" content="art-gen-mcp">
+  <meta name="related" content=".lore/work/plans/art-gen-mcp-rework.html, .lore/work/specs/art-gen-mcp-rework.html">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; color: #1a1a1a; line-height: 1.6; }
+    h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+    h2 { font-size: 1.1rem; margin-top: 2rem; border-bottom: 1px solid #e0e0e0; padding-bottom: 0.3rem; }
+
+    #banner { border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 1rem; }
+    #banner.complete { background: #f0fdf4; border: 2px solid #86efac; }
+    #banner strong { font-size: 1rem; }
+    #banner .meta { font-size: 0.85rem; color: #6b7280; }
+
+    .phase { border: 1px solid #e5e7eb; border-radius: 8px; margin-bottom: 0.75rem; overflow: hidden; }
+    .phase-header { display: flex; align-items: center; gap: 0.75rem; padding: 0.65rem 1rem; cursor: pointer; background: #f9fafb; }
+    .phase-header:hover { background: #f3f4f6; }
+    .phase-title { font-weight: 600; font-size: 0.9rem; flex: 1; }
+    .phase-body { padding: 0.75rem 1rem; border-top: 1px solid #e5e7eb; font-size: 0.875rem; display: none; }
+    .phase-body.open { display: block; }
+    .phase-body p { margin: 0.3rem 0; }
+    .phase-body ul { margin: 0.3rem 0; padding-left: 1.4rem; }
+
+    .chip { display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 0.15rem 0.55rem; border-radius: 999px; letter-spacing: 0.03em; text-transform: uppercase; }
+    .chip-done { background: #dcfce7; color: #15803d; }
+    .chip-pending { background: #f3f4f6; color: #6b7280; }
+
+    .log-entry { font-size: 0.82rem; color: #374151; padding: 0.3rem 0; border-bottom: 1px solid #f3f4f6; }
+    .log-entry:last-child { border-bottom: none; }
+    .log-time { color: #9ca3af; font-family: monospace; margin-right: 0.5rem; }
+    code { background: #f3f4f6; padding: 0.1em 0.35em; border-radius: 3px; font-size: 0.85em; }
+
+    .action-needed { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 6px; padding: 0.75rem 1rem; margin: 1rem 0; font-size: 0.875rem; }
+    .action-needed strong { color: #c2410c; }
+  </style>
+</head>
+<body>
+
+<h1>Notes: art-gen-mcp rework as script-backed skill</h1>
+<p style="color:#6b7280;font-size:0.85rem;">Completed 2026-05-20 · Plan: <a href="../plans/art-gen-mcp-rework.html">art-gen-mcp-rework.html</a></p>
+
+<div id="banner" class="complete">
+  <strong>Status: Complete</strong>
+  <span class="meta">7/7 phases done · 52 tests passing · All 13 spec checks verified</span>
+</div>
+
+<div class="action-needed">
+  <strong>Action needed:</strong> Run <code>git add art-gen-mcp/bun.lock &amp;&amp; git commit</code> to commit the lock file as required by the spec (ARTGEN-2) and the reproducible-builds rule.
+</div>
+
+<h2>Phase Progress</h2>
+
+<div class="phase">
+  <div class="phase-header" onclick="toggle('p1')">
+    <span class="chip chip-done">Done</span>
+    <span class="phase-title">Phase 1 — Scaffold</span>
+  </div>
+  <div id="p1" class="phase-body">
+    <p>Deleted <code>server/</code>. Created <code>src/</code>, <code>src/data/</code>, <code>tests/</code>, <code>skills/generate-image/</code>, <code>reference/</code>. Created <code>package.json</code> and <code>tsconfig.json</code>. Updated <code>.claude-plugin/plugin.json</code> (v2.0.0, mcpServers removed). Updated <code>.claude-plugin/marketplace.json</code> and <code>commands/init.md</code>.</p>
+    <p>Added <code>.gitignore</code> for art-gen-mcp (excludes node_modules/) — root .gitignore was Python-only.</p>
+  </div>
+</div>
+
+<div class="phase">
+  <div class="phase-header" onclick="toggle('p2')">
+    <span class="chip chip-done">Done</span>
+    <span class="phase-title">Phase 2 — Shared Infrastructure</span>
+  </div>
+  <div id="p2" class="phase-body">
+    <p>Created <code>src/replicate-client.ts</code> with 4 exports (<code>createPrediction</code>, <code>waitForCompletion</code>, <code>downloadFile</code>, <code>imageToDataUri</code>). All HTTP functions accept optional <code>fetchFn</code> for test injection. Uses private <code>authHeaders()</code> and <code>assertOk()</code> helpers. <code>waitForCompletion</code> writes <code>[{id}] status: {status}</code> to stderr each poll.</p>
+    <p>Created <code>src/data/img2img-image-params.ts</code> and <code>src/data/video-image-params.ts</code> with typed maps and getter helpers. The <code>stability-ai/stable-diffusion-img2img</code> entry was synthesized (not migrated from old catalog, which didn't have it).</p>
+    <p><strong>Divergence handled:</strong> Phase 1 deleted server/ before Phase 4 could read data files. Recovered catalog content from git history before dispatching Phase 4.</p>
+  </div>
+</div>
+
+<div class="phase">
+  <div class="phase-header" onclick="toggle('p3')">
+    <span class="chip chip-done">Done</span>
+    <span class="phase-title">Phase 3 — CLI Scripts (4 parallel agents)</span>
+  </div>
+  <div id="p3" class="phase-body">
+    <ul>
+      <li><code>src/generate-image.ts</code> — text-to-image, multi-output, collision helpers, aspect-ratio conflict warning</li>
+      <li><code>src/edit-image.ts</code> — img2img with array/scalar routing via IMG2IMG_PARAMS, conditional strengthParam</li>
+      <li><code>src/generate-video.ts</code> — no waitSeconds on createPrediction, 10s/10min poll, timeout surfacing with prediction ID, cost warning before generation</li>
+      <li><code>src/remove-background.ts</code> — hardcoded "image" param, auto-correct extension to .png</li>
+    </ul>
+    <p>All scripts: export <code>run(args, fetchFn)</code>, token guard, stdout=paths only, stderr=progress, collision helpers copied verbatim.</p>
+  </div>
+</div>
+
+<div class="phase">
+  <div class="phase-header" onclick="toggle('p4')">
+    <span class="chip chip-done">Done</span>
+    <span class="phase-title">Phase 4 — Reference Docs</span>
+  </div>
+  <div id="p4" class="phase-body">
+    <p>Created 4 markdown catalogs in <code>reference/</code>: <code>image-models.md</code> (49 lines), <code>video-models.md</code> (26 lines), <code>img2img-models.md</code> (18 lines), <code>remove-bg-models.md</code> (14 lines). Content derived from recovered catalog JSON data.</p>
+  </div>
+</div>
+
+<div class="phase">
+  <div class="phase-header" onclick="toggle('p5')">
+    <span class="chip chip-done">Done</span>
+    <span class="phase-title">Phase 5 — Skill</span>
+  </div>
+  <div id="p5" class="phase-body">
+    <p>Created <code>skills/generate-image/SKILL.md</code> with frontmatter description covering all 4 operations, 4 catalog @-references, bun commands for each script, flag reference, video cost/time warning with explicit confirm-before-run instruction, stdout/stderr interpretation rules.</p>
+  </div>
+</div>
+
+<div class="phase">
+  <div class="phase-header" onclick="toggle('p6')">
+    <span class="chip chip-done">Done</span>
+    <span class="phase-title">Phase 6 — Tests (5 parallel agents)</span>
+  </div>
+  <div id="p6" class="phase-body">
+    <p>52 tests across 5 files, all passing in 88ms.</p>
+    <ul>
+      <li><code>replicate-client.test.ts</code> — 15 tests: createPrediction (success/4xx/network/Prefer header), waitForCompletion (timeout/poll/failure), downloadFile, imageToDataUri (.png/.jpg/.webp/unsupported)</li>
+      <li><code>generate-image.test.ts</code> — 9 tests: missing args, relative path, collision, multi-output collision, aspect-ratio conflict, --params forwarding</li>
+      <li><code>edit-image.test.ts</code> — 10 tests: missing args, array vs scalar param routing, unknown model fallback, strengthParam null/non-null, collision</li>
+      <li><code>generate-video.test.ts</code> — 9 tests: missing args, model param routing, failure exit with prediction ID in stderr, collision</li>
+      <li><code>remove-background.test.ts</code> — 9 tests: missing args, extension correction, collision, stdout output path</li>
+    </ul>
+    <p>Key pattern: <code>spyOn(process, "exit").mockImplementation(() => { throw new Error("process.exit(1)") })</code> intercepts exits. Mock fetchFn captures POST body for input shape assertions.</p>
+  </div>
+</div>
+
+<div class="phase">
+  <div class="phase-header" onclick="toggle('p7')">
+    <span class="chip chip-done">Done</span>
+    <span class="phase-title">Phase 7 — Validation</span>
+  </div>
+  <div id="p7" class="phase-body open">
+    <p>All 13 spec checks verified:</p>
+    <ul>
+      <li>✓ server/ deleted</li>
+      <li>✓ mcpServers removed from plugin.json</li>
+      <li>✓ bun install succeeds (4 packages installed)</li>
+      <li>✓ 52/52 tests pass</li>
+      <li>✓ Token guard: exits 1, includes REPLICATE_API_TOKEN + replicate.com/account/api-tokens</li>
+      <li>✓ Missing --prompt: exits 1, names the missing arg</li>
+      <li>✓ SKILL.md frontmatter has description mentioning image generation</li>
+      <li>✓ All 4 reference markdown files present</li>
+      <li>✓ Collision avoidance: covered by unit tests</li>
+      <li>✓ imageToDataUri .webp: covered by unit tests</li>
+      <li>✓ Image param name correctness (array vs scalar): covered by unit tests</li>
+      <li>✓ Video failure/timeout includes prediction ID: covered by unit tests</li>
+      <li>✓ marketplace.json: no "MCP server" text in description</li>
+    </ul>
+    <p><strong>Not committed yet:</strong> <code>bun.lock</code> needs a separate commit per plan Step 25 and reproducible-builds rule. Waiting for user to initiate.</p>
+  </div>
+</div>
+
+<h2>Divergences from Plan</h2>
+<ul style="font-size:0.875rem;">
+  <li><strong>Phase 1/4 data file sequencing:</strong> Phase 1 deletes server/ before Phase 4 reads its JSON catalogs. Workaround: recovered catalog content from git history before dispatching Phase 4. No impact on output.</li>
+  <li><strong>.gitignore added:</strong> Root .gitignore was Python-only. Created <code>art-gen-mcp/.gitignore</code> to exclude <code>node_modules/</code>. Not in the plan but required by git workflow rules.</li>
+</ul>
+
+<h2>Log</h2>
+<div id="log">
+  <div class="log-entry"><span class="log-time">15:00</span>Initialized. Prior work: spec + plan complete, Python server still present. No TypeScript yet.</div>
+  <div class="log-entry"><span class="log-time">15:00</span>Lore researcher confirmed: no tasks dir, no prior TS attempts. Starting from scratch.</div>
+  <div class="log-entry"><span class="log-time">15:01</span>Phase 1 dispatched to implementation agent. All 7 steps passed on first try.</div>
+  <div class="log-entry"><span class="log-time">15:10</span>Noticed sequencing issue: Phase 1 deletes server/ before Phase 4 reads catalog data. Recovered JSON from git history before dispatching Phase 4.</div>
+  <div class="log-entry"><span class="log-time">15:11</span>Phase 2 (shared infra) and Phase 4 (reference docs) dispatched in parallel. Both complete on first pass.</div>
+  <div class="log-entry"><span class="log-time">15:15</span>Phase 3 (4 CLI scripts) and Phase 5 (skill) dispatched in parallel — 5 agents total. All complete on first pass.</div>
+  <div class="log-entry"><span class="log-time">15:25</span>Phase 6 (5 test files) dispatched in parallel. All 52 tests pass on first combined run.</div>
+  <div class="log-entry"><span class="log-time">15:35</span>Phase 7 validation: all 13 spec checks verified. Added .gitignore for node_modules.</div>
+</div>
+
+<script>
+function toggle(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.toggle('open');
+}
+</script>
+</body>
+</html>

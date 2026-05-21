@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>art-gen-mcp: rework as script-backed skill</title>
+  <meta name="date" content="2026-05-20">
+  <meta name="status" content="draft">
+  <meta name="tags" content="art-gen-mcp, refactor, replicate, skill, bun, typescript">
+  <meta name="modules" content="art-gen-mcp">
+  <meta name="related" content=".lore/retros/art-gen-mcp-optional-deps.md">
+  <meta name="req-prefix" content="ARTGEN">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem 4rem; color: #1a1a1a; line-height: 1.6; }
+    h1 { font-size: 1.6rem; margin-bottom: 0.25rem; }
+    h2 { font-size: 1.15rem; margin-top: 2rem; border-bottom: 1px solid #e0e0e0; padding-bottom: 0.3rem; }
+    h3 { font-size: 1rem; margin-top: 1.4rem; margin-bottom: 0.4rem; color: #333; }
+
+    /* sticky header */
+    #sticky { position: sticky; top: 0; background: #fff; border-bottom: 1px solid #ddd; padding: 0.5rem 0; display: flex; align-items: center; gap: 1rem; z-index: 100; }
+    #sticky strong { font-size: 0.85rem; color: #555; }
+
+    /* badges */
+    .badge { display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 3px; letter-spacing: 0.04em; text-transform: uppercase; }
+    .badge-draft  { background: #fef3c7; color: #92400e; }
+    .badge-approved { background: #d1fae5; color: #065f46; }
+    .badge-pending { background: #e0e7ff; color: #3730a3; }
+    .badge-dropped { background: #f3f4f6; color: #6b7280; }
+
+    /* req entries */
+    .req { border: 1px solid #e5e7eb; border-radius: 6px; padding: 0.9rem 1rem; margin-bottom: 0.75rem; }
+    .req-header { display: flex; align-items: baseline; gap: 0.75rem; margin-bottom: 0.4rem; }
+    .req-id { font-family: monospace; font-weight: 700; font-size: 0.85rem; color: #4f46e5; text-decoration: none; }
+    .req-id:hover { text-decoration: underline; }
+    .req-title { font-weight: 600; font-size: 0.95rem; }
+    .req p, .req ul { margin: 0.3rem 0; font-size: 0.9rem; color: #374151; }
+    .req ul { padding-left: 1.25rem; }
+    .req code { background: #f3f4f6; padding: 0.1em 0.35em; border-radius: 3px; font-size: 0.85em; }
+
+    /* validation */
+    #validation { background: #f0fdf4; border: 2px solid #86efac; border-radius: 8px; padding: 1.25rem 1.5rem; margin-top: 2rem; }
+    #validation h2 { border-bottom: none; margin-top: 0; color: #166534; }
+    #validation ol { padding-left: 1.4rem; }
+    #validation li { margin-bottom: 0.5rem; font-size: 0.9rem; }
+    #validation code { background: #dcfce7; padding: 0.1em 0.35em; border-radius: 3px; font-size: 0.85em; }
+
+    /* section grouping */
+    .group { margin-top: 1.5rem; }
+    .group-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #9ca3af; margin-bottom: 0.5rem; }
+
+    /* dropped items */
+    .dropped { opacity: 0.6; }
+    .summary-table { width: 100%; border-collapse: collapse; font-size: 0.87rem; margin-top: 0.75rem; }
+    .summary-table th { text-align: left; padding: 0.4rem 0.6rem; background: #f9fafb; border-bottom: 2px solid #e5e7eb; }
+    .summary-table td { padding: 0.4rem 0.6rem; border-bottom: 1px solid #f3f4f6; }
+    .summary-table code { background: #f3f4f6; padding: 0.1em 0.3em; border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<div id="sticky">
+  <span class="badge badge-draft">Draft</span>
+  <strong>ARTGEN &nbsp;·&nbsp; art-gen-mcp rework as script-backed skill</strong>
+</div>
+
+<h1>art-gen-mcp: rework as script-backed skill</h1>
+<p style="color:#6b7280;font-size:0.85rem;">2026-05-20 &nbsp;·&nbsp; req-prefix: <code>ARTGEN</code></p>
+
+<h2>Context</h2>
+<p>art-gen-mcp currently runs as a Python FastMCP server registered in <code>plugin.json</code>. It exposes Replicate image/video/editing operations as MCP tools. The server requires a Python venv, uv, and a setup script.</p>
+<p>Image generation is stateless. There is no session, no accumulated state, no streaming protocol that MCP uniquely enables. The right shape is: a bun script that takes arguments, calls the Replicate REST API, saves the output file, and prints the path. A skill tells Claude when and how to run it.</p>
+<p>The existing <code>list_*</code> and <code>get_parameters_*</code> MCP tools become reference markdown files that the skill loads as context.</p>
+
+<h2>Scope</h2>
+<p><strong>In scope:</strong> four Replicate operation types (text-to-image, img2img editing, video, background removal), skill definition, reference docs, bun script CLIs, tests, plugin.json update.</p>
+<p><strong>Out of scope:</strong> local GPU generation (diffusers/torch). Not portable to TypeScript; dropped permanently.</p>
+
+<h2>Design Decisions</h2>
+<table class="summary-table">
+  <thead><tr><th>Question</th><th>Decision</th></tr></thead>
+  <tbody>
+    <tr><td>Script organization</td><td>One file per operation: <code>generate-image.ts</code>, <code>edit-image.ts</code>, <code>generate-video.ts</code>, <code>remove-background.ts</code></td></tr>
+    <tr><td>Plugin name</td><td>Keep <code>art-gen-mcp</code> (already installed, rename churn not worth it)</td></tr>
+    <tr><td>Output directory</td><td><code>$PWD</code> — Claude passes explicit <code>--output</code> relative to where the user is working</td></tr>
+    <tr><td>API access</td><td>Direct Replicate REST API via <code>fetch</code>; no SDK dependency</td></tr>
+    <tr><td>Runtime</td><td>Bun — runs TypeScript directly, no build step, no venv</td></tr>
+    <tr><td>Replicate client</td><td>Shared <code>src/replicate-client.ts</code> across all scripts (same pattern as replicate-images pi extension)</td></tr>
+  </tbody>
+</table>
+
+<h2>Requirements</h2>
+
+<!-- ─── STRUCTURE ─── -->
+<div class="group">
+  <div class="group-label">Structure &amp; Plugin</div>
+
+  <div class="req" id="ARTGEN-1">
+    <div class="req-header">
+      <a class="req-id" href="#ARTGEN-1">REQ-ARTGEN-1</a>
+      <span class="badge badge-pending">pending</span>
+      <span class="req-title">Delete the Python server</span>
+    </div>
+    <p>The <code>server/</code> directory and all its contents are removed. No Python files, no venv, no pyproject.toml, no pytest tests, no shell scripts remain.</p>
+  </div>
+
+  <div class="req" id="ARTGEN-2">
+    <div class="req-header">
+      <a class="req-id" href="#ARTGEN-2">REQ-ARTGEN-2</a>
+      <span class="badge badge-pending">pending</span>
+      <span class="req-title">New directory layout</span>
+    </div>
+    <p>The plugin root contains:</p>
+    <ul>
+      <li><code>.claude-plugin/plugin.json</code> — updated manifest (no <code>mcpServers</code>)</li>
+      <li><code>commands/init.md</code> — updated setup command</li>
+      <li><code>skills/generate-image/SKILL.md</code> — skill definition</li>
+      <li><code>src/replicate-client.ts</code> — shared HTTP client</li>
+      <li><code>src/generate-image.ts</code> — CLI script</li>
+      <li><code>src/edit-image.ts</code> — CLI script</li>
+      <li><code>src/generate-video.ts</code> — CLI script</li>
+      <li><code>src/remove-background.ts</code> — CLI script</li>
+      <li><code>reference/image-models.md</code> — model catalog</li>
+      <li><code>reference/video-models.md</code> — model catalog</li>
+      <li><code>reference/img2img-models.md</code> — model catalog with image param names</li>
+      <li><code>reference/remove-bg-models.md</code> — model catalog</li>
+      <li><code>tests/</code> — bun test files</li>
+      <li><code>package.json</code>, <code>tsconfig.json</code>, <code>bun.lock</code></li>
+    </ul>
+  </div>
+
+  <div class="req" id="ARTGEN-3">
+    <div class="req-header">
+      <a class="req-id" href="#ARTGEN-3">REQ-ARTGEN-3</a>
+      <span class="badge badge-pending">pending</span>
+      <span class="req-title">plugin.json drops mcpServers</span>
+    </div>
+    <p><code>plugin.json</code> retains <code>name</code>, <code>version</code>, <code>author</code>, <code>description</code>, <code>repository</code>, <code>license</code>. The <code>mcpServers</code> block is removed entirely. The description is updated to reflect the new approach.</p>
+  </div>
+
+  <div class="req" id="ARTGEN-3b">
+    <div class="req-header">
+      <a class="req-id" href="#ARTGEN-3b">REQ-ARTGEN-3b</a>
+      <span class="badge badge-pending">pending</span>
+      <span class="req-title">marketplace.json description updated</span>
+    </div>
+    <p>The <code>art-gen-mcp</code> entry in <code>/.claude-plugin/marketplace.json</code> (repo root) has its <code>description</code> updated to reflect the skill-backed script approach, removing the "MCP server" framing.</p>
+  </div>
+
+  <div class="req" id="ARTGEN-4">
+    <div class="req-header">
+      <a class="req-id" href="#ARTGEN-4">REQ-ARTGEN-4</a>
+      <span class="badge badge-pending">pending</span>
+      <span class="req-title">init.md updated</span>
+    </div>
+    <p><code>commands/init.md</code> instructs the user to run <code>cd ${CLAUDE_PLUGIN_ROOT} &amp;&amp; bun install</code>. No Python, no uv, no venv references.</p>
+  </div>
+</div>
+
+<!-- ─── SHARED SCRIPT BEHAVIOR ─── -->
+<div class="group">
+  <div class="group-label">Shared Script Behavior</div>
+
+  <div class="req" id="ARTGEN-5">
+    <div class="req-header">
+      <a class="req-id" href="#ARTGEN-5">REQ-ARTGEN-5</a>
+      <span class="badge badge-pending">pending</span>
+      <span class="req-title">REPLICATE_API_TOKEN guard</span>
+    </div>
+    <p>Every script checks for <code>REPLICATE_API_TOKEN</code> at startup. If absent, it prints a clear error message to stderr and exits with code 1. The error message includes where to get a token (<code>replicate.com/account/api-tokens</code>) and how to set the env var.</p>
+  </div>
+
+  <div class="req" id="ARTGEN-6">
+    <div class="req-header">
+      <a class="req-id" href="#ARTGEN-6">REQ-ARTGEN-6</a>
+      <span class="badge badge-pending">pending</span>
+      <span class="req-title">Exit codes and output conventions</span>
+    </div>
+    <ul>
+      <li>On success: saved file path(s) printed to stdout, one per line. Exit 0.</li>
+      <li>On error: human-readable error message to stderr. Exit 1.</li>
+      <li>Stdout is reserved for final file paths only — no progress chatter.</li>
+      <li>Progress information (polling status, wait messages) may be written to stderr. This keeps stdout parseable by Claude regardless of generation time.</li>
+    </ul>
+  </div>
+
+  <div class="req" id="ARTGEN-7">
+    <div class="req-header">
+      <a class="req-id" href="#ARTGEN-7">REQ-ARTGEN-7</a>
+      <span class="badge badge-pending">pending</span>
+      <span class="req-title">Shared replicate-client.ts</span>
+    </div>
+    <p>A single <code>src/replicate-client.ts</code> provides:</p>
+    <ul>
+      <li><code>createPrediction(model, input, waitSeconds?)</code> — POST to <code>/v1/models/{owner}/{name}/predictions</code> with optional <code>Prefer: wait=N</code> header</li>
+      <li><code>waitForCompletion(id, intervalMs, maxMs)</code> — polls <code>/v1/predictions/{id}</code> until succeeded/failed/canceled</li>
+      <li><code>downloadFile(url, outputPath)</code> — downloads binary to disk</li>
+      <li><code>imageToDataUri(filePath)</code> — reads a local image file (png/jpg/jpeg/webp), returns a base64 data URI</li>
+    </ul>
+    <p>All HTTP calls use native <code>fetch</code>. No replicate SDK dependency.</p>
+    <p><strong>Endpoint:</strong> <code>createPrediction</code> uses the versionless path <code>POST /v1/models/{owner}/{name}/predictions</code> with body <code>{"input": {...}}</code>. This always runs the latest public version of the model. No version ID lookup is required.</p>
+  </div>
+
+  <div class="req" id="ARTGEN-8">
+    <div class="req-header">
+      <a class="req-id" href="#ARTGEN-8">REQ-ARTGEN-8</a>
+      <span class="badge badge-pending">pending</span>
+      <span class="req-title">Output file path</span>
+    </div>
+    <p>All scripts accept <code>--output &lt;path&gt;</code>. If the path is relative, it is resolved against <code>process.cwd()</code>. The containing directory is created if it does not exist. If the file already exists, an index suffix is appended (<code>name_1.ext</code>, <code>name_2.ext</code>, ...) rather than overwriting.</p>
+    <p><strong>Multi-output collision:</strong> When <code>--num-outputs &gt; 1</code>, find the first free suffix index for the first file, then assign consecutive indices to remaining files. Example: if <code>out.png</code> and <code>out_1.png</code> already exist, a three-image run produces <code>out_2.png</code>, <code>out_3.png</code>, <code>out_4.png</code>.</p>
+  </div>
+
+  <div class="req" id="ARTGEN-9">
+    <div class="req-header">
+      <a class="req-id" href="#ARTGEN-9">REQ-ARTGEN-9</a>
+      <span class="badge badge-pending">pending</span>
+      <span class="req-title">Model parameter passthrough</span>
+    </div>
+    <p>All scripts accept <code>--params &lt;json&gt;</code> where the value is a JSON object string. These key-value pairs are merged into the Replicate prediction input, allowing any model-specific parameter to be passed without requiring explicit CLI flags for every option.</p>
+  </div>
+</div>
+
+<!-- ─── GENERATE-IMAGE SCRIPT ─── -->
+<div class="group">
+  <div class="group-label">Script: generate-image.ts</div>
+
+  <div class="req" id="ARTGEN-10">
+    <div class="req-header">
+      <a class="req-id" href="#ARTGEN-10">REQ-ARTGEN-10</a>
+      <span class="badge badge-pending">pending</span>
+      <span class="req-title">generate-image.ts arguments</span>
+    </div>
+    <p>Required: <code>--prompt &lt;text&gt;</code>, <code>--output &lt;filename&gt;</code></p>
+    <p>Optional: <code>--model &lt;id&gt;</code> (default: <code>black-forest-labs/flux-schnell</code>), <code>--aspect-ratio &lt;ratio&gt;</code>, <code>--width &lt;px&gt;</code>, <code>--height &lt;px&gt;</code>, <code>--num-outputs &lt;n&gt;</code>, <code>--seed &lt;n&gt;</code>, <code>--params &lt;json&gt;</code></p>
+    <p>When <code>--num-outputs</code> is greater than 1, each file gets an index suffix. <code>--output</code> names the first file (see <a href="#ARTGEN-8">REQ-ARTGEN-8</a> for collision behavior).</p>
+    <p><strong>Dimension conflict:</strong> If both <code>--aspect-ratio</code> and <code>--width</code>/<code>--height</code> are provided, <code>--aspect-ratio</code> takes precedence. The dimension flags are ignored and a warning is written to stderr.</p>
+  </div>
+
+  <div class="req" id="ARTGEN-11">
+    <div class="req-header">
+      <a class="req-id" href="#ARTGEN-11">REQ-ARTGEN-11</a>
+      <span class="badge badge-pending">pending</span>
+      <span class="req-title">generate-image.ts Replicate call</span>
+    </div>
+    <p>Uses <code>createPrediction</code> with <code>waitSeconds=60</code> for synchronous response. Falls back to <code>waitForCompletion</code> polling (3s interval, 5 minute max) if the prediction is still processing after the initial wait.</p>
+    <p>Named args (<code>aspect_ratio</code>, <code>width</code>, <code>height</code>, <code>num_outputs</code>, <code>seed</code>) take precedence over the same keys in <code>--params</code>.</p>
+  </div>
+</div>
+
+<!-- ─── EDIT-IMAGE SCRIPT ─── -->
+<div class="group">
+  <div class="group-label">Script: edit-image.ts</div>
+
+  <div class="req" id="ARTGEN-12">
+    <div class="req-header">
+      <a class="req-id" href="#ARTGEN-12">REQ-ARTGEN-12</a>
+      <span class="badge badge-pending">pending</span>
+      <span class="req-title">edit-image.ts arguments</span>
+    </div>
+    <p>Required: <code>--image &lt;path&gt;</code>, <code>--prompt &lt;text&gt;</code>, <code>--model &lt;id&gt;</code>, <code>--output &lt;filename&gt;</code></p>
+    <p>Optional: <code>--strength &lt;0.0-1.0&gt;</code> (default: 0.75), <code>--params &lt;json&gt;</code></p>
+  </div>
+
+  <div class="req" id="ARTGEN-13">
+    <div class="req-header">
+      <a class="req-id" href="#ARTGEN-13">REQ-ARTGEN-13</a>
+      <span class="badge badge-pending">pending</span>
+      <span class="req-title">edit-image.ts image param naming</span>
+    </div>
+    <p>The image parameter name varies by model, and some models expect the image as an array. The companion data file <code>src/data/img2img-image-params.ts</code> maps model IDs to <code>{ paramName: string, isArray: boolean }</code>. The script uses <code>isArray</code> to decide whether to send <code>[dataUri]</code> or a bare <code>dataUri</code>. Example entries:</p>
+    <ul>
+      <li><code>"black-forest-labs/flux-2-pro": { paramName: "input_images", isArray: true }</code></li>
+      <li><code>"stability-ai/stable-diffusion-img2img": { paramName: "image", isArray: false }</code></li>
+    </ul>
+    <p>If a model is not in the map, the script defaults to <code>{ paramName: "image", isArray: false }</code>.</p>
+  </div>
+
+  <div class="req" id="ARTGEN-14">
+    <div class="req-header">
+      <a class="req-id" href="#ARTGEN-14">REQ-ARTGEN-14</a>
+      <span class="badge badge-pending">pending</span>
+      <span class="req-title">edit-image.ts strength param naming</span>
+    </div>
+    <p>The strength parameter name also varies by model. The same companion data file (<code>src/data/img2img-image-params.ts</code>) extends each entry with <code>strengthParam: string | null</code>. When <code>null</code>, strength is not sent. Example entries:</p>
+    <ul>
+      <li><code>"stability-ai/stable-diffusion-img2img": { ..., strengthParam: "prompt_strength" }</code></li>
+      <li><code>"black-forest-labs/flux-2-pro": { ..., strengthParam: null }</code></li>
+    </ul>
+    <p>The full entry shape is: <code>{ paramName: string, isArray: boolean, strengthParam: string | null }</code>.</p>
+  </div>
+</div>
+
+<!-- ─── GENERATE-VIDEO SCRIPT ─── -->
+<div class="group">
+  <div class="group-label">Script: generate-video.ts</div>
+
+  <div class="req" id="ARTGEN-15">
+    <div class="req-header">
+      <a class="req-id" href="#ARTGEN-15">REQ-ARTGEN-15</a>
+      <span class="badge badge-pending">pending</span>
+      <span class="req-title">generate-video.ts arguments</span>
+    </div>
+    <p>Required: <code>--image &lt;path&gt;</code>, <code>--prompt &lt;text&gt;</code>, <code>--model &lt;id&gt;</code>, <code>--output &lt;filename&gt;</code></p>
+    <p>Optional: <code>--params &lt;json&gt;</code></p>
+  </div>
+
+  <div class="req" id="ARTGEN-16">
+    <div class="req-header">
+      <a class="req-id" href="#ARTGEN-16">REQ-ARTGEN-16</a>
+      <span class="badge badge-pending">pending</span>
+      <span class="req-title">generate-video.ts timeout</span>
+    </div>
+    <p>Polls with a 10-second interval and a 10-minute maximum. On timeout, exits with code 1 and a message that includes the prediction ID so the user can check status manually on replicate.com.</p>
+  </div>
+
+  <div class="req" id="ARTGEN-17">
+    <div class="req-header">
+      <a class="req-id" href="#ARTGEN-17">REQ-ARTGEN-17</a>
+      <span class="badge badge-pending">pending</span>
+      <span class="req-title">generate-video.ts image param</span>
+    </div>
+    <p>Like img2img, video models use different param names for the input image, and some expect an array. A companion data file (<code>src/data/video-image-params.ts</code>) maps model IDs to <code>{ paramName: string, isArray: boolean }</code>. Default when a model is not in the map: <code>{ paramName: "image", isArray: false }</code>.</p>
+  </div>
+</div>
+
+<!-- ─── REMOVE-BACKGROUND SCRIPT ─── -->
+<div class="group">
+  <div class="group-label">Script: remove-background.ts</div>
+
+  <div class="req" id="ARTGEN-18">
+    <div class="req-header">
+      <a class="req-id" href="#ARTGEN-18">REQ-ARTGEN-18</a>
+      <span class="badge badge-pending">pending</span>
+      <span class="req-title">remove-background.ts arguments</span>
+    </div>
+    <p>Required: <code>--image &lt;path&gt;</code>, <code>--model &lt;id&gt;</code>, <code>--output &lt;filename&gt;</code></p>
+    <p>Optional: <code>--params &lt;json&gt;</code></p>
+    <p>Output is always a PNG (transparent background). If the user-specified output filename has a different extension, the script corrects it to <code>.png</code> and prints a note to stderr.</p>
+    <p><strong>Image param:</strong> Current remove-bg models all use <code>image</code> as a scalar param. The script hardcodes this. If a future model requires a different name, a companion data file (<code>src/data/remove-bg-image-params.ts</code>) should be added following the same <code>{ paramName, isArray }</code> shape used by the other scripts.</p>
+  </div>
+</div>
+
+<!-- ─── SKILL ─── -->
+<div class="group">
+  <div class="group-label">Skill</div>
+
+  <div class="req" id="ARTGEN-19">
+    <div class="req-header">
+      <a class="req-id" href="#ARTGEN-19">REQ-ARTGEN-19</a>
+      <span class="badge badge-pending">pending</span>
+      <span class="req-title">Single skill covers all four operations</span>
+    </div>
+    <p>A single skill at <code>skills/generate-image/SKILL.md</code> handles text-to-image, img2img editing, video generation, and background removal. The skill description triggers when the user asks to create, generate, edit, animate, or process images.</p>
+  </div>
+
+  <div class="req" id="ARTGEN-20">
+    <div class="req-header">
+      <a class="req-id" href="#ARTGEN-20">REQ-ARTGEN-20</a>
+      <span class="badge badge-pending">pending</span>
+      <span class="req-title">Skill documents script invocation</span>
+    </div>
+    <p>The skill body includes:</p>
+    <ul>
+      <li>The bun command pattern for each script: <code>bun ${CLAUDE_PLUGIN_ROOT}/src/&lt;script&gt;.ts [args]</code></li>
+      <li>A reference to the model catalog docs Claude should consult when choosing a model</li>
+      <li>Cost and time warnings for video generation (2-5 minutes, $0.10–$1.50+ per video)</li>
+      <li>An instruction to confirm with the user before generating (due to cost)</li>
+      <li>How to interpret the script's stdout (file paths) and stderr (errors)</li>
+    </ul>
+  </div>
+
+  <div class="req" id="ARTGEN-21">
+    <div class="req-header">
+      <a class="req-id" href="#ARTGEN-21">REQ-ARTGEN-21</a>
+      <span class="badge badge-pending">pending</span>
+      <span class="req-title">Skill references model catalog docs</span>
+    </div>
+    <p>The skill body explicitly references each model catalog file using four separate <code>@${CLAUDE_PLUGIN_ROOT}/reference/&lt;file&gt;.md</code> lines (one per file, no glob). Glob patterns are not guaranteed to work in skill context references; explicit paths are required. This ensures Claude loads the catalogs as context when the skill activates.</p>
+  </div>
+</div>
+
+<!-- ─── REFERENCE DOCS ─── -->
+<div class="group">
+  <div class="group-label">Reference Docs (replace list_* and get_params_* tools)</div>
+
+  <div class="req" id="ARTGEN-22">
+    <div class="req-header">
+      <a class="req-id" href="#ARTGEN-22">REQ-ARTGEN-22</a>
+      <span class="badge badge-pending">pending</span>
+      <span class="req-title">reference/image-models.md</span>
+    </div>
+    <p>Covers all text-to-image Replicate models. For each model: model ID, cost per image, description/use case, quality dimensions (photorealism, artistic quality, speed, style versatility), and example parameter combinations. Content migrated and cleaned from the existing <code>model_catalog.json</code> and <code>art-styles-and-model-selection.md</code>.</p>
+  </div>
+
+  <div class="req" id="ARTGEN-23">
+    <div class="req-header">
+      <a class="req-id" href="#ARTGEN-23">REQ-ARTGEN-23</a>
+      <span class="badge badge-pending">pending</span>
+      <span class="req-title">reference/video-models.md</span>
+    </div>
+    <p>Covers all video generation models. For each model: model ID, image param name, cost, generation time, and use case.</p>
+  </div>
+
+  <div class="req" id="ARTGEN-24">
+    <div class="req-header">
+      <a class="req-id" href="#ARTGEN-24">REQ-ARTGEN-24</a>
+      <span class="badge badge-pending">pending</span>
+      <span class="req-title">reference/img2img-models.md</span>
+    </div>
+    <p>Covers all img2img editing models. For each model: model ID, image param name, strength param name (or "none"), cost, and use case.</p>
+  </div>
+
+  <div class="req" id="ARTGEN-25">
+    <div class="req-header">
+      <a class="req-id" href="#ARTGEN-25">REQ-ARTGEN-25</a>
+      <span class="badge badge-pending">pending</span>
+      <span class="req-title">reference/remove-bg-models.md</span>
+    </div>
+    <p>Covers background removal models. For each model: model ID, cost, and quality notes.</p>
+  </div>
+</div>
+
+<!-- ─── TESTS ─── -->
+<div class="group">
+  <div class="group-label">Tests</div>
+
+  <div class="req" id="ARTGEN-26">
+    <div class="req-header">
+      <a class="req-id" href="#ARTGEN-26">REQ-ARTGEN-26</a>
+      <span class="badge badge-pending">pending</span>
+      <span class="req-title">replicate-client.ts unit tests</span>
+    </div>
+    <p>Tests covering: successful prediction flow (create → poll → download), auth failure (401), model not found (404), rate limiting (429), network error, prediction timeout, and <code>imageToDataUri</code> for each supported format. All HTTP calls mocked via injected <code>fetchFn</code>.</p>
+  </div>
+
+  <div class="req" id="ARTGEN-27">
+    <div class="req-header">
+      <a class="req-id" href="#ARTGEN-27">REQ-ARTGEN-27</a>
+      <span class="badge badge-pending">pending</span>
+      <span class="req-title">Script arg parsing tests</span>
+    </div>
+    <p>Each script's argument parsing is unit-tested: required arg missing → error, invalid <code>--params</code> JSON → error, relative output path resolution, collision avoidance (existing file → suffix appended).</p>
+    <p>Additionally, tests verify the model param name mapping logic for each script that uses a companion data file:</p>
+    <ul>
+      <li><code>edit-image.ts</code>: a known model with <code>isArray: true</code> sends the image as an array; a known model with <code>isArray: false</code> sends it as a scalar; an unknown model defaults to <code>{ paramName: "image", isArray: false }</code>.</li>
+      <li><code>edit-image.ts</code>: a model with <code>strengthParam: null</code> does not include a strength key in the prediction input.</li>
+      <li><code>generate-video.ts</code>: same array/scalar coverage as edit-image.</li>
+    </ul>
+  </div>
+
+  <div class="req" id="ARTGEN-28">
+    <div class="req-header">
+      <a class="req-id" href="#ARTGEN-28">REQ-ARTGEN-28</a>
+      <span class="badge badge-pending">pending</span>
+      <span class="req-title">Tests run with bun test</span>
+    </div>
+    <p><code>bun test</code> from the plugin root runs all tests. No external test runner or additional setup required.</p>
+  </div>
+</div>
+
+<!-- ─── DROPPED ─── -->
+<div class="group dropped">
+  <div class="group-label">Dropped (not implemented)</div>
+
+  <div class="req" id="ARTGEN-D1" style="opacity:0.6">
+    <div class="req-header">
+      <a class="req-id" href="#ARTGEN-D1">REQ-ARTGEN-D1</a>
+      <span class="badge badge-dropped">dropped</span>
+      <span class="req-title">Local GPU generation</span>
+    </div>
+    <p>Requires Python/diffusers/torch. Not portable to TypeScript. Users needing local generation must use a separate tool.</p>
+  </div>
+</div>
+
+<!-- ─── VALIDATION ─── -->
+<div id="validation">
+  <h2>AI Validation</h2>
+  <p>After implementation, verify each of the following by running the commands or observing the stated behavior. All checks must pass before declaring the rework complete.</p>
+  <ol>
+    <li><strong>Python server gone:</strong> <code>ls art-gen-mcp/server/</code> returns "no such file or directory".</li>
+    <li><strong>plugin.json has no mcpServers:</strong> <code>cat art-gen-mcp/.claude-plugin/plugin.json | jq 'has("mcpServers")'</code> prints <code>false</code>.</li>
+    <li><strong>bun install succeeds:</strong> <code>cd art-gen-mcp &amp;&amp; bun install</code> completes without errors.</li>
+    <li><strong>All tests pass:</strong> <code>cd art-gen-mcp &amp;&amp; bun test</code> exits 0 with all tests green.</li>
+    <li><strong>generate-image.ts missing token:</strong> <code>bun src/generate-image.ts --prompt "test" --output out.png</code> with no <code>REPLICATE_API_TOKEN</code> set exits 1; stderr includes both <code>REPLICATE_API_TOKEN</code> and <code>replicate.com/account/api-tokens</code>.</li>
+    <li><strong>generate-image.ts missing required arg:</strong> <code>bun src/generate-image.ts --output out.png</code> (no <code>--prompt</code>) exits 1 with a message naming the missing argument.</li>
+    <li><strong>Skill file exists and has correct frontmatter:</strong> <code>head -5 art-gen-mcp/skills/generate-image/SKILL.md</code> shows a <code>description:</code> field that mentions image generation.</li>
+    <li><strong>All four reference docs exist:</strong> <code>ls art-gen-mcp/reference/</code> shows <code>image-models.md</code>, <code>video-models.md</code>, <code>img2img-models.md</code>, <code>remove-bg-models.md</code>.</li>
+    <li><strong>Output file collision avoidance:</strong> Covered by unit tests in REQ-ARTGEN-27. Confirm <code>bun test</code> passes the "existing file → suffix appended" test case for each script.</li>
+    <li><strong>imageToDataUri handles .webp:</strong> Unit test passes for a WebP file input producing a <code>data:image/webp;base64,...</code> URI.</li>
+    <li><strong>Image param name correctness:</strong> Unit test in REQ-ARTGEN-27 confirms <code>edit-image.ts</code> sends <code>input_images: [dataUri]</code> (array) for <code>black-forest-labs/flux-2-pro</code>, and <code>image: dataUri</code> (scalar) for <code>stability-ai/stable-diffusion-img2img</code>.</li>
+    <li><strong>Video timeout includes prediction ID:</strong> Unit test mocks a prediction that never completes within 10 minutes; confirms script exits 1 and stderr contains the prediction ID string.</li>
+    <li><strong>marketplace.json updated:</strong> <code>cat .claude-plugin/marketplace.json | jq '.plugins[] | select(.name=="art-gen-mcp") | .description'</code> does not contain "MCP server".</li>
+  </ol>
+</div>
+
+</body>
+</html>

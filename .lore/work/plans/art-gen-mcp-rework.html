@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Implementation plan: art-gen-mcp rework as script-backed skill</title>
+  <meta name="date" content="2026-05-20">
+  <meta name="status" content="draft">
+  <meta name="tags" content="plan, art-gen-mcp, refactor, replicate, skill, bun, typescript">
+  <meta name="modules" content="art-gen-mcp">
+  <meta name="related" content=".lore/work/specs/art-gen-mcp-rework.html">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; max-width: 960px; margin: 0 auto; padding: 2rem 1.5rem 4rem; color: #1a1a1a; line-height: 1.6; }
+    h1 { font-size: 1.6rem; margin-bottom: 0.25rem; }
+    h2 { font-size: 1.15rem; margin-top: 2rem; border-bottom: 1px solid #e0e0e0; padding-bottom: 0.3rem; }
+    h3 { font-size: 1rem; margin-top: 1.4rem; margin-bottom: 0.4rem; color: #333; }
+
+    /* sticky header */
+    #sticky { position: sticky; top: 0; background: #fff; border-bottom: 1px solid #ddd; padding: 0.5rem 0; display: flex; align-items: center; gap: 1rem; z-index: 100; }
+    #sticky strong { font-size: 0.85rem; color: #555; }
+
+    /* badges */
+    .badge { display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 3px; letter-spacing: 0.04em; text-transform: uppercase; }
+    .badge-draft  { background: #fef3c7; color: #92400e; }
+    .badge-approved { background: #d1fae5; color: #065f46; }
+    .badge-parallel { background: #e0e7ff; color: #3730a3; }
+    .badge-swarm { background: #fce7f3; color: #9d174d; }
+    .badge-gate { background: #fff7ed; color: #c2410c; }
+
+    /* phase containers */
+    .phase { border: 1px solid #e5e7eb; border-radius: 8px; padding: 1.1rem 1.25rem; margin-bottom: 1.25rem; }
+    .phase-header { display: flex; align-items: baseline; gap: 0.75rem; margin-bottom: 0.75rem; }
+    .phase-num { font-family: monospace; font-weight: 700; font-size: 0.95rem; color: #4f46e5; }
+    .phase-title { font-weight: 700; font-size: 1rem; }
+    .phase-meta { font-size: 0.8rem; color: #6b7280; }
+
+    /* step list */
+    .steps { list-style: none; padding: 0; margin: 0; }
+    .step { display: flex; gap: 0.75rem; padding: 0.55rem 0; border-bottom: 1px solid #f3f4f6; font-size: 0.9rem; }
+    .step:last-child { border-bottom: none; }
+    .step-num { font-family: monospace; font-weight: 700; color: #4f46e5; min-width: 2rem; }
+    .step-body { flex: 1; }
+    .step-body strong { color: #111; }
+    .step-body code { background: #f3f4f6; padding: 0.1em 0.35em; border-radius: 3px; font-size: 0.85em; }
+    .step-body ul { margin: 0.3rem 0 0; padding-left: 1.2rem; }
+    .step-body li { margin-bottom: 0.2rem; }
+    .req-ref { font-family: monospace; font-size: 0.78rem; color: #9ca3af; }
+    .files { margin-top: 0.35rem; font-size: 0.82rem; color: #6b7280; }
+    .files span { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 3px; padding: 0.05em 0.4em; margin-right: 0.25rem; font-family: monospace; }
+
+    /* dependency arrows */
+    .dep { margin: 0.4rem 0; font-size: 0.82rem; color: #6b7280; display: flex; align-items: center; gap: 0.4rem; }
+    .dep::before { content: "↳"; color: #9ca3af; }
+
+    /* notes box */
+    .note { background: #f0f9ff; border-left: 3px solid #38bdf8; border-radius: 0 4px 4px 0; padding: 0.6rem 0.9rem; margin: 0.75rem 0; font-size: 0.875rem; color: #0c4a6e; }
+    .note strong { color: #0369a1; }
+
+    /* validation */
+    #validation { background: #f0fdf4; border: 2px solid #86efac; border-radius: 8px; padding: 1.25rem 1.5rem; margin-top: 2.5rem; }
+    #validation h2 { border-bottom: none; margin-top: 0; color: #166534; }
+    #validation ol { padding-left: 1.4rem; }
+    #validation li { margin-bottom: 0.45rem; font-size: 0.9rem; }
+    #validation code { background: #dcfce7; padding: 0.1em 0.35em; border-radius: 3px; font-size: 0.85em; }
+
+    /* source ref */
+    #source-ref { font-size: 0.82rem; color: #6b7280; margin-bottom: 2rem; }
+    #source-ref a { color: #4f46e5; }
+
+    /* summary table */
+    .summary-table { width: 100%; border-collapse: collapse; font-size: 0.87rem; margin: 1rem 0; }
+    .summary-table th { text-align: left; padding: 0.4rem 0.7rem; background: #f9fafb; border-bottom: 2px solid #e5e7eb; }
+    .summary-table td { padding: 0.4rem 0.7rem; border-bottom: 1px solid #f3f4f6; vertical-align: top; }
+    .summary-table code { background: #f3f4f6; padding: 0.1em 0.3em; border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<div id="sticky">
+  <span class="badge badge-draft">Draft</span>
+  <strong>art-gen-mcp rework — implementation plan</strong>
+</div>
+
+<h1>Implementation plan: art-gen-mcp rework as script-backed skill</h1>
+<p style="color:#6b7280;font-size:0.85rem;">2026-05-20</p>
+
+<p id="source-ref">Implements <a href="../specs/art-gen-mcp-rework.html">.lore/work/specs/art-gen-mcp-rework.html</a> (REQ-ARTGEN-1 through REQ-ARTGEN-28).</p>
+
+<h2>Overview</h2>
+<p>Seven ordered phases. Phases 2 and 4 are independent and can run in parallel. Within Phase 3, all four scripts are independent of each other (swarm them). Phases 5 and 6 have clear upstream dependencies.</p>
+
+<table class="summary-table">
+  <thead>
+    <tr><th>Phase</th><th>What</th><th>Can parallelize with</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1 — Scaffold</td><td>Delete server/, create dirs, update manifests and init.md, add package.json + tsconfig.json</td><td>Nothing (foundation)</td></tr>
+    <tr><td>2 — Shared infra</td><td>replicate-client.ts, data files</td><td>Phase 4</td></tr>
+    <tr><td>3 — Scripts</td><td>Four CLI scripts</td><td>Each script is independent; swarm after Phase 2</td></tr>
+    <tr><td>4 — Reference docs</td><td>Four markdown model catalogs</td><td>Phase 2</td></tr>
+    <tr><td>5 — Skill</td><td>skills/generate-image/SKILL.md</td><td>After Phase 4</td></tr>
+    <tr><td>6 — Tests</td><td>Five test files</td><td>After Phases 2 + 3</td></tr>
+    <tr><td>7 — Validation</td><td>Run all spec validation checks</td><td>After everything</td></tr>
+  </tbody>
+</table>
+
+<h2>Implementation Notes</h2>
+
+<div class="note">
+  <strong>Collision avoidance (new behavior):</strong> The spec redefines how output files are indexed compared to the old Python implementation. Index 0 = bare filename (<code>out.png</code>). Index 1+ = <code>out_1.png</code>, <code>out_2.png</code>, etc. A shared helper <code>makeOutputPath(base, idx)</code> encodes this. For multi-output, find the first free index for the first file, then assign consecutive indices from there.
+</div>
+
+<div class="note">
+  <strong>fetchFn injection for tests:</strong> All HTTP-making functions in <code>replicate-client.ts</code> accept an optional <code>fetchFn: typeof fetch</code> parameter (default <code>globalThis.fetch</code>). This is the sole testability seam — no module mocking required. Script-level tests call internal helpers directly rather than spawning subprocesses.
+</div>
+
+<div class="note">
+  <strong>stability-ai/stable-diffusion-img2img in data file:</strong> All current img2img models use arrays and have no strength parameter. The spec's tests require coverage of <code>isArray: false</code> and <code>strengthParam: non-null</code> paths. Add <code>stability-ai/stable-diffusion-img2img</code> as a real entry in the companion data file to satisfy these test cases.
+</div>
+
+<div class="note">
+  <strong>Video — no Prefer header:</strong> Video generation takes 2–10 minutes. Do not pass <code>waitSeconds</code> to <code>createPrediction</code> for video. Call with no wait, then immediately enter <code>waitForCompletion</code> with 10s interval / 10 min max.
+</div>
+
+<div class="note">
+  <strong>Agent swarm (Phase 3):</strong> The four scripts are independent. Per the project's SUB-AGENT SWARMING rule (tasks touching &gt;5 independent files), launch four parallel agents for the scripts once Phase 2 is complete.
+</div>
+
+
+<!-- ─── PHASE 1 ─── -->
+<div class="phase">
+  <div class="phase-header">
+    <span class="phase-num">Phase 1</span>
+    <span class="phase-title">Scaffold</span>
+    <span class="phase-meta">No logic — setup, deletion, manifest updates</span>
+  </div>
+  <ul class="steps">
+
+    <li class="step">
+      <span class="step-num">1</span>
+      <div class="step-body">
+        <strong>Delete the Python server</strong> <span class="req-ref">[ARTGEN-1]</span>
+        <div>Remove <code>art-gen-mcp/server/</code> and its entire contents. Verify with <code>ls art-gen-mcp/server/</code> returning "no such file".</div>
+      </div>
+    </li>
+
+    <li class="step">
+      <span class="step-num">2</span>
+      <div class="step-body">
+        <strong>Create directory structure</strong> <span class="req-ref">[ARTGEN-2]</span>
+        <div>Create: <code>art-gen-mcp/src/</code>, <code>art-gen-mcp/src/data/</code>, <code>art-gen-mcp/tests/</code>, <code>art-gen-mcp/skills/generate-image/</code>, <code>art-gen-mcp/reference/</code>.</div>
+      </div>
+    </li>
+
+    <li class="step">
+      <span class="step-num">3</span>
+      <div class="step-body">
+        <strong>Create <code>package.json</code></strong>
+        <div>Bun runtime. Dev dep: <code>@types/bun</code>. No replicate SDK. Scripts: <code>"test": "bun test"</code>. No build step — bun runs TypeScript directly.</div>
+        <div class="files"><span>art-gen-mcp/package.json</span></div>
+      </div>
+    </li>
+
+    <li class="step">
+      <span class="step-num">4</span>
+      <div class="step-body">
+        <strong>Create <code>tsconfig.json</code></strong>
+        <div>Strict mode. <code>"module": "Bundler"</code>, <code>"moduleResolution": "Bundler"</code>. No emit (<code>"noEmit": true</code>) — bun handles execution. Include <code>src/**/*</code> and <code>tests/**/*</code>.</div>
+        <div class="files"><span>art-gen-mcp/tsconfig.json</span></div>
+      </div>
+    </li>
+
+    <li class="step">
+      <span class="step-num">5</span>
+      <div class="step-body">
+        <strong>Update <code>.claude-plugin/plugin.json</code></strong> <span class="req-ref">[ARTGEN-3]</span>
+        <ul>
+          <li>Remove the <code>mcpServers</code> block entirely</li>
+          <li>Bump version to <code>2.0.0</code></li>
+          <li>Update description: <em>"Bun script-backed skill for AI image, video, and background removal via Replicate. No Python or MCP server required."</em></li>
+          <li>Retain: <code>name</code>, <code>version</code>, <code>author</code>, <code>repository</code>, <code>license</code></li>
+        </ul>
+        <div class="files"><span>art-gen-mcp/.claude-plugin/plugin.json</span></div>
+      </div>
+    </li>
+
+    <li class="step">
+      <span class="step-num">6</span>
+      <div class="step-body">
+        <strong>Update <code>/.claude-plugin/marketplace.json</code></strong> <span class="req-ref">[ARTGEN-3b]</span>
+        <div>Find the <code>art-gen-mcp</code> entry. Replace description with: <em>"Skill-backed bun scripts for AI image, video, and background removal via Replicate. Supports text-to-image, img2img editing, video generation, and background removal."</em> Verify "MCP server" no longer appears.</div>
+        <div class="files"><span>.claude-plugin/marketplace.json</span></div>
+      </div>
+    </li>
+
+    <li class="step">
+      <span class="step-num">7</span>
+      <div class="step-body">
+        <strong>Update <code>commands/init.md</code></strong> <span class="req-ref">[ARTGEN-4]</span>
+        <div>Replace all content. New instruction: run <code>cd ${CLAUDE_PLUGIN_ROOT} &amp;&amp; bun install</code>. No Python, no uv, no venv, no MCP reload instructions. Include a simple verification step: confirm <code>bun --version</code> if needed.</div>
+        <div class="files"><span>art-gen-mcp/commands/init.md</span></div>
+      </div>
+    </li>
+
+  </ul>
+</div>
+
+
+<!-- ─── PHASE 2 ─── -->
+<div class="phase">
+  <div class="phase-header">
+    <span class="phase-num">Phase 2</span>
+    <span class="phase-title">Shared infrastructure</span>
+    <span class="badge badge-parallel">parallel with Phase 4</span>
+  </div>
+
+  <ul class="steps">
+
+    <li class="step">
+      <span class="step-num">8</span>
+      <div class="step-body">
+        <strong>Create <code>src/replicate-client.ts</code></strong> <span class="req-ref">[ARTGEN-7]</span>
+        <div>Four exported functions. All accept <code>fetchFn: typeof fetch = globalThis.fetch</code> as last argument for test injection.</div>
+        <ul>
+          <li><code>createPrediction(model, input, waitSeconds?, fetchFn?)</code> — POST <code>/v1/models/{owner}/{name}/predictions</code>. If <code>waitSeconds</code> provided, add <code>Prefer: wait={n}</code> header. Returns prediction object.</li>
+          <li><code>waitForCompletion(id, intervalMs, maxMs, fetchFn?)</code> — polls <code>/v1/predictions/{id}</code> at <code>intervalMs</code> interval until <code>status</code> is <code>succeeded</code>, <code>failed</code>, or <code>canceled</code>. Writes poll progress to stderr. Throws with prediction ID on timeout.</li>
+          <li><code>downloadFile(url, outputPath, fetchFn?)</code> — fetches binary, writes to <code>outputPath</code>. Returns bytes written.</li>
+          <li><code>imageToDataUri(filePath)</code> — reads png/jpg/jpeg/webp file, returns <code>data:{mime};base64,{b64}</code> string. Throws on unsupported extension.</li>
+        </ul>
+        <div>All calls use native <code>fetch</code>. Auth via <code>Authorization: Token ${REPLICATE_API_TOKEN}</code> header. HTTP errors (4xx/5xx) throw with status code included in message.</div>
+        <div class="files"><span>art-gen-mcp/src/replicate-client.ts</span></div>
+      </div>
+    </li>
+
+    <li class="step">
+      <span class="step-num">9</span>
+      <div class="step-body">
+        <strong>Create <code>src/data/img2img-image-params.ts</code></strong> <span class="req-ref">[ARTGEN-13, ARTGEN-14]</span>
+        <div>Exported typed map <code>IMG2IMG_PARAMS: Record&lt;string, { paramName: string; isArray: boolean; strengthParam: string | null }&gt;</code>. Entries:</div>
+        <ul>
+          <li><code>"black-forest-labs/flux-2-pro"</code> → <code>{ paramName: "input_images", isArray: true, strengthParam: null }</code></li>
+          <li><code>"google/nano-banana-pro"</code> → <code>{ paramName: "image_input", isArray: true, strengthParam: null }</code></li>
+          <li><code>"prunaai/p-image-edit"</code> → <code>{ paramName: "images", isArray: true, strengthParam: null }</code></li>
+          <li><code>"stability-ai/stable-diffusion-img2img"</code> → <code>{ paramName: "image", isArray: false, strengthParam: "prompt_strength" }</code></li>
+        </ul>
+        <div>Exported helper: <code>getImg2ImgParams(modelId)</code> — returns entry or default <code>{ paramName: "image", isArray: false, strengthParam: null }</code>.</div>
+        <div class="note" style="margin-top:0.5rem">The <code>stability-ai/stable-diffusion-img2img</code> entry does NOT exist in the current Python catalog (<code>img2img_model_catalog.json</code>). Create it from scratch as a real Replicate model entry. Do not search for it in the existing JSON — it won't be found.</div>
+        <div class="files"><span>art-gen-mcp/src/data/img2img-image-params.ts</span></div>
+      </div>
+    </li>
+
+    <li class="step">
+      <span class="step-num">10</span>
+      <div class="step-body">
+        <strong>Create <code>src/data/video-image-params.ts</code></strong> <span class="req-ref">[ARTGEN-17]</span>
+        <div>Exported typed map <code>VIDEO_PARAMS: Record&lt;string, { paramName: string; isArray: boolean }&gt;</code>. Entries derived from video catalog:</div>
+        <ul>
+          <li><code>"wan-video/wan-2.2-i2v-fast"</code> → <code>{ paramName: "image", isArray: false }</code></li>
+          <li><code>"minimax/video-01-live"</code> → <code>{ paramName: "first_frame_image", isArray: false }</code></li>
+          <li><code>"pixverse/pixverse-v4"</code> → <code>{ paramName: "image", isArray: false }</code></li>
+          <li><code>"minimax/hailuo-02"</code> → <code>{ paramName: "first_frame_image", isArray: false }</code></li>
+          <li><code>"kwaivgi/kling-v2.5-turbo-pro"</code> → <code>{ paramName: "start_image", isArray: false }</code></li>
+          <li><code>"kwaivgi/kling-v2.1-master"</code> → <code>{ paramName: "start_image", isArray: false }</code></li>
+        </ul>
+        <div>Exported helper: <code>getVideoParams(modelId)</code> — returns entry or default <code>{ paramName: "image", isArray: false }</code>.</div>
+        <div class="files"><span>art-gen-mcp/src/data/video-image-params.ts</span></div>
+      </div>
+    </li>
+
+  </ul>
+</div>
+
+
+<!-- ─── PHASE 3 ─── -->
+<div class="phase">
+  <div class="phase-header">
+    <span class="phase-num">Phase 3</span>
+    <span class="phase-title">CLI scripts</span>
+    <span class="badge badge-swarm">swarm — 4 parallel agents</span>
+  </div>
+  <div class="dep">depends on Phase 2</div>
+
+  <div class="note">
+    All four scripts share these behaviors. Implement once per script, not via shared module (scripts are standalone):
+    <ul style="margin-top:0.4rem">
+      <li><strong>Exported entry point (required for tests):</strong> Each script must export <code>export async function run(args: string[], fetchFn?: typeof fetch): Promise&lt;void&gt;</code>. The <code>if (import.meta.main)</code> block calls <code>run(process.argv.slice(2))</code>. Phase 6 tests call <code>run(args, mockFetchFn)</code> directly — no subprocess spawning. Tests inspect the request body captured by the mock <code>fetchFn</code> to assert on prediction input shape.</li>
+      <li>Token guard at startup: <code>if (!process.env.REPLICATE_API_TOKEN) { process.stderr.write("Error: REPLICATE_API_TOKEN is not set...\n"); process.exit(1); }</code> — include URL <code>replicate.com/account/api-tokens</code> in message</li>
+      <li>Stdout: file paths only, one per line. All progress/warnings to stderr.</li>
+      <li>Output path: resolve relative to <code>process.cwd()</code>, create containing directory with <code>mkdir -p</code> equivalent</li>
+      <li>Collision helpers — implement identically in all four scripts:
+        <ul>
+          <li><code>makeOutputPath(base, idx)</code> — idx 0 returns bare path (<code>out.png</code>); idx ≥ 1 inserts <code>_N</code> before extension (<code>out_1.png</code>, <code>out_2.png</code>, …)</li>
+          <li><code>findFirstFreeIndex(base)</code> — walks from 0 until <code>makeOutputPath(base, idx)</code> does not exist on disk; returns that idx</li>
+          <li>For N outputs: call <code>findFirstFreeIndex(base)</code> once to get <code>startIdx</code>. File i (0-based) gets <code>makeOutputPath(base, startIdx + i)</code>. Example: <code>out.png</code> (idx 0) and <code>out_1.png</code> (idx 1) exist → <code>startIdx = 2</code> → three files go to <code>out_2.png</code>, <code>out_3.png</code>, <code>out_4.png</code>.</li>
+        </ul>
+      </li>
+      <li><code>--params &lt;json&gt;</code>: parse JSON object, merge into prediction input; named flags override same-key params values</li>
+      <li>Exit 0 on success (file paths to stdout). Exit 1 on any error (message to stderr).</li>
+    </ul>
+  </div>
+
+  <ul class="steps">
+
+    <li class="step">
+      <span class="step-num">11</span>
+      <div class="step-body">
+        <strong>Create <code>src/generate-image.ts</code></strong> <span class="req-ref">[ARTGEN-10, ARTGEN-11]</span>
+        <ul>
+          <li>Required: <code>--prompt</code>, <code>--output</code></li>
+          <li>Optional: <code>--model</code> (default: <code>black-forest-labs/flux-schnell</code>), <code>--aspect-ratio</code>, <code>--width</code>, <code>--height</code>, <code>--num-outputs</code>, <code>--seed</code>, <code>--params</code></li>
+          <li>If both <code>--aspect-ratio</code> and width/height are provided: use <code>aspect_ratio</code>, ignore dimensions, write warning to stderr</li>
+          <li>Call <code>createPrediction(model, input, 60)</code>. If prediction status is still processing, call <code>waitForCompletion(id, 3000, 300000)</code></li>
+          <li>Named args (<code>aspect_ratio</code>, <code>width</code>, <code>height</code>, <code>num_outputs</code>, <code>seed</code>) take precedence over same keys in <code>--params</code></li>
+          <li>Multi-output: find first free index for first file; assign consecutive from there. Each output URL downloaded via <code>downloadFile</code></li>
+        </ul>
+        <div class="files"><span>art-gen-mcp/src/generate-image.ts</span></div>
+      </div>
+    </li>
+
+    <li class="step">
+      <span class="step-num">12</span>
+      <div class="step-body">
+        <strong>Create <code>src/edit-image.ts</code></strong> <span class="req-ref">[ARTGEN-12, ARTGEN-13, ARTGEN-14]</span>
+        <ul>
+          <li>Required: <code>--image</code>, <code>--prompt</code>, <code>--model</code>, <code>--output</code></li>
+          <li>Optional: <code>--strength</code> (default: 0.75), <code>--params</code></li>
+          <li>Lookup model in <code>IMG2IMG_PARAMS</code> via <code>getImg2ImgParams(model)</code></li>
+          <li>Convert image to data URI via <code>imageToDataUri</code></li>
+          <li>Send image as <code>[dataUri]</code> if <code>isArray</code>, bare <code>dataUri</code> if not</li>
+          <li>Include <code>strengthParam</code> key in input only if not null</li>
+          <li>Call <code>createPrediction(model, input, 60)</code>; fallback poll (3s / 5min)</li>
+        </ul>
+        <div class="files"><span>art-gen-mcp/src/edit-image.ts</span></div>
+      </div>
+    </li>
+
+    <li class="step">
+      <span class="step-num">13</span>
+      <div class="step-body">
+        <strong>Create <code>src/generate-video.ts</code></strong> <span class="req-ref">[ARTGEN-15, ARTGEN-16, ARTGEN-17]</span>
+        <ul>
+          <li>Required: <code>--image</code>, <code>--prompt</code>, <code>--model</code>, <code>--output</code></li>
+          <li>Optional: <code>--params</code></li>
+          <li>Lookup model in <code>VIDEO_PARAMS</code> via <code>getVideoParams(model)</code></li>
+          <li>Call <code>createPrediction(model, input)</code> — no <code>waitSeconds</code> (video is too long for synchronous wait)</li>
+          <li>Poll via <code>waitForCompletion(id, 10000, 600000)</code></li>
+          <li>On timeout: exit 1, stderr message must include the prediction ID so user can check status on replicate.com</li>
+          <li>Warn user before generation about cost ($0.10–$1.50+) and time (2–5 min) via stderr</li>
+        </ul>
+        <div class="files"><span>art-gen-mcp/src/generate-video.ts</span></div>
+      </div>
+    </li>
+
+    <li class="step">
+      <span class="step-num">14</span>
+      <div class="step-body">
+        <strong>Create <code>src/remove-background.ts</code></strong> <span class="req-ref">[ARTGEN-18]</span>
+        <ul>
+          <li>Required: <code>--image</code>, <code>--model</code>, <code>--output</code></li>
+          <li>Optional: <code>--params</code></li>
+          <li>Hardcode image param name to <code>"image"</code> as scalar</li>
+          <li>If output extension ≠ <code>.png</code>: correct to <code>.png</code>, write note to stderr</li>
+          <li>Call <code>createPrediction(model, input, 60)</code>; fallback poll (3s / 5min)</li>
+        </ul>
+        <div class="files"><span>art-gen-mcp/src/remove-background.ts</span></div>
+      </div>
+    </li>
+
+  </ul>
+</div>
+
+
+<!-- ─── PHASE 4 ─── -->
+<div class="phase">
+  <div class="phase-header">
+    <span class="phase-num">Phase 4</span>
+    <span class="phase-title">Reference docs</span>
+    <span class="badge badge-parallel">parallel with Phase 2</span>
+  </div>
+  <p style="font-size:0.9rem;color:#374151;margin:0 0 0.75rem;">Content migrated from <code>server/src/art_gen_mcp/data/*.json</code> and <code>docs/reference/art-styles-and-model-selection.md</code>. These files replace the old <code>list_*</code> and <code>get_parameters_*</code> MCP tools as static context loaded by the skill.</p>
+
+  <ul class="steps">
+
+    <li class="step">
+      <span class="step-num">15</span>
+      <div class="step-body">
+        <strong>Create <code>reference/image-models.md</code></strong> <span class="req-ref">[ARTGEN-22]</span>
+        <div>Four text-to-image models. For each: model ID, cost per image, description/use case, quality ratings (photorealism, artistic quality, speed, style versatility — from existing JSON), and example parameter combinations (aspect ratios, output formats). Include model selection guidance drawn from <code>art-styles-and-model-selection.md</code>.</div>
+        <div class="files"><span>art-gen-mcp/reference/image-models.md</span></div>
+      </div>
+    </li>
+
+    <li class="step">
+      <span class="step-num">16</span>
+      <div class="step-body">
+        <strong>Create <code>reference/video-models.md</code></strong> <span class="req-ref">[ARTGEN-23]</span>
+        <div>Six video models. For each: model ID, image param name, cost per video, generation time, resolution, FPS, and use case. Include the cost warning context for confirmation-before-generation.</div>
+        <div class="files"><span>art-gen-mcp/reference/video-models.md</span></div>
+      </div>
+    </li>
+
+    <li class="step">
+      <span class="step-num">17</span>
+      <div class="step-body">
+        <strong>Create <code>reference/img2img-models.md</code></strong> <span class="req-ref">[ARTGEN-24]</span>
+        <div>Four img2img models (three from catalog + stability-ai entry). For each: model ID, image param name, whether param is array, strength param name (or "none"), cost, and use case.</div>
+        <div class="files"><span>art-gen-mcp/reference/img2img-models.md</span></div>
+      </div>
+    </li>
+
+    <li class="step">
+      <span class="step-num">18</span>
+      <div class="step-body">
+        <strong>Create <code>reference/remove-bg-models.md</code></strong> <span class="req-ref">[ARTGEN-25]</span>
+        <div>One model (<code>bria/remove-background</code>). Cost, output format (always PNG), and quality notes.</div>
+        <div class="files"><span>art-gen-mcp/reference/remove-bg-models.md</span></div>
+      </div>
+    </li>
+
+  </ul>
+</div>
+
+
+<!-- ─── PHASE 5 ─── -->
+<div class="phase">
+  <div class="phase-header">
+    <span class="phase-num">Phase 5</span>
+    <span class="phase-title">Skill</span>
+    <span class="badge badge-gate">after Phase 4</span>
+  </div>
+  <div class="dep">depends on Phase 4 (reference paths must exist before being cited)</div>
+
+  <ul class="steps">
+
+    <li class="step">
+      <span class="step-num">19</span>
+      <div class="step-body">
+        <strong>Create <code>skills/generate-image/SKILL.md</code></strong> <span class="req-ref">[ARTGEN-19, ARTGEN-20, ARTGEN-21]</span>
+        <ul>
+          <li>Frontmatter <code>description:</code>: triggers when user asks to create, generate, edit, animate, or process images</li>
+          <li>Body includes bun command for each of the four scripts: <code>bun ${CLAUDE_PLUGIN_ROOT}/src/&lt;script&gt;.ts [args]</code></li>
+          <li>Four explicit model catalog references, one per line (no glob):
+            <ul>
+              <li><code>@${CLAUDE_PLUGIN_ROOT}/reference/image-models.md</code></li>
+              <li><code>@${CLAUDE_PLUGIN_ROOT}/reference/video-models.md</code></li>
+              <li><code>@${CLAUDE_PLUGIN_ROOT}/reference/img2img-models.md</code></li>
+              <li><code>@${CLAUDE_PLUGIN_ROOT}/reference/remove-bg-models.md</code></li>
+            </ul>
+          </li>
+          <li>Cost/time warning for video (2–5 min, $0.10–$1.50+ per video) with instruction to confirm with user before running</li>
+          <li>Stdout interpretation: each line is a saved file path. Stderr: errors and progress (safe to surface to user on failure)</li>
+        </ul>
+        <div class="files"><span>art-gen-mcp/skills/generate-image/SKILL.md</span></div>
+      </div>
+    </li>
+
+  </ul>
+</div>
+
+
+<!-- ─── PHASE 6 ─── -->
+<div class="phase">
+  <div class="phase-header">
+    <span class="phase-num">Phase 6</span>
+    <span class="phase-title">Tests</span>
+    <span class="badge badge-gate">after Phases 2 + 3</span>
+  </div>
+  <div class="dep">depends on Phases 2 and 3 (tests import the modules under test)</div>
+  <p style="font-size:0.9rem;color:#374151;margin:0.5rem 0 0.75rem;">All tests run with <code>bun test</code>. No subprocess spawning. Tests call each script's exported <code>run(args, mockFetchFn)</code> directly (see Phase 3 shared pattern). The mock <code>fetchFn</code> captures POST body JSON to assert on prediction input shape (e.g., verify <code>input_images</code> vs <code>image</code>, array vs scalar). For arg-parsing tests that expect <code>process.exit(1)</code>, wrap in try/catch or use Bun's <code>mock</code> to intercept <code>process.exit</code>.</p>
+
+  <ul class="steps">
+
+    <li class="step">
+      <span class="step-num">20</span>
+      <div class="step-body">
+        <strong>Create <code>tests/replicate-client.test.ts</code></strong> <span class="req-ref">[ARTGEN-26]</span>
+        <div>Cases to cover:</div>
+        <ul>
+          <li>Successful prediction flow: create → wait → poll → succeeded → download</li>
+          <li>Auth failure (401): throws with message including status</li>
+          <li>Model not found (404): throws with message including status</li>
+          <li>Rate limiting (429): throws with message including status</li>
+          <li>Network error: <code>fetch</code> rejects with <code>TypeError</code></li>
+          <li>Prediction timeout: mock that never reaches succeeded within maxMs → throws with prediction ID</li>
+          <li><code>imageToDataUri</code>: PNG → <code>data:image/png;base64,...</code>, JPEG → <code>data:image/jpeg;base64,...</code>, WebP → <code>data:image/webp;base64,...</code>, unsupported extension → throws</li>
+        </ul>
+        <div class="files"><span>art-gen-mcp/tests/replicate-client.test.ts</span></div>
+      </div>
+    </li>
+
+    <li class="step">
+      <span class="step-num">21</span>
+      <div class="step-body">
+        <strong>Create <code>tests/generate-image.test.ts</code></strong> <span class="req-ref">[ARTGEN-27]</span>
+        <ul>
+          <li>Missing <code>--prompt</code> → exit 1, message names missing argument</li>
+          <li>Missing <code>--output</code> → exit 1, message names missing argument</li>
+          <li>Invalid <code>--params</code> JSON → exit 1 with parse error</li>
+          <li>Relative output path resolved against <code>process.cwd()</code></li>
+          <li>Collision: file exists → next path uses <code>_1</code> suffix</li>
+          <li>Multi-output collision: <code>out.png</code> and <code>out_1.png</code> exist → 3-image run produces <code>out_2</code>, <code>out_3</code>, <code>out_4</code></li>
+          <li><code>--aspect-ratio</code> + dimensions → aspect-ratio wins, warning to stderr</li>
+        </ul>
+        <div class="files"><span>art-gen-mcp/tests/generate-image.test.ts</span></div>
+      </div>
+    </li>
+
+    <li class="step">
+      <span class="step-num">22</span>
+      <div class="step-body">
+        <strong>Create <code>tests/edit-image.test.ts</code></strong> <span class="req-ref">[ARTGEN-27]</span>
+        <ul>
+          <li>Missing required args → exit 1</li>
+          <li><code>black-forest-labs/flux-2-pro</code> (<code>isArray: true</code>) → prediction input includes <code>input_images: [dataUri]</code></li>
+          <li><code>stability-ai/stable-diffusion-img2img</code> (<code>isArray: false</code>) → prediction input includes <code>image: dataUri</code> (scalar)</li>
+          <li>Unknown model → defaults to <code>image: dataUri</code> scalar</li>
+          <li><code>black-forest-labs/flux-2-pro</code> (<code>strengthParam: null</code>) → no strength key in prediction input</li>
+          <li><code>stability-ai/stable-diffusion-img2img</code> (<code>strengthParam: "prompt_strength"</code>) → prediction input includes <code>prompt_strength: 0.75</code></li>
+          <li>Collision avoidance — same cases as generate-image</li>
+        </ul>
+        <div class="files"><span>art-gen-mcp/tests/edit-image.test.ts</span></div>
+      </div>
+    </li>
+
+    <li class="step">
+      <span class="step-num">23</span>
+      <div class="step-body">
+        <strong>Create <code>tests/generate-video.test.ts</code></strong> <span class="req-ref">[ARTGEN-27]</span>
+        <ul>
+          <li>Missing required args → exit 1</li>
+          <li><code>minimax/video-01-live</code> → prediction input includes <code>first_frame_image: dataUri</code> (scalar)</li>
+          <li>Unknown model → defaults to <code>image: dataUri</code></li>
+          <li>Timeout: mock never completes within maxMs → exits 1, stderr contains prediction ID string</li>
+          <li>Collision avoidance</li>
+        </ul>
+        <div class="files"><span>art-gen-mcp/tests/generate-video.test.ts</span></div>
+      </div>
+    </li>
+
+    <li class="step">
+      <span class="step-num">24</span>
+      <div class="step-body">
+        <strong>Create <code>tests/remove-background.test.ts</code></strong> <span class="req-ref">[ARTGEN-27]</span>
+        <ul>
+          <li>Missing required args → exit 1</li>
+          <li>Non-PNG extension corrected to <code>.png</code> with stderr note</li>
+          <li>Collision avoidance</li>
+        </ul>
+        <div class="files"><span>art-gen-mcp/tests/remove-background.test.ts</span></div>
+      </div>
+    </li>
+
+  </ul>
+</div>
+
+
+<!-- ─── PHASE 7 ─── -->
+<div class="phase">
+  <div class="phase-header">
+    <span class="phase-num">Phase 7</span>
+    <span class="phase-title">Validation</span>
+    <span class="badge badge-gate">after all phases</span>
+  </div>
+  <p style="font-size:0.9rem;color:#374151;margin:0 0 0.75rem;">Run all 13 checks from the spec's AI Validation section. Each must pass before declaring the rework complete.</p>
+
+  <ul class="steps">
+    <li class="step">
+      <span class="step-num">25</span>
+      <div class="step-body">
+        <strong>Commit <code>bun.lock</code></strong> <span class="req-ref">[ARTGEN-2]</span>
+        <div>After <code>bun install</code> succeeds, <code>bun.lock</code> is generated. Stage and commit it. The spec requires it in the directory layout; the project's reproducible-builds rule requires lock files to be committed. This is the only step that requires a git commit outside of the final deliverable commit.</div>
+        <div class="files"><span>art-gen-mcp/bun.lock</span></div>
+      </div>
+    </li>
+
+    <li class="step">
+      <span class="step-num">26</span>
+      <div class="step-body">
+        <strong>Run all 13 spec validation checks</strong> <span class="req-ref">[all ARTGEN reqs]</span>
+        <div>Execute each of the 13 numbered checks in the spec's AI Validation section in order. Stop and fix any failure before proceeding to the next. Do not use the abbreviated list below as a substitute — run every check in the spec.</div>
+        <ul>
+          <li><code>ls art-gen-mcp/server/</code> → no such file</li>
+          <li><code>cat art-gen-mcp/.claude-plugin/plugin.json | jq 'has("mcpServers")'</code> → <code>false</code></li>
+          <li><code>cd art-gen-mcp &amp;&amp; bun install</code> → exits 0</li>
+          <li><code>cd art-gen-mcp &amp;&amp; bun test</code> → exits 0, all green</li>
+          <li>Token-missing test for generate-image → exit 1, stderr contains both <code>REPLICATE_API_TOKEN</code> and <code>replicate.com/account/api-tokens</code></li>
+          <li>Missing <code>--prompt</code> for generate-image → exit 1, message names the arg</li>
+          <li><code>head -5 art-gen-mcp/skills/generate-image/SKILL.md</code> → shows <code>description:</code> mentioning image generation</li>
+          <li><code>ls art-gen-mcp/reference/</code> → all four markdown files present</li>
+          <li>Collision avoidance, imageToDataUri .webp, image param correctness, video timeout ID, marketplace.json: confirm via <code>bun test</code> passing for the relevant test cases and the marketplace jq check</li>
+        </ul>
+      </div>
+    </li>
+  </ul>
+</div>
+
+
+<div id="validation">
+  <h2>Plan self-check</h2>
+  <p>Before approving, verify this plan covers all spec requirements:</p>
+  <ol>
+    <li>ARTGEN-1 through ARTGEN-4, ARTGEN-3b: Phase 1 steps 1–7 ✓</li>
+    <li>ARTGEN-5 (token guard): noted in Phase 3 shared pattern ✓</li>
+    <li>ARTGEN-6 (exit codes, stdout reserved for paths): noted in Phase 3 shared pattern ✓</li>
+    <li>ARTGEN-7 (replicate-client.ts): Phase 2 step 8 ✓</li>
+    <li>ARTGEN-8 (output path, collision): Phase 3 shared pattern + per-script steps ✓</li>
+    <li>ARTGEN-9 (--params passthrough): Phase 3 shared pattern ✓</li>
+    <li>ARTGEN-10, 11 (generate-image): Phase 3 step 11 ✓</li>
+    <li>ARTGEN-12, 13, 14 (edit-image): Phase 3 step 12, Phase 2 step 9 ✓</li>
+    <li>ARTGEN-15, 16, 17 (generate-video): Phase 3 step 13, Phase 2 step 10 ✓</li>
+    <li>ARTGEN-18 (remove-background): Phase 3 step 14 ✓</li>
+    <li>ARTGEN-19, 20, 21 (skill): Phase 5 step 19 ✓</li>
+    <li>ARTGEN-22–25 (reference docs): Phase 4 steps 15–18 ✓</li>
+    <li>ARTGEN-26 (replicate-client tests): Phase 6 step 20 ✓</li>
+    <li>ARTGEN-27 (script arg parsing tests): Phase 6 steps 21–24 ✓</li>
+    <li>ARTGEN-28 (bun test runs all): Phase 3 package.json step 3, Phase 7 validation ✓</li>
+  </ol>
+</div>
+
+</body>
+</html>
