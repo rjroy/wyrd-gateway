@@ -26,9 +26,9 @@
       "license": "MIT"
     },
     {
-      "name": "art-gen-mcp",
-      "source": "./art-gen-mcp",
-      "description": "MCP server for AI image and video generation via Replicate, supporting multiple models and generation parameters.",
+      "name": "art-gen",
+      "source": "./art-gen",
+      "description": "Skill-backed bun scripts for AI image, video, and background removal via Replicate. Supports text-to-image, img2img editing, video generation, and background removal.",
       "repository": "https://github.com/rjroy/wyrd-gateway.git",
       "license": "MIT"
     },
@@ -36,13 +36,6 @@
       "name": "audio-analysis",
       "source": "./audio-analysis",
       "description": "Audio and MIDI file analysis capabilities for Claude Code. Provides scripts for extracting tempo, key, chords, structure, and other musical information from audio files (WAV, MP3, FLAC, OGG, M4A) and MIDI files.",
-      "repository": "https://github.com/rjroy/wyrd-gateway.git",
-      "license": "MIT"
-    },
-    {
-      "name": "entrepreneur",
-      "source": "./entrepreneur",
-      "description": "Business ideation and design tools for entrepreneurs. Includes prototype-renderer skill for generating UI mockup variations through iterative exploration and refinement.",
       "repository": "https://github.com/rjroy/wyrd-gateway.git",
       "license": "MIT"
     }
