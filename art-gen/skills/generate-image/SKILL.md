@@ -8,10 +8,10 @@ description: Use when the user asks to generate, create, edit, animate, or proce
 
 Read the appropriate catalog before selecting a model:
 
-@${CLAUDE_PLUGIN_ROOT}/reference/image-models.md
-@${CLAUDE_PLUGIN_ROOT}/reference/video-models.md
-@${CLAUDE_PLUGIN_ROOT}/reference/img2img-models.md
-@${CLAUDE_PLUGIN_ROOT}/reference/remove-bg-models.md
+${CLAUDE_PLUGIN_ROOT}/reference/image-models.md
+${CLAUDE_PLUGIN_ROOT}/reference/video-models.md
+${CLAUDE_PLUGIN_ROOT}/reference/img2img-models.md
+${CLAUDE_PLUGIN_ROOT}/reference/remove-bg-models.md
 
 ## Prerequisites
 
